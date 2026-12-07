@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Descarregar a PAUTA</title>
 <meta name="robots" content="noindex">
-<link rel="icon" href="/pauta/icon-192.png">
+<link rel="icon" href="https://lamancha-dev.github.io/pauta/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,600&display=swap">
 <style>
 :root{--verde:#0B4D3E;--verde2:#0F5F4C;--claro:#E1EFE8;--mark:#F0F7F3;--laranja:#C2410C;--laranja2:#FFF1E6;--fundo:#F4F6F3;--tinta:#0B4D3E;--cinza:#5D6F68;--linha:#DFE6E2}
@@ -51,14 +51,14 @@ details li{margin:0 0 8px}
 
   <div class="passo"><div class="n">1</div><div style="flex:1">
     <h2>Descarregue a PAUTA</h2>
-    <a class="big" id="botao" href="/pauta/PAUTA-Windows-pen.zip">Descarregar a PAUTA</a>
+    <a class="big" id="botao" href="https://lamancha-dev.github.io/pauta/PAUTA-Windows-pen.zip">Descarregar a PAUTA</a>
     <div class="outros" id="outros"></div>
     <div class="aviso" id="avisoWin"><b>Descarregou um ficheiro .zip.</b> Abra-o e descompacte-o (botão direito → «Extrair tudo»). Lá dentro encontra o programa <code>PAUTA.exe</code> e uma pasta chamada <code>recursos</code> — mantenha os dois sempre juntos, na mesma pasta. Depois abra o <code>PAUTA.exe</code>.
       <details>
         <summary>Apareceu um aviso do Windows? Veja aqui como resolver</summary>
         <ol>
           <li><b>«O Windows protegeu o seu PC»</b> (aviso azul, com opções): carregue em <b>«Mais informações»</b> e depois em <b>«Executar mesmo assim»</b>. É normal em programas novos como este.</li>
-          <li><b>«O Controlo Inteligente de Aplicações bloqueou uma aplicação»</b> (sem opção para continuar): este aviso é mais rígido e não dá para ignorar diretamente. Tem duas soluções — (a) use a <a href="/pauta/">versão para o navegador</a>, que nunca é bloqueada; ou (b) em <i>Definições → Privacidade e segurança → Segurança do Windows → Controlo de aplicações e browsers → Controlo Inteligente de Aplicações</i>, mude para <b>«Desativado»</b> (pode pedir para reiniciar o computador).</li>
+          <li><b>«O Controlo Inteligente de Aplicações bloqueou uma aplicação»</b> (sem opção para continuar): este aviso é mais rígido e não dá para ignorar diretamente. Tem duas soluções — (a) use a <a href="https://lamancha-dev.github.io/pauta/">versão para o navegador</a>, que nunca é bloqueada; ou (b) em <i>Definições → Privacidade e segurança → Segurança do Windows → Controlo de aplicações e browsers → Controlo Inteligente de Aplicações</i>, mude para <b>«Desativado»</b> (pode pedir para reiniciar o computador).</li>
         </ol>
       </details>
     </div>
@@ -81,10 +81,10 @@ details li{margin:0 0 8px}
 (function(){
   var ua=navigator.userAgent||'', mac=/Macintosh|Mac OS X/.test(ua)&&!/iPhone|iPad/.test(ua), mobil=/Android|iPhone|iPad|Mobile/.test(ua);
   var b=document.getElementById('botao'), o=document.getElementById('outros');
-  var win='<a href="/pauta/PAUTA-Windows-pen.zip">Windows</a>', mc='<a href="/pauta/PAUTA-Mac.zip">Mac</a>', web='<a href="/pauta/">usar no navegador, sem instalar</a>';
-  if(mac){b.href='/pauta/PAUTA-Mac.zip';b.textContent='Descarregar a PAUTA para Mac';o.innerHTML='Outras opções: '+win+' · '+web;
+  var win='<a href="https://lamancha-dev.github.io/pauta/PAUTA-Windows-pen.zip">Windows</a>', mc='<a href="https://lamancha-dev.github.io/pauta/PAUTA-Mac.zip">Mac</a>', web='<a href="https://lamancha-dev.github.io/pauta/">usar no navegador, sem instalar</a>';
+  if(mac){b.href='https://lamancha-dev.github.io/pauta/PAUTA-Mac.zip';b.textContent='Descarregar a PAUTA para Mac';o.innerHTML='Outras opções: '+win+' · '+web;
     document.getElementById('avisoWin').hidden=true;document.getElementById('avisoMac').hidden=false;}
-  else if(mobil){b.href='/pauta/';b.textContent='Abrir a PAUTA';o.innerHTML='No computador pode descarregar para '+win+' ou '+mc+'.';
+  else if(mobil){b.href='https://lamancha-dev.github.io/pauta/';b.textContent='Abrir a PAUTA';o.innerHTML='No computador pode descarregar para '+win+' ou '+mc+'.';
     document.getElementById('avisoWin').hidden=true;}
   else{b.textContent='Descarregar a PAUTA para Windows';o.innerHTML='Outras opções: '+mc+' · '+web;}
 })();
