@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Descarregar a PAUTA</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/pauta/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,600&display=swap">
+<style>
+:root{--verde:#0B4D3E;--verde2:#0F5F4C;--claro:#E1EFE8;--mark:#F0F7F3;--laranja:#C2410C;--laranja2:#FFF1E6;--fundo:#F4F6F3;--tinta:#0B4D3E;--cinza:#5D6F68;--linha:#DFE6E2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--tinta);font:17px/1.55 'Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif}
+header{background:var(--verde);border-bottom:1px solid var(--verde2);padding:18px 20px}
+.hwrap{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:12px}
+header img{width:44px;height:44px;border-radius:12px;background:#fff;display:block}
+header b{font:700 24px/1 Lora,Georgia,serif;color:#fff}
+header span{display:block;font-size:12.5px;color:#C9DDD4}
+main{max-width:640px;margin:0 auto;padding:40px 20px 60px}
+h1{font:700 34px/1.2 Lora,Georgia,serif;margin:0 0 8px;text-align:center;color:var(--verde)}
+.sub{text-align:center;color:var(--cinza);margin:0 0 30px;font-size:18px}
+.passo{display:flex;gap:16px;background:#fff;border-radius:16px;padding:22px;margin:0 0 16px;box-shadow:0 2px 0 var(--linha)}
+.n{flex:none;width:40px;height:40px;border-radius:12px;background:var(--laranja);color:#fff;font-weight:800;font-size:19px;display:grid;place-items:center;font-family:Lora,Georgia,serif}
+.passo h2{margin:4px 0 8px;font-size:20px;font-family:Lora,Georgia,serif;font-weight:700}
+.passo p{margin:0;color:var(--cinza)}
+.big{display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;background:var(--laranja);color:#fff;text-decoration:none;font-weight:800;font-size:19px;padding:16px 20px;border-radius:12px;margin:14px 0 8px;box-shadow:0 10px 24px rgba(194,65,12,.3)}
+.big:hover{filter:brightness(1.06)}
+.outros{font-size:14.5px;color:var(--cinza);text-align:center}
+.outros a{color:var(--verde2);font-weight:600;text-decoration:none}
+.outros a:hover{text-decoration:underline}
+.aviso{background:var(--mark);border-radius:12px;padding:14px 16px;margin-top:14px;font-size:15px;color:var(--tinta)}
+.aviso b{color:var(--verde)}
+.aviso.forte{background:var(--laranja2);border:1px solid #F3DBA8}
+code{background:var(--claro);padding:2px 7px;border-radius:6px;font-size:14.5px}
+footer{text-align:center;color:var(--cinza);font-size:14px;margin-top:34px}
+footer a{color:var(--verde2)}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:700;color:var(--verde2);font-size:14.5px}
+details ol{margin:10px 0 0;padding-left:20px;color:var(--cinza)}
+details li{margin:0 0 8px}
+</style>
+</head>
+<body>
+<header><div class="hwrap">
+<svg width="44" height="44" viewBox="0 0 96 96" aria-hidden="true" style="flex:none"><rect width="96" height="96" rx="20" fill="#fff"/><path d="M34 8H52C77 8 89 26 89 46C89 68 73 82 51 82H34Z" fill="#0b4d3e"/><path d="M9 35H30C43 35 52 46 52 58V90H9Z" fill="#ff6a1a"/><path d="M34 35C45 35 52 42 52 54V82H34Z" fill="#fff"/></svg>
+<div><b>pauta.</b><span>avaliação sem complicações</span></div>
+</div></header>
+<main>
+  <h1>Obrigada pela sua compra!</h1>
+  <p class="sub">Em 3 passos fica com a PAUTA a funcionar.</p>
+
+  <div class="passo"><div class="n">1</div><div style="flex:1">
+    <h2>Descarregue a PAUTA</h2>
+    <a class="big" id="botao" href="/pauta/PAUTA-Windows-pen.zip">Descarregar a PAUTA</a>
+    <div class="outros" id="outros"></div>
+    <div class="aviso" id="avisoWin"><b>Descarregou um ficheiro .zip.</b> Abra-o e descompacte-o (botão direito → «Extrair tudo»). Lá dentro encontra o programa <code>PAUTA.exe</code> e uma pasta chamada <code>recursos</code> — mantenha os dois sempre juntos, na mesma pasta. Depois abra o <code>PAUTA.exe</code>.
+      <details>
+        <summary>Apareceu um aviso do Windows? Veja aqui como resolver</summary>
+        <ol>
+          <li><b>«O Windows protegeu o seu PC»</b> (aviso azul, com opções): carregue em <b>«Mais informações»</b> e depois em <b>«Executar mesmo assim»</b>. É normal em programas novos como este.</li>
+          <li><b>«O Controlo Inteligente de Aplicações bloqueou uma aplicação»</b> (sem opção para continuar): este aviso é mais rígido e não dá para ignorar diretamente. Tem duas soluções — (a) use a <a href="/pauta/">versão para o navegador</a>, que nunca é bloqueada; ou (b) em <i>Definições → Privacidade e segurança → Segurança do Windows → Controlo de aplicações e browsers → Controlo Inteligente de Aplicações</i>, mude para <b>«Desativado»</b> (pode pedir para reiniciar o computador).</li>
+        </ol>
+      </details>
+    </div>
+    <div class="aviso" id="avisoMac" hidden><b>No Mac:</b> abra o ficheiro descarregado para o descompactar. Na primeira vez, clique na PAUTA com o <b>botão direito</b> e escolha <b>«Abrir»</b>.</div>
+  </div></div>
+
+  <div class="passo"><div class="n">2</div><div>
+    <h2>Abra a PAUTA e ative-a</h2>
+    <p>Carregue em <b>«Começar do zero»</b>. Quando aparecer «Ative a sua PAUTA», cole a <b>chave de licença</b> que recebeu por e-mail (começa por <code>PAUTA1.</code>) e carregue em <b>«Ativar»</b>.</p>
+  </div></div>
+
+  <div class="passo"><div class="n">3</div><div>
+    <h2>Crie a sua palavra-passe</h2>
+    <p>Protege os dados dos seus alunos. Depois é só criar a primeira turma. Está pronta!</p>
+  </div></div>
+
+  <footer>Alguma dúvida? Escreva para <a href="mailto:pautavaliacao@gmail.com">pautavaliacao@gmail.com</a></footer>
+</main>
+<script>
+(function(){
+  var ua=navigator.userAgent||'', mac=/Macintosh|Mac OS X/.test(ua)&&!/iPhone|iPad/.test(ua), mobil=/Android|iPhone|iPad|Mobile/.test(ua);
+  var b=document.getElementById('botao'), o=document.getElementById('outros');
+  var win='<a href="/pauta/PAUTA-Windows-pen.zip">Windows</a>', mc='<a href="/pauta/PAUTA-Mac.zip">Mac</a>', web='<a href="/pauta/">usar no navegador, sem instalar</a>';
+  if(mac){b.href='/pauta/PAUTA-Mac.zip';b.textContent='Descarregar a PAUTA para Mac';o.innerHTML='Outras opções: '+win+' · '+web;
+    document.getElementById('avisoWin').hidden=true;document.getElementById('avisoMac').hidden=false;}
+  else if(mobil){b.href='/pauta/';b.textContent='Abrir a PAUTA';o.innerHTML='No computador pode descarregar para '+win+' ou '+mc+'.';
+    document.getElementById('avisoWin').hidden=true;}
+  else{b.textContent='Descarregar a PAUTA para Windows';o.innerHTML='Outras opções: '+mc+' · '+web;}
+})();
+</script>
+</body>
+</html>
