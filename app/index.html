@@ -72,6 +72,7 @@ h1,h2,h3{font-family:var(--sans);font-weight:800;letter-spacing:-.02em;color:var
 .status[data-state=bad]{background:#fdeceb;border-color:#f0c4c0;box-shadow:var(--shadow-sm)}.status[data-state=bad]>i{background:var(--bad);box-shadow:0 0 0 4px #b4231822}
 @keyframes pulse{50%{opacity:.3}}
 #btnSync.spin .ic{animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}#btnSync[disabled]{opacity:.75;cursor:progress}
+#btnNovaVersao{background:#ff6a1a;border-color:#ff6a1a;color:#fff;animation:nvpulse 2.2s ease-in-out infinite}#btnNovaVersao[disabled]{animation:none;opacity:.8;cursor:progress}@keyframes nvpulse{0%,100%{box-shadow:0 0 0 0 #ff6a1a66}50%{box-shadow:0 0 0 6px #ff6a1a00}}
 .demobar{position:fixed;top:var(--top);left:var(--side);right:0;z-index:55;display:flex;align-items:center;gap:12px;padding:9px 24px;background:#e7f2ec;border-bottom:1px solid #c8e0d4;color:var(--ink);font-size:13.5px}.demobar span{flex:1}
 body.is-demo #main{padding-top:calc(var(--top) + 70px)}
 .side{position:fixed;top:var(--top);bottom:0;left:0;width:var(--side);background:linear-gradient(185deg,#1b4a3f 0%,var(--ink) 55%,#0d2821 100%);overflow-y:auto;z-index:50}
@@ -131,7 +132,8 @@ body.is-demo #main{padding-top:calc(var(--top) + 70px)}
 .chead h1{margin:0;font-size:27px;line-height:1.15;font-family:var(--serif)}.chead p{margin:4px 0 0;color:var(--graph);font-size:13px}
 .crumbs{margin-bottom:6px}.crumbshero{margin:0 0 10px}
 .termtabsrow{display:flex;justify-content:flex-end;flex:1 1 100%}.chead:has(.termtabsrow) .cheadhero{margin-bottom:51px}
-.seg{display:inline-flex;padding:3px;border-radius:10px;background:#fff;border:1px solid var(--line);gap:2px;box-shadow:var(--shadow-sm)}.seg button{border:0;background:none;padding:7px 14px;border-radius:7px;font-weight:600;color:var(--graph)}.seg button:hover{color:var(--ink)}.seg button.on{background:var(--ink);color:#fff;box-shadow:0 1px 5px #163a3255}.qchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.qchip{border:1px solid var(--line);background:#fff;padding:5px 11px;border-radius:8px;font:600 13px var(--sans);color:var(--graph)}.qchip:hover{border-color:var(--pen)}.qchip.on{background:var(--ink);border-color:var(--ink);color:#fff}.evolist{display:flex;flex-direction:column;gap:10px}.evrow{display:flex;align-items:center;gap:18px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 18px;box-shadow:var(--shadow-sm);flex-wrap:wrap}.evrow.warn{border-color:#ffd8ad;background:#fff8f0}.evname{flex:1;display:flex;flex-direction:column;gap:4px;min-width:180px}.evalert{font:600 12.5px var(--sans);color:var(--warn);display:flex;align-items:center;gap:5px}.evalert .ic{width:13px;height:13px;stroke:var(--warn)}.evtrend{font:600 12.5px var(--sans);color:var(--graph)}.evtrend.up{color:var(--ok)}.evtrend.down{color:var(--bad)}.evpills{display:flex;flex-wrap:wrap;gap:6px;flex:none}.evpill{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 9px;border-radius:9px;background:#eef3f0;min-width:44px}.evpill small{font:600 9.5px var(--sans);color:var(--graph);text-transform:uppercase;letter-spacing:.02em}.evpill b{font:700 14px var(--sans)}.evpill.good{background:#e9f7ee}.evpill.good b{color:var(--ok)}.evpill.mid{background:#fdf3e4}.evpill.mid b{color:var(--warn)}.evpill.bad{background:#fbe9e8}.evpill.bad b{color:var(--bad)}
+.seg{display:inline-flex;padding:3px;border-radius:10px;background:#fff;border:1px solid var(--line);gap:2px;box-shadow:var(--shadow-sm)}.seg button{border:0;background:none;padding:7px 14px;border-radius:7px;font-weight:600;color:var(--graph)}.seg button:hover{color:var(--ink)}.seg button.on{background:var(--ink);color:#fff;box-shadow:0 1px 5px #163a3255}.qchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.qjumpf{display:flex;align-items:center;gap:8px;max-width:420px}.qjumpf .ic{width:17px;height:17px;stroke:var(--graph);flex:none}.qjumpf input{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:600 14px var(--sans)}.qjumpf #qJumpInfo{font:600 13px var(--sans);color:var(--graph);white-space:nowrap}.qjumpf #qJumpInfo.done{color:var(--ok)}.qjumpf #qJumpInfo.has{color:var(--warn)}.qchip{border:1px solid var(--line);background:#fff;padding:5px 11px;border-radius:8px;font:600 13px var(--sans);color:var(--graph)}.qchip:hover{border-color:var(--pen)}.qchip.on{background:var(--ink);border-color:var(--ink);color:#fff}.evolist{display:flex;flex-direction:column;gap:10px}.evrow{display:flex;align-items:center;gap:18px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 18px;box-shadow:var(--shadow-sm);flex-wrap:wrap}.evrow.warn{border-color:#ffd8ad;background:#fff8f0}.evname{flex:1;display:flex;flex-direction:column;gap:4px;min-width:180px}.evalert{font:600 12.5px var(--sans);color:var(--warn);display:flex;align-items:center;gap:5px}.evalert .ic{width:13px;height:13px;stroke:var(--warn)}.evtrend{font:600 12.5px var(--sans);color:var(--graph)}.evtrend.up{color:var(--ok)}.evtrend.down{color:var(--bad)}.evpills{display:flex;flex-wrap:wrap;gap:6px;flex:none}.evpill{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 9px;border-radius:9px;background:#eef3f0;min-width:44px}.evpill small{font:600 9.5px var(--sans);color:var(--graph);text-transform:uppercase;letter-spacing:.02em}.evpill b{font:700 14px var(--sans)}.evpill.good{background:#e9f7ee}.evpill.good b{color:var(--ok)}.evpill.mid{background:#fdf3e4}.evpill.mid b{color:var(--warn)}.evpill.bad{background:#fbe9e8}.evpill.bad b{color:var(--bad)}
 .tabs{display:flex;gap:2px;margin-bottom:0;padding-left:4px}
 .tabs button{display:flex;align-items:center;gap:8px;border:1px solid transparent;border-bottom:0;background:none;padding:10px 16px;font-weight:600;color:var(--graph);border-radius:10px 10px 0 0;margin-bottom:-1px}
 .tabs button:hover{color:var(--ink)}.tabs button.on{color:var(--ink);background:#fff;border-color:var(--line);box-shadow:0 -3px 10px #17211d0c}
@@ -141,6 +143,39 @@ body.is-demo #main{padding-top:calc(var(--top) + 70px)}
 .alert{display:flex;align-items:center;gap:12px;padding:11px 16px;margin-bottom:14px;border-radius:10px;background:#fff8eb;border:1px solid #f1dcb4}.alert span{flex:1}.alert .ic{color:var(--warn);background:#fdecc8;border-radius:50%;padding:5px;width:26px;height:26px;flex:none}.alert>span:first-child{flex:none}
 .alert.soft{background:var(--paper);border-color:var(--line)}.alert.soft .ic{color:var(--ink3);background:#e3e9e6}
 .negbox{margin:-6px 0 14px;font-size:13px;color:var(--ink3)}.negbox b{color:var(--ink);font-weight:600}.negbox .chips{margin-top:6px}
+.rankgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:4px}
+.rankblock{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.rankblock.overall{border:none;background:none;padding:18px 0 4px;margin:0}
+.rankblock h3{margin:0 0 10px;font-size:13px;color:var(--ink2);text-align:center}
+.rankblock:not(.overall) h3{text-align:left}
+.rankbars{display:flex;flex-direction:column;gap:7px}
+.rankbar{display:flex;align-items:center;gap:8px;font-size:12.5px}
+.rankbar .rbpos{min-width:22px;color:var(--ink3);font-weight:600}
+.rankbar .rbname{width:30%;min-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rankbar .rbtrack{flex:1;height:11px;background:var(--mark2);border-radius:999px;overflow:hidden}
+.rankbar .rbtrack i{display:block;height:100%;background:linear-gradient(90deg,var(--leaf),#2f8f6b);border-radius:999px}
+.rankbar .rbval{min-width:42px;text-align:right;font-weight:600}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:14px;padding-top:10px}
+.podium .step{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;width:118px;border-radius:12px 12px 0 0;padding:10px 8px 12px;color:#fff;box-shadow:0 4px 14px #0002}
+.podium .step .pnames{font-size:12.5px;font-weight:700;text-align:center;line-height:1.25}
+.podium .step .pval{font-size:17px;font-weight:800}
+.podium .step .pnum{font-size:11px;opacity:.85}
+.podium .step.p1{height:150px;order:2;background:linear-gradient(180deg,#e8b64a,#c9922a)}
+.podium .step.p2{height:116px;order:1;background:linear-gradient(180deg,#b7c0c6,#8d99a1)}
+.podium .step.p3{height:92px;order:3;background:linear-gradient(180deg,#d99a63,#b06f3d)}
+.cl639wrap{margin-top:10px}
+.cl639wrap .tablewrap{display:flex;justify-content:center}
+table.cl639grid{border-collapse:collapse;font-size:12px;margin:0 auto}
+table.cl639grid th{background:var(--paper);color:var(--ink3);font-weight:600;padding:4px 2px;text-align:center;position:sticky;top:0}
+table.cl639grid th:first-child,table.cl639grid td:first-child{position:sticky;left:0;background:var(--paper);z-index:1}
+table.cl639grid td{padding:2px;text-align:center}
+.cl639cell{width:30px;height:26px;border-radius:6px;border:1px solid var(--line);background:#fff;font-weight:600;color:var(--ink2);cursor:pointer}
+.cl639cell:hover{background:var(--mark2)}
+.cl639cell.on{background:var(--leaf);color:#fff;border-color:var(--leaf)}
+.wordsest{margin-top:8px;padding:8px;border:1px dashed var(--line);border-radius:8px}
+.westrow{display:flex;gap:10px;flex-wrap:wrap}
+.westrow .f.sm{min-width:120px}
+.westrow .f.sm input{width:100%}
 .hint{color:var(--graph);font-size:13px;margin:6px 0}.mut{color:#98a8a1}
 .empty{text-align:center;padding:52px 20px;background:#fff;border:1.5px dashed #c3d1ca;border-radius:16px;box-shadow:var(--shadow-sm)}.empty.sm{padding:34px 20px;border-radius:12px}
 .empty h2,.empty h3{margin:12px 0 6px}.empty h2{font-size:24px}.empty p{color:var(--graph);margin:0 auto 18px;max-width:52ch}
@@ -178,7 +213,8 @@ body.is-demo #main{padding-top:calc(var(--top) + 70px)}
 .hcfoot .ic{width:14px;height:14px}
 .hcfoot .hchev{margin-left:auto}
 .hcfoot .hchev .ic{transform:rotate(-90deg);width:16px;height:16px}
-.hometitle{display:flex;align-items:center;gap:18px;margin:34px 0 20px}
+.homenewrow{display:flex;justify-content:flex-end;margin:22px 0 0}
+.hometitle{display:flex;align-items:center;gap:18px;margin:14px 0 20px}
 .hometitle h2{margin:0;flex:none;font:700 24px var(--serif);color:var(--ink);white-space:nowrap}
 .hometitle .hrline{flex:1;height:1px;background:var(--line)}
 .hometitle .homeyear{flex:none;color:var(--ink3);font:600 13.5px var(--sans);white-space:nowrap}
@@ -292,7 +328,9 @@ textarea{width:100%;border:1px solid #cfdad5;border-radius:10px;padding:12px;res
 .cfg>section{padding:20px 0 22px;border-top:1px solid var(--line)}.cfg>section:first-child{border-top:0;padding-top:2px}
 .cfg h2{font-size:15px;margin:0 0 14px;display:flex;align-items:center;gap:9px;color:var(--ink);text-transform:uppercase;letter-spacing:.04em;font-family:var(--sans);font-weight:700}
 .wsum{font:700 13px var(--sans);padding:2px 10px;border-radius:5px}.wsum.ok{background:#e2f2ea;color:var(--ok)}.wsum.bad{background:#fde5e3;color:var(--bad)}
-.dlist{display:flex;flex-direction:column;gap:6px;margin:10px 0;max-width:720px}.drow{display:flex;align-items:center;gap:10px}
+.dlist{display:flex;flex-direction:column;gap:6px;margin:10px 0;max-width:900px}.drow{display:flex;align-items:center;gap:10px}
+.orpshared{display:flex;align-items:center;gap:5px;font-size:.84rem;color:var(--ink3);white-space:nowrap;cursor:pointer}
+.orpshared input{width:auto}
 .drow>input{flex:1;height:38px;border:1px solid #cfdad5;border-radius:8px;padding:0 10px;font-weight:600}
 .wbox{display:inline-flex;align-items:center;gap:4px}.wbox input{width:74px;height:38px;border:1px solid #cfdad5;border-radius:8px;text-align:center}.wbox span{color:var(--graph)}
 .levels-cfg{display:flex;gap:14px;flex-wrap:wrap}.danger-zone h2{color:var(--bad)}
@@ -346,6 +384,10 @@ textarea{width:100%;border:1px solid #cfdad5;border-radius:10px;padding:12px;res
 .levels button b{font-size:18px;color:var(--ink);font-family:var(--serif)}.levels button:hover{border-color:var(--ink)}
 .levels button.on{background:var(--ink);border-color:var(--ink);color:#c9ddd4}.levels button.on b{color:#fff}
 .rerrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:6px}.rerrs input{width:110px}
+.rubundobar{display:flex;gap:10px;align-items:center;margin-bottom:14px;padding:9px 10px;border-radius:10px;background:var(--mark2)}
+.rubundobar .btn{background:#fff;border-color:var(--line);color:var(--ink);font-weight:700}
+.rubundobar .btn .ic{width:19px;height:19px}
+.rubundobar .btn:disabled{opacity:.4}
 .rtotal{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:14px;padding:14px 16px;border-radius:10px;border:1px solid var(--line);background:#fff}
 .oraltimer{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--mark2)}
 .oraltimer .ot-time{font:700 30px/1 ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;color:var(--ink);min-width:78px}
@@ -362,6 +404,34 @@ textarea{width:100%;border:1px solid #cfdad5;border-radius:10px;padding:12px;res
 .errlog{margin-top:12px}
 .errlist{list-style:none;margin:0 0 8px;padding:0;max-height:120px;overflow-y:auto;font-size:13px;color:var(--ink2)}
 .errlist li{padding:3px 0;border-bottom:1px dashed var(--line)}
+.gppick{display:flex;flex-direction:column;gap:2px;margin:10px 0;max-height:320px;overflow-y:auto}
+.gpchips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.gpchip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;cursor:pointer;color:var(--ink)}
+.gpchip b{font-size:14px}
+.gpchip small{color:var(--graph);font-variant-numeric:tabular-nums}
+.gpchip.on{border-color:var(--ok);background:#e9f7ef;box-shadow:0 0 0 2px #1e7f5533}
+.gpchip.on small{color:var(--ok);font-weight:700}
+.gptable{width:100%;border-collapse:collapse;margin-bottom:16px}
+.gptable th,.gptable td{padding:6px 8px;text-align:center;border-bottom:1px solid var(--line2)}
+.gptable th{font-size:12px;color:var(--graph);font-weight:600}
+.gptable td:first-child,.gptable th:first-child{text-align:left}
+.gptable td:first-child{font-weight:700}
+.gptable td:first-child small{display:block;color:var(--graph);font-weight:400}
+.gptable input{width:66px}
+.gptotals{list-style:none;margin:16px 0 0;padding:14px 16px;border-radius:10px;border:1px solid var(--line);background:#fff;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.gptotals li{padding:0}
+.msbtn{display:inline-flex;vertical-align:middle;margin-left:6px;opacity:.45;padding:2px;font:700 13px var(--sans)}
+.msbtn:hover{opacity:1}
+.msbtn .ic{width:15px;height:15px}
+.grade td.in{position:relative}
+.realignr{position:absolute;top:1px;right:2px;border:0;background:none;padding:0 2px;font-size:10px;line-height:1.3;color:var(--graph);opacity:.3;cursor:pointer}
+.realignr:hover{opacity:1;color:var(--pen)}
+.msprev{margin-top:16px;padding:14px 16px;border-radius:10px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.msrow{display:flex;flex-direction:column;gap:2px;flex:1;min-width:160px}
+.msrow small{color:var(--graph);font-weight:600;text-transform:uppercase;font-size:11px}
+.msrow span{font-size:13px;color:var(--ink2)}
+.msarrow{font-size:22px;color:var(--graph);flex:none}
+.msprev p.hint{flex-basis:100%}
 .noSpin::-webkit-outer-spin-button,.noSpin::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .noSpin{-moz-appearance:textfield}
 .crono{margin-bottom:18px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--mark2)}
@@ -558,6 +628,7 @@ textarea#licKey{font:13px/1.4 ui-monospace,Consolas,monospace;word-break:break-a
 .srow.med .medchk{color:#2d4fa8;font-weight:600}
 .srow input.mednota{flex:1;min-width:160px;font-size:13px;color:var(--graph)}
 .grade input[data-s].na{color:#2d4fa8;background:#eef2fd;border-bottom-color:#a9bbe8}
+.grade input[data-s].nf{color:var(--bad);background:#fdeeee;border-bottom-color:#e8a9a9;font-weight:700}
 .grade input[data-s].suspect{background:#fff6e0;border-bottom-color:var(--warn)}
 /* PAUTA 3.1 — escalas por nível, ensino profissional e grelhas finais */
 .qtot.over{color:var(--bad);font-weight:700}
@@ -661,7 +732,6 @@ textarea#licKey{font:13px/1.4 ui-monospace,Consolas,monospace;word-break:break-a
 .gigroup.off span{color:var(--graph);text-decoration:line-through}.gigroup i{color:var(--pen2)}
 .sidever{position:sticky;bottom:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin-top:-34px;padding:10px 14px;border:0;border-top:1px solid #ffffff22;background:var(--ink);color:#d7e5df;font:600 12px var(--sans);text-align:left;cursor:pointer}.sidever:hover{color:#fff}.sidever b{color:#fff;font-weight:700}
 .side nav{padding-bottom:64px}
-.undobar{display:flex;gap:4px;padding-right:12px;margin-right:2px;border-right:1px solid var(--line)}.undobar .btn:disabled{opacity:.35;cursor:default}
 .gimerge{display:flex;gap:10px;align-items:flex-start;margin:4px 0 10px;padding:10px 14px;border-radius:10px;background:var(--pen3);color:var(--ink);font-size:13.5px;max-width:720px}.gimerge .ic{flex:none;color:var(--pen2);margin-top:2px}
 .qmv{height:32px;max-width:220px;border:1px solid #cfdad5;border-radius:8px;padding:0 6px;font-size:12.5px;color:var(--ink2);background:#fff}
 .grade thead tr:nth-child(3) th{top:62px}.grade thead tr.subrow th{font-style:italic;font-weight:600;font-size:12px;background:#f7faf8;color:var(--ink2)}.grade thead tr.subrow th.dt{font-style:normal}.pt th.sub{font-style:italic;font-weight:600}
@@ -797,12 +867,15 @@ const scoreOf = (m, sid, key) => { const v = m.scores?.[sid]?.[key]; return isNu
 const isAbsent = (m, sid) => !!m.absent?.[sid];
 // Alunos com medidas de suporte: uma pergunta pode «não se aplicar» (x); a cotação do domínio ajusta-se.
 const isNA = (m, sid, qid) => !!m.na?.[sid]?.[qid];
-const domainNA = (m, sid, did) => m.mode === 'perguntas' && domainQuestions(m, did).length > 0 && domainQuestions(m, did).every(q => isNA(m, sid, q.id));
+// «NF» (não fez): a pergunta conta 0 pontos, mas fica assinalada como "não feita" em vez de "feita e teve zero".
+const isNF = (m, sid, qid) => !!m.nf?.[sid]?.[qid];
+const domainNA = (m, sid, did) => m.mode === 'perguntas' ? (domainQuestions(m, did).length > 0 && domainQuestions(m, did).every(q => isNA(m, sid, q.id))) : isNA(m, sid, did);
 const medBadge = s => s?.medidas ? `<span class="medb" title="Aluno com medidas de suporte${s.medidasNota ? ': ' + esc(s.medidasNota) : ''}">A</span>` : '';
 
 /** Pontos de um aluno num domínio: {pts, max, complete} ou null se não há nada. */
 function domainPoints(m, sid, did) {
   if (isAbsent(m, sid)) return null;
+  if (domainNA(m, sid, did)) return null;
   if (m.mode === 'perguntas') {
     const sg = subCols(m, did);
     if (sg) {
@@ -831,9 +904,14 @@ function momentPercent(c, m, sid) {
   if (W > 0) return sum(g.map((x, i) => x * w[i])) / W * 5;
   return sum(g) / g.length * 5;
 }
+/** Verdadeiro quando o aluno tem domínios neste momento, mas todos marcados como «não se aplica» (nada fica por corrigir). */
+function momentAllNA(c, m, sid) {
+  const ids = momentDomainIds(c, m);
+  return ids.length > 0 && ids.every(id => domainNA(m, sid, id));
+}
 function momentProgress(c, m) {
   const st = activeStudents(c).filter(s => !isAbsent(m, s.id));
-  const done = st.filter(s => momentPercent(c, m, s.id) !== null).length;
+  const done = st.filter(s => momentPercent(c, m, s.id) !== null || momentAllNA(c, m, s.id)).length;
   return { done, total: st.length };
 }
 
@@ -884,25 +962,38 @@ const domainSubWeightSum = d => round(sum((d.subParams || []).map(p => Number(p.
 //   A Género/formato · B Tema · C Organização e coesão · D Morfologia, sintaxe e pontuação: níveis 3,2,1 → 4, 3, 1
 //   E Ortografia por n.º de erros: 0–4 → 4 · 5–10 → 3 · 11–16 → 1 · mais → 0. A=0 ou B=0 → tudo 0.
 //   Extensão 160–260: 136–159 ou 261–284 → −1 · 55–135 ou mais de 284 → −2 · menos de 55 → 0.
-const CL639 = [ // linhas = erros tipo B (0..7); colunas = erros tipo A (0..14)
+const CL639 = [ // linhas = erros tipo B (0..7); colunas = erros tipo A (0..14, índice direto); omitido no fim = 0
   [14, 14, 14, 11, 11, 11, 8, 8, 8, 5, 5, 5, 2, 2, 2],
   [14, 11, 11, 11, 8, 8, 8, 5, 5, 5, 2, 2, 2],
-  [11, 11, 8, 8, 8, 5, 5, 5, 2, 2, 2],
+  [11, 11, 8, 8, 8, 5, 5, 2, 2, 2],
   [8, 8, 8, 5, 5, 5, 2, 2, 2],
   [8, 5, 5, 5, 2, 2, 2],
-  [5, 5, 2, 2, 2],
+  [5, 5, 2, 2],
   [2], [2]];
-function cl639(errA, errB) { const row = CL639[errB]; if (!row) return 0; const idx = errA - errB; if (idx < 0) return 0; const v = row[idx]; return v === undefined ? 0 : v; }
+function cl639(errA, errB) { const row = CL639[errB]; if (!row) return 0; const v = row[errA]; return v === undefined ? 0 : v; }
 function ortografia91(n) { return n <= 4 ? 4 : n <= 10 ? 3 : n <= 16 ? 1 : 0; }
 
 const RUBRICS = {
   exame639: {
-    id: 'exame639', name: 'Exame Nacional 639 (secundário)', max: 44, words: [200, 350],
+    id: 'exame639', name: 'Exame Nacional 639 (secundário)', max: 44, words: [200, 350], extMax: 5,
     params: [
       { key: 'A', name: 'Género e formato', hint: 'Ponto de vista, 2 argumentos distintos, exemplos, conclusão', levels: [[4, 10], [3, 8], [2, 5], [1, 3], [0, 0]] },
       { key: 'B', name: 'Tema e pertinência', hint: 'Cumpre o tema, argumentos pertinentes, progressão, vocabulário', levels: [[4, 10], [3, 8], [2, 5], [1, 3], [0, 0]] },
       { key: 'C', name: 'Organização e coesão', hint: 'Parágrafos, conectores, referências, coerência', levels: [[4, 10], [3, 8], [2, 5], [1, 3], [0, 0]] },
     ],
+    // Hints alternativos por tipo de texto (texto de opinião vs. texto de apreciação crítica) — mesmos níveis e pontuações, só muda o que se avalia em cada parâmetro.
+    genreHints: {
+      opiniao: {
+        A: 'Ponto de vista, 2 argumentos distintos, exemplos, conclusão',
+        B: 'Cumpre o tema, argumentos pertinentes, progressão, vocabulário',
+        C: 'Parágrafos, conectores, referências, coerência',
+      },
+      apreciacao: {
+        A: 'Marcas do texto de apreciação crítica (não confundir com opinião/exposição); comentário sustentado em pelo menos 3 aspetos distintos do objeto/tema, com discurso valorativo; introdução, desenvolvimento crítico e conclusão',
+        B: 'Foco no tema e resposta direta ao pedido no enunciado, sem desvios nem generalizações vazias; informação e elementos pertinentes para sustentar a apreciação',
+        C: 'Progressão lógica entre parágrafos e frases, conectores/articuladores, pontuação e coesão lexical; sem contradições ou ruturas de sentido',
+      },
+    },
     errors: [
       { key: 'eA', name: 'Erros tipo A', hint: 'Pontuação, ortografia (acentos, maiúsculas), morfologia, citação' },
       { key: 'eB', name: 'Erros tipo B', hint: 'Sintaxe, impropriedade lexical' },
@@ -915,24 +1006,41 @@ const RUBRICS = {
       if (A === 0 || B === 0) { parts.A = 0; parts.B = 0; parts.C = 0; parts.CL = 0; }
       if ([parts.A, parts.B, parts.C, parts.CL].some(v => v === null)) return { parts, total: null };
       let total = parts.A + parts.B + parts.C + parts.CL, penalty = 0, note = '';
-      const w = isNum(r.words) ? Number(r.words) : null;
-      if (w !== null) {
-        const [lo, hi] = r.limits || this.words;
-        if (w < 80) { total = 0; note = 'Menos de 80 palavras: 0 pontos.'; }
-        else if (w < lo) penalty = Math.min(5, lo - w); else if (w > hi) penalty = Math.min(5, w - hi);
-        if (penalty) note = `Extensão: −${penalty} ponto${penalty > 1 ? 's' : ''}.`;
+      if (r.extMode === 'direct') {
+        if (isNum(r.extDirect)) { penalty = Math.max(0, Math.min(this.extMax, Math.round(Number(r.extDirect)))); if (penalty) note = `Extensão: −${penalty} ponto${penalty > 1 ? 's' : ''}.`; }
+      } else {
+        const w = isNum(r.words) ? Number(r.words) : null;
+        if (w !== null) {
+          const [lo, hi] = r.limits || this.words;
+          if (w < 80) { total = 0; note = 'Menos de 80 palavras: 0 pontos.'; }
+          else if (w < lo) penalty = Math.min(this.extMax, lo - w); else if (w > hi) penalty = Math.min(this.extMax, w - hi);
+          if (penalty) note = `Extensão: −${penalty} ponto${penalty > 1 ? 's' : ''}.`;
+        }
       }
       return { parts, total: Math.max(0, total - penalty), penalty, note };
     },
   },
   prova91: {
-    id: 'prova91', name: 'Prova Final 91 (9.º ano)', max: 20, words: [160, 260],
+    id: 'prova91', name: 'Prova Final 91 (9.º ano)', max: 20, words: [160, 260], extMax: 2,
     params: [
       { key: 'A', name: 'Género e formato', hint: 'Ponto de vista, 2 razões distintas, conclusão', levels: [[3, 4], [2, 3], [1, 1], [0, 0]] },
       { key: 'B', name: 'Tema e pertinência', hint: 'Cumpre o tema, informação pertinente, vocabulário, progressão', levels: [[3, 4], [2, 3], [1, 1], [0, 0]] },
       { key: 'C', name: 'Organização e coesão', hint: 'Parágrafos, conectores, cadeias de referência', levels: [[3, 4], [2, 3], [1, 1], [0, 0]] },
       { key: 'D', name: 'Morfologia, sintaxe e pontuação', hint: 'Concordâncias, flexão, regências, pontuação', levels: [[3, 4], [2, 3], [1, 1], [0, 0]] },
     ],
+    // Hints alternativos por tipo de texto (texto de opinião vs. texto de apreciação crítica) — D (morfologia/sintaxe/pontuação) não depende do género.
+    genreHints: {
+      opiniao: {
+        A: 'Ponto de vista, 2 razões distintas, conclusão',
+        B: 'Cumpre o tema, informação pertinente, vocabulário, progressão',
+        C: 'Parágrafos, conectores, cadeias de referência',
+      },
+      apreciacao: {
+        A: 'Marcas do texto de apreciação crítica (não confundir com opinião/exposição); comentário sustentado em pelo menos 3 aspetos distintos do objeto/tema, com discurso valorativo; introdução, desenvolvimento crítico e conclusão',
+        B: 'Foco no tema e resposta direta ao pedido no enunciado, sem desvios nem generalizações vazias; informação pertinente para sustentar a apreciação',
+        C: 'Progressão lógica entre parágrafos e frases, conectores, cadeias de referência; sem contradições ou ruturas de sentido',
+      },
+    },
     errors: [{ key: 'eO', name: 'Erros de ortografia', hint: '0–4 → 4 · 5–10 → 3 · 11–16 → 1 · mais de 16 → 0' }],
     score(r) {
       const p = k => isNum(r[k]) ? Number(r[k]) : null;
@@ -940,19 +1048,28 @@ const RUBRICS = {
       if (parts.A === 0 || parts.B === 0) { parts.A = 0; parts.B = 0; parts.C = 0; parts.D = 0; parts.E = 0; }
       if (Object.values(parts).some(v => v === null)) return { parts, total: null };
       let total = sum(Object.values(parts)), penalty = 0, note = '';
-      const w = isNum(r.words) ? Number(r.words) : null;
-      if (w !== null) {
-        const [lo, hi] = r.limits || this.words;
-        if (w < 55) { total = 0; note = 'Menos de 55 palavras: 0 pontos.'; }
-        else if (w < lo) penalty = w >= lo - 24 ? 1 : 2;
-        else if (w > hi) penalty = w <= hi + 24 ? 1 : 2;
-        if (penalty) note = `Extensão: −${penalty} ponto${penalty > 1 ? 's' : ''}.`;
+      if (r.extMode === 'direct') {
+        if (isNum(r.extDirect)) { penalty = Math.max(0, Math.min(this.extMax, Math.round(Number(r.extDirect)))); if (penalty) note = `Extensão: −${penalty} ponto${penalty > 1 ? 's' : ''}.`; }
+      } else {
+        const w = isNum(r.words) ? Number(r.words) : null;
+        if (w !== null) {
+          const [lo, hi] = r.limits || this.words;
+          if (w < 55) { total = 0; note = 'Menos de 55 palavras: 0 pontos.'; }
+          else if (w < lo) penalty = w >= lo - 24 ? 1 : 2;
+          else if (w > hi) penalty = w <= hi + 24 ? 1 : 2;
+          if (penalty) note = `Extensão: −${penalty} ponto${penalty > 1 ? 's' : ''}.`;
+        }
       }
       return { parts, total: Math.max(0, total - penalty), penalty, note };
     },
   },
 };
-const rubricFor = c => RUBRICS[c.writing?.model] || RUBRICS[c.level === 'basico' ? 'prova91' : 'exame639'];
+function rubricFor(c) {
+  const R = RUBRICS[c.writing?.model] || RUBRICS[c.level === 'basico' ? 'prova91' : 'exame639'];
+  if (!R.genreHints) return R;
+  const gh = R.genreHints[c.writing?.genre === 'apreciacao' ? 'apreciacao' : 'opiniao'];
+  return { ...R, params: R.params.map(p => gh[p.key] ? { ...p, hint: gh[p.key] } : p) };
+}
 /** Converte o resultado da rubrica na cotação do item/domínio (ex.: 44 → 200). */
 function rubricToPoints(c, rub, maxPoints) {
   const R = rubricFor(c); const s = R.score({ ...rub, limits: c.writing?.limits?.[R.id] });
@@ -1268,10 +1385,10 @@ function shell() {
   <header class="top">
     <button class="brand" data-go="home" aria-label="Início">${LOGO}<span class="bt"><b>pauta<i>.</i></b><small>avaliação sem complicações</small></span></button>
     <div class="topright">
-      <div class="undobar"><button type="button" class="btn" id="btnUndo" title="Anular a última alteração (Ctrl+Z)" disabled>${ic('undo')}<span class="lbl">Anular</span></button><button type="button" class="btn icon" id="btnRedo" title="Refazer (Ctrl+Y)" aria-label="Refazer" disabled>${ic('redo')}</button></div>
       <div class="status" id="status"><i></i><span><b id="svText"></b><small id="svWhere"></small></span></div>
       <button class="btn primary" id="stAction" hidden></button>
       <button class="btn" id="btnSync" title="Sincroniza com a pen e atualiza o ecrã">${ic('sync')}<span class="lbl">Atualizar</span></button>
+      <button class="btn" id="btnNovaVersao" hidden title="Há uma versão nova da PAUTA. Clique para atualizar.">${ic('sync')}<span class="lbl">Versão nova — atualizar</span></button>
       <div class="menu" id="dataMenu"><button class="btn" data-menu>${ic('save')}Os meus dados${ic('chev', 'sm')}</button>
         <div class="pop">
           <button data-data="pen">${ic('usb')}<span><span id="penLabel">Guardar também numa pen</span><small>Para usar a PAUTA noutro computador</small></span></button>
@@ -1282,8 +1399,7 @@ function shell() {
           <button data-data="lock">${ic('lock')}<span>Bloquear a PAUTA<small>Pede a palavra-passe para voltar</small></span></button>
         </div></div>
       <button class="btn icon" data-go="help" title="Ajuda" aria-label="Ajuda">${ic('help')}</button>
-      <button class="btn" id="btnLockData" data-data="lock" title="Fecha os dados: pede a palavra-passe para voltar">${ic('lock')}Fechar dados</button>
-      <button class="btn" data-close-app title="Guarda tudo e fecha a PAUTA">${ic('x')}Fechar</button>
+      <button class="btn" data-close-app title="Guarda tudo e fecha a PAUTA">${ic('x')}Fechar Pauta</button>
     </div>
   </header>
   <div class="demobar" id="demobar" hidden>${ic('spark')}<span><b>Está a experimentar com uma turma fictícia.</b> Nada do que fizer aqui é guardado.</span><button class="btn primary sm" data-start-real>Começar a sério</button></div>
@@ -1295,10 +1411,9 @@ function refreshSaveStatus() {
   const set = (state, text, where) => { st.dataset.state = state; $('#svText').textContent = text; $('#svWhere').textContent = where; };
   const act = $('#stAction'); act.hidden = true; act.onclick = null;
   $('#demobar').hidden = !APP.demo; document.body.classList.toggle('is-demo', APP.demo);
-  if (APP.demo) { set('warn', 'Modo de experiência', 'nada é guardado'); $('#dataMenu').hidden = true; $('#btnSync').hidden = true; $('#btnLockData').hidden = true; return; }
+  if (APP.demo) { set('warn', 'Modo de experiência', 'nada é guardado'); $('#dataMenu').hidden = true; $('#btnSync').hidden = true; avisoPen(); return; }
   $('#dataMenu').hidden = false;
   $('#btnSync').hidden = false;
-  $('#btnLockData').hidden = false;
   const pending = APP.version !== APP.savedVersion || APP.saving;
   if (APP.error === 'local') set('bad', 'Erro ao guardar', 'Guarde uma cópia de segurança');
   else if (pending) set('busy', 'A guardar…', APP.folder ? 'neste computador e na pen' : 'neste computador');
@@ -1312,6 +1427,22 @@ function refreshSaveStatus() {
   else set('ok', 'Tudo guardado', 'neste computador');
   $('#penLabel').textContent = APP.folder || APP.remembered ? `Mudar de pen (agora: «${penName(APP.folder || APP.remembered)}»)` : 'Guardar também numa pen';
   $('[data-data="pen"]').hidden = !hasFolderAPI();
+  avisoPen();
+}
+// Aviso bem visível (não só o texto pequeno no topo) quando a pen deixa de estar autorizada a meio do
+// trabalho — por exemplo quando o navegador pede para confirmar outra vez o acesso a uma pasta que
+// sincroniza (como uma pasta da Drive usada como "pen"). Sem isto, o texto pequeno passava despercebido
+// e ficava tudo a gravar só neste computador, sem se dar conta, até voltar a abrir noutro lado.
+function avisoPen() {
+  const d0 = $('#penAviso');
+  if (APP.demo || APP.penIssue !== 'perm' || !APP.remembered) { if (d0) d0.remove(); return; }
+  if (d0) return;
+  const n = penName(APP.remembered);
+  const d = document.createElement('div'); d.id = 'penAviso';
+  d.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147482998;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 18px;border-radius:12px;background:#7a3b14;color:#fff;box-shadow:0 10px 30px #2a150966;max-width:calc(100vw - 32px)';
+  d.innerHTML = `<span>A pen «${esc(n)}» precisa de autorização — o que fizer de agora em diante só fica guardado neste computador.</span><button class="btn sm" id="paGo" style="background:#ff6a1a;border-color:#ff6a1a;color:#fff">Autorizar agora</button>`;
+  document.body.appendChild(d);
+  $('#paGo').onclick = async () => { await reconnectPen(); if (APP.penIssue !== 'perm') d.remove(); };
 }
 
 // ---------------------------------------------------------------- navegação lateral
@@ -1335,6 +1466,15 @@ function renderSide() {
     </div>`;
 }
 function go(name, extra = {}) { Object.assign(view, { name }, extra); render(); window.scrollTo(0, 0); }
+/** Como render(), mas mantém a posição do scroll (da página e da tabela) — usar quando se guarda algo a meio de uma tabela comprida, para não "saltar" para o topo. */
+function renderKeepScroll() {
+  const main0 = $('#main'); const tw0 = main0?.querySelector('.tablewrap');
+  const sy = window.scrollY, stop = tw0 ? tw0.scrollTop : null, sleft = tw0 ? tw0.scrollLeft : null;
+  render();
+  const main1 = $('#main'); const tw1 = main1?.querySelector('.tablewrap');
+  if (tw1 && stop !== null) { tw1.scrollTop = stop; tw1.scrollLeft = sleft; }
+  window.scrollTo(0, sy);
+}
 function render() {
   if (!APP.state) return;
   renderSide(); refreshSaveStatus();
@@ -1615,7 +1755,8 @@ function homeHTML() {
   const name = APP.state.teacher.name ? ', ' + esc(APP.state.teacher.name.split(' ')[0]) : '';
   if (!cls.length) return `<section class="hero herohome hero-home"><div><h1>Olá${name}.</h1><p>Comece por criar uma turma. Demora menos de um minuto.</p><div class="herobar"></div></div>${HEROART}</section>
     <div class="empty">${ic('users', 'big')}<h2>Ainda não tem turmas</h2><p>Crie a turma, cole a lista de alunos e está pronta para lançar a primeira avaliação.</p><button class="btn primary lg" data-new-class>${ic('plus')}Criar a primeira turma</button>${hasFolderAPI() && !LOCAL ? `<p class="hint" style="margin-top:18px">Já tem turmas numa pen ou noutro computador?</p><button class="btn" data-data="open">${ic('usb')}Abrir as minhas turmas da pen</button>` : ''}${archN ? `<p class="hint" style="margin-top:18px">Tem ${archN} turma${archN === 1 ? '' : 's'} arquivada${archN === 1 ? '' : 's'}.</p><button class="btn" data-go="arquivadas">${ic('open')}Ver turmas arquivadas</button>` : ''}</div>`;
-  return `<section class="hero herohome hero-home"><div><h1>Olá${name}.</h1><p>Escolha uma turma para corrigir testes, lançar notas ou imprimir a pauta.</p><div class="herobar"></div></div><button class="btn primary lg" data-new-class>${ic('plus')}Nova turma</button>${HEROART}</section>
+  return `<section class="hero herohome hero-home"><div><h1>Olá${name}.</h1><p>Escolha uma turma para corrigir testes, lançar notas ou imprimir a pauta.</p><div class="herobar"></div></div>${HEROART}</section>
+  <div class="homenewrow"><button class="btn primary" data-new-class>${ic('plus')}Nova turma</button></div>
   <div class="hometitle"><h2>As minhas turmas</h2><span class="hrline"></span><span class="homeyear">${esc(anoLetivo())}</span></div>
   <div class="cards hcards2">${cls.map(c => {
     const n = activeStudents(c).length; const moms = c.moments.length;
@@ -1743,7 +1884,7 @@ function classHTML() {
   const tabs = [['momentos', 'Momentos de avaliação', 'test'], ...(prof ? [] : [['pauta', 'Pauta do período', 'grid']]),
     ...(prof ? [['grelha', 'Grelha final · Profissional', 'excel']] : isBasic(c) ? [['grelha', 'Grelha final · ' + cic(c), 'excel']] : []),
     ['sinteses', 'Sínteses', 'text'], ['balanco', 'Balanço', 'chart'], ['evolucao', 'Evolução', 'spark'],
-    ['alunos', 'Alunos', 'users'], ['config', 'Editar turma', 'pen']];
+    ['alunos', 'Alunos', 'users']];
   if ((view.tab === 'pauta' && prof) || (view.tab === 'grelha' && !prof && !isBasic(c))) view.tab = 'momentos';
   const n = activeStudents(c).length; const ws = weightSum(c);
   const warn = !n ? `<div class="alert">${ic('users')}<span><b>Falta a lista de alunos.</b> Cole os nomes ou importe um ficheiro Word, Excel ou PDF.</span><button class="btn primary sm" data-tab="alunos">Adicionar alunos</button></div>`
@@ -1758,7 +1899,7 @@ function classHTML() {
   else if (view.tab === 'alunos') body = studentsHTML(c);
   else body = configHTML(c);
   const modWarn = prof && n && !(c.modules || []).length ? `<div class="alert">${ic('sliders')}<span><b>Falta indicar os módulos/UFCD da disciplina.</b> Cada momento de avaliação pertence a um módulo ou UFCD.</span><button class="btn primary sm" data-tab="config">Indicar módulos/UFCD</button></div>` : '';
-  return `<section class="chead"><div class="cheadhero"><div><div class="ctitle"><h1>${esc(c.name)}</h1>${view.tab !== 'config' ? `<button class="btn sm" data-tab="config" title="Corrigir o nome, a disciplina, o nível, os domínios e os pesos">${ic('pen')}Editar turma</button>` : ''}</div>
+  return `<section class="chead"><div class="cheadhero"><div><div class="ctitle"><h1>${esc(c.name)}</h1></div>
     <div class="cmeta" style="margin-top:10px"><span class="ctag">${esc(LEVEL_LABEL[c.level] || LEVEL_LABEL.secundario)}</span><span>${esc(c.subject)}</span><span>${ic('users')}${n} aluno${n === 1 ? '' : 's'}</span><span>${esc(c.year)}</span></div>
     <div class="herobar"></div></div>${HEROART}</div>
     ${view.tab === 'sinteses' || view.tab === 'balanco' ? termTabs(c) : prof ? (view.tab === 'momentos' ? modTabs(c) : '') : (view.tab === 'momentos' || view.tab === 'pauta' || view.tab === 'grelha') ? termTabs(c) : ''}</section>
@@ -1798,7 +1939,7 @@ function momentsHTML(c) {
     const dateStr = m.date ? new Date(m.date + 'T12:00').toLocaleDateString('pt-PT', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
     const meta = [m.mode === 'perguntas' ? `${m.questions.length} pergunta${m.questions.length === 1 ? '' : 's'}` : 'Nota por domínio', Number(m.weight) === 2 ? 'conta a dobrar' : ''].filter(Boolean).join(' · ');
     const doms = ids.map(id => esc(c.domains.find(d => d.id === id)?.name)).join(', ');
-    const faltam = (warn && m.concluido) ? activeStudents(c).filter(s => !isAbsent(m, s.id) && momentPercent(c, m, s.id) === null) : [];
+    const faltam = (warn && m.concluido) ? activeStudents(c).filter(s => !isAbsent(m, s.id) && momentPercent(c, m, s.id) === null && !momentAllNA(c, m, s.id)) : [];
     return `<div class="momrow ${warn ? 'warn' : ''}">
       ${icBadge(momentIcon(m), 'momicon')}<span class="momsep"></span>
       <button type="button" class="mrowinfo" data-open-moment="${m.id}"><b>${esc(m.name)}</b><span class="csub">${meta}${doms ? ' · ' + doms : ''}</span>${faltam.length ? `<span class="momfalta">${ic('users')}Não fez: ${faltam.map(s => esc(s.name)).join(', ')}</span>` : ''}</button>
@@ -1818,7 +1959,7 @@ function momentsHTML(c) {
   }).join('');
   const gridBtn = prof || isBasic(c) ? `<button class="btn" data-tab="grelha">${ic('excel')}Grelha final</button>` : '';
   return `<div class="phead"><div><h2>Momentos de avaliação · ${esc(T)}</h2><p>Testes, trabalhos, fichas, atitudes… ${scaleText(c)}</p></div>
-    <div class="btnrow">${gridBtn}<button class="btn primary" data-new-moment>${ic('plus')}Novo momento</button></div></div>
+    <div class="btnrow">${gridBtn}<button class="btn" data-tab="config" title="Corrigir o nome, a disciplina, o nível, os domínios e os pesos">${ic('pen')}Editar turma</button><button class="btn primary" data-new-moment>${ic('plus')}Novo momento</button></div></div>
     ${incomplete.length ? `<div class="alert soft">${ic('help')}<span><b>${incomplete.length} ${incomplete.length === 1 ? 'teste/trabalho ainda' : 'testes/trabalhos ainda'} por corrigir:</b> ${incomplete.map(x => `<button type="button" class="link" data-open-moment="${x.m.id}">${esc(shortName(x.m))}<small> (falta${x.p.total - x.p.done === 1 ? '' : 'm'} ${x.p.total - x.p.done})</small></button>`).join(' · ')}</span></div>` : ''}
     ${list.length ? `<div class="mtable">${rows}</div>` : `<div class="empty sm">${ic('test', 'big')}<h3>Ainda não há avaliações ${prof ? 'em ' : 'no '}${esc(T)}</h3><p>Crie um teste para corrigir pergunta a pergunta, ou lance só a nota de cada domínio se já corrigiu em papel.</p><button class="btn primary" data-new-moment>${ic('plus')}Novo momento de avaliação</button></div>`}`;
 }
@@ -1968,7 +2109,7 @@ function momentHTML() {
       if (hasSub) headS += subGroups(qs).map(g => `<th colspan="${g.n + (sc ? 1 : 0)}" class="sub">${esc(g.sub || '—')}</th>`).join('') + `<th rowspan="2" class="dt">Domínio<small>${isBasic(c) ? '/100 · %' : '/200 · /20'}</small></th>`;
       head2 += subJoin(m, id, qs.map(q => `<th class="q" data-col="${q.id}">${esc(q.label)}<small>${fmtMax(q.max)}</small>${q.rubric ? '' : `<button class="fillbtn" data-fill="${q.id}|${q.max}|${esc(D(id).name + ' · ' + q.label)}" title="Dar a mesma pontuação a todos">Preencher</button>`}</th>`), g => `<th class="st">Nota<small>${esc(g.sub || '—')}</small></th>`) + (hasSub ? '' : `<th class="dt">Domínio<small>${isBasic(c) ? '/100 · %' : '/200 · /20'}</small></th>`); }
   } else {
-    for (const id of ids) head1 += `<th rowspan="2" class="dg one" data-col="${id}">${esc(D(id).name)}<small>0 a ${m.scale || 200}${Number(m.scale) === 20 ? ' valores' : ' pontos'}</small><button class="fillbtn" data-fill="${id}|${m.scale || 200}|${esc(D(id).name)}" title="Dar a mesma nota a todos">Preencher</button></th>`;
+    for (const id of ids) head1 += `<th rowspan="2" class="dg one" data-col="${id}">${esc(D(id).name)}<small>0 a ${m.scale || 200}${Number(m.scale) === 20 ? ' valores' : ' pontos'}</small>${m.oralRubric?.[id] ? `<button class="fillbtn" data-group-oral="${id}|${m.scale || 200}" title="Avaliar vários alunos juntos (apresentação em grupo), com um só cronómetro">${ic('users')}Grupo</button>` : `<button class="fillbtn" data-fill="${id}|${m.scale || 200}|${esc(D(id).name)}" title="Dar a mesma nota a todos">Preencher</button>`}</th>`;
   }
   head1 += `<th rowspan="${RS}" class="res">Resultado<small>% do teste</small></th><th rowspan="${RS}" class="abs">Faltou</th>`;
   const modTxt = isProf(c) ? ' · ' + esc(modLabel(c, momentModule(c, m))) : '';
@@ -1976,24 +2117,26 @@ function momentHTML() {
     const ab = isAbsent(m, s.id); let cells = '';
     if (m.mode === 'perguntas') {
       for (const id of ids) {
-        cells += subJoin(m, id, domainQuestions(m, id).map(q => q.rubric ? `<td class="in" data-col="${q.id}">${rubricCell(s.id, q.id, q.max)}</td>` : `<td class="in" data-col="${q.id}"><input data-s="${s.id}" data-k="${q.id}" data-max="${q.max}" value="${isNA(m, s.id, q.id) ? 'x' : scoreOf(m, s.id, q.id) ?? ''}" class="${isNA(m, s.id, q.id) ? 'na' : ''}${scoreOf(m, s.id, q.id) === null && !isNA(m, s.id, q.id) ? ' unfilled' : ''}" ${s.medidas ? '' : 'inputmode="decimal"'} ${ab ? 'disabled' : ''} aria-label="${esc(s.name)} pergunta ${esc(q.label)}"></td>`), (g, gi) => `<td class="st" data-st="${s.id}|${id}|${gi}"></td>`);
+        cells += subJoin(m, id, domainQuestions(m, id).map(q => q.rubric ? `<td class="in" data-col="${q.id}">${rubricCell(s.id, q.id, q.max)}</td>` : `<td class="in" data-col="${q.id}"><input data-s="${s.id}" data-k="${q.id}" data-max="${q.max}" value="${isNA(m, s.id, q.id) ? 'x' : isNF(m, s.id, q.id) ? 'NF' : scoreOf(m, s.id, q.id) ?? ''}" class="${isNA(m, s.id, q.id) ? 'na' : isNF(m, s.id, q.id) ? 'nf' : ''}${scoreOf(m, s.id, q.id) === null && !isNA(m, s.id, q.id) ? ' unfilled' : ''}" ${s.medidas ? '' : 'inputmode="decimal"'} ${ab ? 'disabled' : ''} aria-label="${esc(s.name)} pergunta ${esc(q.label)}">${ab ? '' : `<button type="button" class="realignr" data-realign-right="${s.id}|${q.id}" title="A partir daqui, as perguntas seguintes deste aluno ficaram uma coluna à frente da conta — avançar uma coluna">→</button>`}</td>`), (g, gi) => `<td class="st" data-st="${s.id}|${id}|${gi}"></td>`);
         cells += `<td class="dt" data-dt="${s.id}|${id}"></td>`;
       }
     } else {
       for (const id of ids) {
         const max = m.scale || 200;
         const orId = m.oralRubric?.[id]; const rub = orId && oralRubrics(c).find(r => r.id === orId);
-        cells += `<td class="in wide" data-col="${id}"><div class="dcell">${rub ? oralCell(s.id, id, max) : `<input data-s="${s.id}" data-k="${id}" data-max="${max}" value="${scoreOf(m, s.id, id) ?? ''}" class="${scoreOf(m, s.id, id) === null ? 'unfilled' : ''}" inputmode="decimal" ${ab ? 'disabled' : ''} aria-label="${esc(s.name)} ${esc(D(id).name)}">`}${!rub && isPortuguese(c) && D(id).writing ? rubricCell(s.id, id, max) : ''}<small data-conv="${s.id}|${id}"></small></div></td>`;
+        cells += `<td class="in wide" data-col="${id}"><div class="dcell">${rub ? oralCell(s.id, id, max) : `<input data-s="${s.id}" data-k="${id}" data-max="${max}" value="${isNA(m, s.id, id) ? 'x' : scoreOf(m, s.id, id) ?? ''}" class="${isNA(m, s.id, id) ? 'na' : scoreOf(m, s.id, id) === null ? 'unfilled' : ''}" ${s.medidas ? '' : 'inputmode="decimal"'} ${ab ? 'disabled' : ''} aria-label="${esc(s.name)} ${esc(D(id).name)}">`}${!rub && isPortuguese(c) && D(id).writing ? rubricCell(s.id, id, max) : ''}<small data-conv="${s.id}|${id}"></small></div></td>`;
       }
     }
-    return `<tr class="${ab ? 'absent' : ''}" data-row="${s.id}"><td class="n">${s.n || ''}</td><td class="nm">${esc(s.name)}${medBadge(s)}</td>${cells}<td class="res" data-res="${s.id}"></td><td class="abs"><input type="checkbox" data-absent="${s.id}" ${ab ? 'checked' : ''} aria-label="${esc(s.name)} faltou"></td></tr>`;
+    return `<tr class="${ab ? 'absent' : ''}" data-row="${s.id}"><td class="n">${s.n || ''}</td><td class="nm">${esc(s.name)}${medBadge(s)}<button type="button" class="link msbtn" data-move-scores="${s.id}" title="Mover ou trocar as classificações deste aluno neste momento com as de outro aluno">${ic('sync')}</button></td>${cells}<td class="res" data-res="${s.id}"></td><td class="abs"><input type="checkbox" data-absent="${s.id}" ${ab ? 'checked' : ''} aria-label="${esc(s.name)} faltou"></td></tr>`;
   }).join('');
   const prog = momentProgress(c, m);
   const qMode = m.mode === 'perguntas' && students.length && view.corrMode === 'questao';
-  const canDictate = m.mode !== 'perguntas' || qMode;
+  const dMode = students.length && ids.length > 1 && view.corrMode === 'dominio' && (m.mode === 'dominios' || m.mode === 'perguntas');
+  const sMode = m.mode === 'perguntas' && students.length && ids.length > 1 && view.corrMode === 'resumo';
+  const canDictate = true;
   return `<section class="chead"><div class="cheadhero"><div><div class="crumbs crumbshero"><button class="link" data-back-class>${ic('back')}${esc(c.name)} · Momentos de avaliação</button></div><h1>${esc(m.name)}</h1><p>${isProf(c) ? modTxt.slice(3) : esc(terms(c)[m.term])}${m.date ? ' · ' + new Date(m.date + 'T12:00').toLocaleDateString('pt-PT') : ''} · ${m.mode === 'perguntas' ? 'correção pergunta a pergunta' : 'nota final de cada domínio'} · <span id="progTxt">${prog.done} de ${prog.total} corrigidos</span>${m.concluido ? ' · <b style="color:var(--ok)">Correção concluída</b>' : ''}</p>
     <div class="herobar"></div></div>${HEROART}</div></section>
-  <div class="toolbar momtoolbar">${canDictate ? `<button class="btn" data-dictate="${m.id}">${ic('mic')}Ditar notas</button>` : ''}<button class="btn" data-verify-moment="${m.id}">${ic('check')}Verificar correção</button>
+  <div class="toolbar momtoolbar">${canDictate ? `<button class="btn" data-dictate="${m.id}">${ic('mic')}Ditar notas</button>` : ''}<button class="btn" data-verify-moment="${m.id}">${ic('check')}Verificar correção</button><button class="btn" data-ranking="${m.id}">${ic('chart')}Top 3</button>${m.mode === 'perguntas' ? `<button class="btn" data-undo-fill-open>${ic('reset')}Desfazer um preenchimento</button>` : ''}
     <div class="menu"><button class="btn" data-menu>${ic('more')}Mais${ic('chev', 'sm')}</button>
       <div class="pop">
         <button data-dup-moment="${m.id}">${ic('copy')}<span>Copiar para outras turmas</span></button>
@@ -2003,11 +2146,13 @@ function momentHTML() {
         <button data-results="${m.id}">${ic('grid')}<span>Resultados ${m.mode === 'perguntas' ? 'por pergunta' : 'por domínio'}</span></button>
       </div>
     </div></div>
-  <div class="segrow">${m.mode === 'perguntas' && students.length ? `<div class="seg" style="margin-bottom:${qMode ? '12px' : '4px'}"><button class="${!qMode ? 'on' : ''}" data-corr-mode="grelha">${ic('grid')}Grelha completa</button><button class="${qMode ? 'on' : ''}" data-corr-mode="questao">${ic('test')}Por questão</button></div>` : '<span></span>'}
+  <div class="segrow">${m.mode === 'perguntas' && students.length ? `<div class="seg" style="margin-bottom:${qMode || dMode || sMode ? '12px' : '4px'}"><button class="${!qMode && !dMode && !sMode ? 'on' : ''}" data-corr-mode="grelha">${ic('grid')}Grelha completa</button><button class="${qMode ? 'on' : ''}" data-corr-mode="questao">${ic('test')}Por questão</button>${ids.length > 1 ? `<button class="${dMode ? 'on' : ''}" data-corr-mode="dominio" title="Mostra um domínio de cada vez, só com a nota desse domínio, todos os alunos à frente — sem ter de andar para os lados">${ic('users')}Por domínio</button><button class="${sMode ? 'on' : ''}" data-corr-mode="resumo" title="Mostra só a nota final de cada domínio, lado a lado, sem as perguntas — para caber tudo sem ter de deslocar a barra">${ic('grid')}Só domínios</button>` : ''}</div>`
+    : m.mode === 'dominios' && students.length && ids.length > 1 ? `<div class="seg" style="margin-bottom:${dMode ? '12px' : '4px'}"><button class="${!dMode ? 'on' : ''}" data-corr-mode="grelha">${ic('grid')}Grelha completa</button><button class="${dMode ? 'on' : ''}" data-corr-mode="dominio" title="Mostra um domínio de cada vez, com todos os alunos à frente — sem ter de andar para os lados">${ic('users')}Por domínio</button></div>` : '<span></span>'}
     <div class="btnrow">${m.concluido ? `<button class="btn" data-reopen-moment="${m.id}">${ic('back')}Reabrir correção</button>` : `<button class="btn primary" data-conclude-moment="${m.id}">${ic('check')}Concluir correção</button>`}<button class="btn" data-edit-moment="${m.id}">${ic('sliders')}Editar</button></div></div>
-  ${m.mode === 'perguntas' && students.length && !qMode ? `<p class="tiphint" style="margin:0 0 12px">${ic('mic')}O ditado por voz («Ditar notas») só está disponível na vista «Por questão».</p>` : ''}
-  ${qMode ? questionModeHTML(c, m, students) : `
-  <p class="tiphint">${ic('check')}Ande com <kbd>Enter</kbd> e as setas <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd>. Escreva <kbd>+</kbd> para dar a cotação total. «Preencher» dá a mesma pontuação a todos. Caixa vazia = por corrigir, nunca zero.${m.mode === 'perguntas' && students.some(s => s.medidas) ? ' Alunos com medidas (<span class="medb">A</span>): escreva <kbd>x</kbd> numa pergunta que não se aplica; a cotação do domínio ajusta-se.' : ''}</p>
+  ${m.mode === 'perguntas' && students.length && !qMode ? `<p class="tiphint" style="margin:0 0 12px">${ic('mic')}Nesta vista («Grelha completa»), o ditado aceita uma linha inteira de cotações de seguida — diga «aluno número 1, oito, seis e meio, zero, em branco, quatro».</p>` : ''}
+  ${students.length ? `<div class="rubundobar"><button type="button" class="btn sm jsUndo" id="gridUndo" title="Anula a última alteração (Ctrl+Z)">${ic('undo')}Voltar atrás</button><button type="button" class="btn sm jsRedo" id="gridRedo" title="Refaz a alteração anulada (Ctrl+Y)">${ic('redo')}Ir para a frente</button></div>` : ''}
+  ${qMode ? questionModeHTML(c, m, students) : dMode ? domainModeHTML(c, m, students) : sMode ? domainsSummaryHTML(c, m, students) : `
+  <p class="tiphint">${ic('check')}Ande com <kbd>Enter</kbd> e as setas <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd>. Escreva <kbd>+</kbd> para dar a cotação total. «Preencher» dá a mesma pontuação a todos. Caixa vazia = por corrigir, nunca zero.${students.some(s => s.medidas) ? ` Alunos com medidas (<span class="medb">A</span>): escreva <kbd>x</kbd> n${m.mode === 'perguntas' ? 'uma pergunta' : 'um domínio'} que não se aplica${m.mode === 'perguntas' ? '; a cotação do domínio ajusta-se' : ' a este aluno (ex.: compreensão do oral para um aluno surdo)'}.` : ''}</p>
   ${students.length ? `<div class="tablewrap"><table class="grade" id="gradeTable"><thead><tr>${head1}</tr>${headS ? `<tr class="subrow">${headS}</tr>` : ''}${head2 ? `<tr>${head2}</tr>` : ''}</thead><tbody>${rows}</tbody><tfoot id="gradeFoot"></tfoot></table></div>`
     : `<div class="empty sm">${ic('users', 'big')}<h3>A turma ainda não tem alunos</h3><button class="btn primary" data-tab-go="alunos">Adicionar alunos</button></div>`}`}`;
 }
@@ -2025,6 +2170,7 @@ function verifyMoment(c, m) {
     }
   } else {
     for (const id of ids) for (const s of students) {
+      if (isNA(m, s.id, id)) continue;
       if (scoreOf(m, s.id, id) === null) pending.push({ sid: s.id, key: id, txt: `${esc(s.name)} · ${esc(D(id).name)}` });
     }
   }
@@ -2053,7 +2199,13 @@ function jumpToCell(sid, key) {
 }
 // ---------------------------------------------------------------- ditado por voz (lançar notas a dizer em voz alta)
 const NUM_PT = { zero: 0, um: 1, uma: 1, dois: 2, duas: 2, três: 3, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10,
-  onze: 11, doze: 12, treze: 13, catorze: 14, quatorze: 14, quinze: 15, dezasseis: 16, dezesseis: 16, dezassete: 17, dezessete: 17, dezoito: 18, dezanove: 19, dezenove: 19, vinte: 20, trinta: 30 };
+  onze: 11, doze: 12, treze: 13, catorze: 14, quatorze: 14, quinze: 15, dezasseis: 16, dezesseis: 16, dezassete: 17, dezessete: 17, dezoito: 18, dezanove: 19, dezenove: 19, vinte: 20, trinta: 30,
+  quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90, cem: 100, cento: 100, meio: 0.5, meia: 0.5 };
+// «15%», «15 por cento» ou «quinze por cento» contam como «15 pontos» (nos testes de 3.º ciclo/CEF as cotações são de 0 a 100, ou seja, em %).
+function normalizarPercentDitado(texto) {
+  return texto.replace(/(\d+(?:[.,]\d+)?)\s*%/g, '$1 pontos').replace(/\bpor\s*cento\b/gi, 'pontos').replace(/\bporcento\b/gi, 'pontos');
+}
+const ORDINAL_PT = { primeira: 1, primeiro: 1, segunda: 2, segundo: 2, terceira: 3, terceiro: 3, quarta: 4, quarto: 4, quinta: 5, quinto: 5, sexta: 6, sexto: 6, sétima: 7, setima: 7, sétimo: 7, setimo: 7, oitava: 8, oitavo: 8, nona: 9, nono: 9, décima: 10, decima: 10, décimo: 10, decimo: 10 };
 function pt2num(s) {
   if (s === undefined) return null;
   s = String(s).trim().toLowerCase().replace(',', '.');
@@ -2063,6 +2215,25 @@ function pt2num(s) {
   return ok ? total : null;
 }
 function normLabel(s) { return String(s).trim().toLowerCase().replace(',', '.'); }
+// ditado de uma linha inteira de cotações (todas as perguntas de um aluno de uma só vez)
+const DITROW = { sid: null, qids: [], values: [] };
+const QNUM = { active: false };
+function isBrancoWord(s) { s = normLabel(s); return s === 'branco' || s === 'em branco'; }
+function parseDitadoLinha(texto, slots) {
+  // reconhece "aluno número N, <valor>, <valor>, …" — cada <valor> é um número por extenso/dígitos, "zero" ou "em branco"
+  let t = texto.trim(); let sn = null;
+  const mAluno = t.match(/^(?:aluno|aluna)\s+(?:número\s+|numero\s+)?([^,\s]+)[,\s]+/i);
+  if (mAluno) { const n = pt2num(mAluno[1]); if (n !== null) { sn = n; t = t.slice(mAluno[0].length); } }
+  const segs = t.split(',').map(x => x.trim()).filter(Boolean);
+  if (segs.length < 2) return null;   // uma linha tem de ter pelo menos 2 valores, senão é um comando normal
+  const values = [];
+  for (const seg of segs) {
+    if (isBrancoWord(seg)) { values.push(null); continue; }
+    const n = pt2num(seg); if (n === null) return null;   // se algum segmento não é número nem "em branco", não é ditado de linha
+    values.push(n);
+  }
+  return { sn, values };
+}
 const DICT = { on: false, rec: null, qid: null, sn: null, qChanged: false, timer: null, lastInterim: '' };
 let CRON = null;
 function cronFmt(s) { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
@@ -2106,6 +2277,7 @@ function toggleDitado() {
   if (!SR) { toast('O ditado por voz só funciona no Google Chrome, com ligação à Internet.', 5000); return; }
   const c = cur(), m = curMoment(); if (!m) return;
   DICT.on = true; DICT.sn = null; DICT.qChanged = false;
+  DITROW.sid = null; DITROW.qids = []; DITROW.values = [];
   if (m.mode === 'perguntas') DICT.qid = (view.qid && m.questions.some(q => q.id === view.qid)) ? view.qid : m.questions[0]?.id;
   else DICT.qid = momentDomainIds(c, m)[0];
   ditarPanel('A ouvir… diga, por exemplo, «aluno número 1, questão 1, 8 pontos».');
@@ -2122,8 +2294,19 @@ function toggleDitado() {
       DICT.timer = setTimeout(() => { if (DICT.lastInterim) { const t = DICT.lastInterim; DICT.lastInterim = ''; processarDitado(t); ditarPanel('A ouvir…'); } }, 1200);
     }
   };
-  rec.onerror = ev => { if (ev.error === 'no-speech' || ev.error === 'aborted') return; toast('Ditado interrompido: ' + ev.error, 3500); };
-  rec.onend = () => { if (DICT.on) { try { rec.start(); } catch (e) { } } };
+  rec.onerror = ev => {
+    if (ev.error === 'no-speech' || ev.error === 'aborted') return;
+    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { DICT.on = false; ditarPanelOff(); toast('O Chrome bloqueou o microfone para este site. Autorize o microfone (ícone junto ao endereço) e carregue outra vez em «Ditar notas».', 6000); return; }
+    toast('Ditado interrompido (' + ev.error + ') — a tentar continuar sozinho…', 3000);
+  };
+  // Reiniciar com um pequeno atraso: a tentativa imediata, de seguida ao fim do reconhecimento anterior, é a causa mais comum do ditado «morrer» silenciosamente no Chrome.
+  rec.onend = () => {
+    if (!DICT.on) return;
+    setTimeout(() => {
+      if (!DICT.on) return;
+      try { rec.start(); } catch (e) { DICT.on = false; ditarPanelOff(); toast('O ditado parou e não foi possível retomar sozinho. Carregue outra vez em «Ditar notas».', 5500); }
+    }, 250);
+  };
   try { rec.start(); } catch (e) { DICT.on = false; ditarPanelOff(); toast('Não foi possível iniciar o ditado.', 4000); }
 }
 function ditadoSlots(c, m) {
@@ -2132,7 +2315,57 @@ function ditadoSlots(c, m) {
   return ids.map((id, i) => ({ id, label: String(i + 1), name: c.domains.find(d => d.id === id)?.name || '' }));
 }
 function processarDitado(texto) {
+  texto = normalizarPercentDitado(texto);
   const c = cur(), m = curMoment(); if (!m) return;
+  if (DITROW.sid) {
+    const low = normLabel(texto);
+    if (/^(confirmar( e avan[cç]ar)?|avan[cç]ar)\s*$/.test(low)) {
+      const st = c.students.find(x => x.id === DITROW.sid);
+      toast(`Confirmado${st ? ': ' + esc(st.name.split(' ')[0]) : ''}. A avançar para o aluno seguinte.`, 2600);
+      DICT.sn = (DICT.sn || 0) + 1; DICT.qChanged = false;
+      DITROW.sid = null; DITROW.qids = []; DITROW.values = [];
+      return;
+    }
+    const mCorr = low.match(/^corrigir\s+(?:a|o)?\s*(\S+)\s+para\s+(.+)$/);
+    if (mCorr) {
+      const ord = ORDINAL_PT[mCorr[1]] || pt2num(mCorr[1]);
+      const novo = pt2num(mCorr[2]);
+      if (ord && novo !== null && DITROW.qids[ord - 1]) {
+        const el = document.querySelector(`#gradeTable tr[data-row="${DITROW.sid}"] input[data-s="${DITROW.sid}"][data-k="${DITROW.qids[ord - 1]}"]`);
+        if (el && !el.disabled) {
+          el.value = String(novo); onGradeInput(el); el.classList.add('jumpflash'); setTimeout(() => el.classList.remove('jumpflash'), 1800);
+          DITROW.values[ord - 1] = novo;
+          toast(`Corrigido: pergunta ${ord} = ${novo}. Diga «confirmar e avançar» ou corrija outra.`, 2800);
+        }
+      } else toast('Não percebi a correção. Diga, por exemplo, «corrigir a segunda para sete».', 3200);
+      return;
+    }
+  }
+  if (m.mode === 'perguntas' && view.corrMode !== 'questao') {
+    const parsed = parseDitadoLinha(texto);
+    if (parsed) {
+      const sn = parsed.sn !== null ? parsed.sn : DICT.sn;
+      const st = sn !== null ? activeStudents(c).find(s => Number(s.n) === sn) : null;
+      if (!st) { toast(sn === null ? 'Diga primeiro o número do aluno, antes das cotações.' : `Não há aluno n.º ${sn}.`, 3200); return; }
+      DICT.sn = sn; DICT.qChanged = false;
+      const cells = m.questions.map(q => ({ qid: q.id, label: q.label, el: document.querySelector(`#gradeTable tr[data-row="${st.id}"] input[data-s="${st.id}"][data-k="${q.id}"]`) }));
+      const n = Math.min(cells.length, parsed.values.length);
+      const applied = [];
+      for (let i = 0; i < n; i++) {
+        const v = parsed.values[i];
+        if (v === null) { applied.push('em branco'); continue; }
+        const el = cells[i].el;
+        if (!el || el.disabled) { applied.push('—'); continue; }
+        el.value = String(v); onGradeInput(el); el.classList.add('jumpflash'); setTimeout(() => el.classList.remove('jumpflash'), 1800);
+        applied.push(fmt(v, v % 1 ? 1 : 0));
+      }
+      DITROW.sid = st.id; DITROW.qids = cells.slice(0, n).map(x => x.qid); DITROW.values = parsed.values.slice(0, n);
+      const resumo = cells.slice(0, n).map((cc, i) => `${cc.label}=${applied[i]}`).join(', ');
+      const aviso = parsed.values.length !== cells.length ? ` (atenção: ditou ${parsed.values.length} valores para ${cells.length} perguntas)` : '';
+      toast(`${esc(st.name.split(' ')[0])}: ${resumo}${aviso}. Diga «confirmar e avançar» ou «corrigir a segunda para 7».`, 5500);
+      return;
+    }
+  }
   const acoes = [];
   // diga só o nome do domínio/pergunta (ex.: «educação literária, aluno número 2, 20 pontos»), sem precisar de dizer "domínio" antes
   const normText = normLabel(texto);
@@ -2192,19 +2425,86 @@ function questionModeHTML(c, m, students) {
   const rows = students.map(s => {
     const ab = isAbsent(m, s.id);
     const cell = q.rubric ? `<button class="rubbtn ${scoreOf(m, s.id, q.id) !== null ? 'has' : ''}" data-rubric="${s.id}|${q.id}|${q.max}" title="Corrigir com a rubrica de exame">${scoreOf(m, s.id, q.id) !== null ? fmt(scoreOf(m, s.id, q.id), 1) : 'Rubrica'}</button>`
-      : `<input data-s="${s.id}" data-k="${q.id}" data-max="${q.max}" value="${isNA(m, s.id, q.id) ? 'x' : scoreOf(m, s.id, q.id) ?? ''}" class="${isNA(m, s.id, q.id) ? 'na' : ''}" ${s.medidas ? '' : 'inputmode="decimal"'} ${ab ? 'disabled' : ''} aria-label="${esc(s.name)} pergunta ${esc(q.label)}">`;
-    return `<tr class="${ab ? 'absent' : ''}" data-row="${s.id}"><td class="n">${s.n || ''}</td><td class="nm">${esc(s.name)}${medBadge(s)}</td><td class="in wide">${cell}</td><td class="dt" data-dt="${s.id}|${q.domainId}"></td><td class="res" data-res="${s.id}"></td></tr>`;
+      : `<input data-s="${s.id}" data-k="${q.id}" data-max="${q.max}" value="${isNA(m, s.id, q.id) ? 'x' : isNF(m, s.id, q.id) ? 'NF' : scoreOf(m, s.id, q.id) ?? ''}" class="${isNA(m, s.id, q.id) ? 'na' : isNF(m, s.id, q.id) ? 'nf' : ''}" ${s.medidas ? '' : 'inputmode="decimal"'} ${ab ? 'disabled' : ''} aria-label="${esc(s.name)} pergunta ${esc(q.label)}">`;
+    return `<tr class="${ab ? 'absent' : ''}" data-row="${s.id}"><td class="n">${s.n || ''}</td><td class="nm">${esc(s.name)}${medBadge(s)}<button type="button" class="link msbtn" data-move-scores="${s.id}" title="Mover ou trocar as classificações deste aluno neste momento com as de outro aluno">${ic('sync')}</button><button type="button" class="link msbtn" data-realign-down="${s.id}" title="A partir daqui, os valores desta coluna ficaram uma linha acima da conta — descer uma linha">↓</button></td><td class="in wide">${cell}</td><td class="dt" data-dt="${s.id}|${q.domainId}"></td><td class="res" data-res="${s.id}"></td></tr>`;
   }).join('');
   return `<div class="panel" style="margin-bottom:14px">
     <div class="phead"><h2>${esc(D(q.domainId).name)}${q.sub ? ' · ' + esc(q.sub) : ''} · pergunta ${esc(q.label)}<small style="font-weight:500;color:var(--graph)"> (${fmtMax(q.max)} pontos)</small></h2>
     <div class="btnrow"><button class="btn sm" data-qnav="prev" ${idx === 0 ? 'disabled' : ''}>${ic('back')}Anterior</button><button class="btn sm" data-fill="${q.id}|${q.max}|${esc(D(q.domainId).name + ' · ' + q.label)}">${ic('pen')}Preencher todos</button><button class="btn sm" data-qnav="next" ${idx === qs.length - 1 ? 'disabled' : ''}>Seguinte${ic('chev')}</button></div></div>
     <p class="hint">Pergunta ${idx + 1} de ${qs.length} · ${done} de ${activeN} alunos corrigidos nesta questão.</p>
     <div class="qchips">${chips}</div>
+    <label class="f qjumpf" style="margin-top:10px">${ic('search')}<input type="text" id="qJumpNum" inputmode="numeric" placeholder="Escreva o n.º do teste/aluno e Enter" autocomplete="off" aria-label="Ir para o aluno pelo número"><span id="qJumpInfo"></span></label>
   </div>
-  <p class="tiphint">${ic('check')}Ande com <kbd>Enter</kbd> ou as setas <kbd>↑</kbd><kbd>↓</kbd> para corrigir este aluno a seguir, sem sair desta questão. Escreva <kbd>+</kbd> para dar a cotação total.</p>
+  <p class="tiphint">${ic('check')}Corrija a pilha de testes pela ordem em que os tem na mão: escreva o número do aluno no campo acima e prima <kbd>Enter</kbd> para ir diretamente a essa célula, sem ter de o procurar na lista. Depois, ande com <kbd>Enter</kbd> ou as setas <kbd>↑</kbd><kbd>↓</kbd> para corrigir este aluno a seguir, sem sair desta questão. Escreva <kbd>+</kbd> para dar a cotação total.</p>
   <div class="tablewrap"><table class="grade qmode" id="gradeTable"><thead><tr><th class="n">N.º</th><th class="nm">Aluno</th><th class="in">Pergunta ${esc(q.label)}<small>${fmtMax(q.max)}</small></th><th class="dt">Domínio<small>${isBasic(c) ? '/100 · %' : '/200 · /20'}</small></th><th class="res">Resultado<small>% do teste</small></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
-function afterMomentRender() { const c = cur(), m = curMoment(); if (!m) return; activeStudents(c).forEach(s => updateRow(c, m, s.id)); updateFoot(c, m); }
+/** Vista «Por domínio»: mostra um domínio de cada vez, com todos os alunos à frente (em vez da grelha larga com tudo lado a lado).
+ * Em testes de nota direta por domínio, o campo é editável aqui mesmo. Em testes por perguntas, mostra só a nota do domínio
+ * já calculada a partir das perguntas (não editável aqui — para alterar, corrija as perguntas desse domínio). */
+function domainModeHTML(c, m, students) {
+  const D = id => c.domains.find(d => d.id === id);
+  const ids = momentDomainIds(c, m);
+  let did = view.did; if (!did || !ids.includes(did)) did = ids[0];
+  const idx = ids.indexOf(did);
+  const perQ = m.mode === 'perguntas';
+  const max = m.scale || 200;
+  const orId = m.oralRubric?.[did]; const rub = orId && oralRubrics(c).find(r => r.id === orId);
+  const rubricCell = (sid, key) => { const v = scoreOf(m, sid, key); return `<button class="rubbtn ${v !== null ? 'has' : ''}" data-rubric="${sid}|${key}|${max}" title="Corrigir com a rubrica de exame">${v !== null ? fmt(v, 1) : 'Rubrica'}</button>`; };
+  const oralCell = (sid, key) => { const v = scoreOf(m, sid, key); return `<button class="rubbtn ${v !== null ? 'has' : ''}" data-oral="${sid}|${key}|${max}" title="Classificar com a grelha de oralidade">${v !== null ? fmt(v, 1) : 'Grelha'}</button>`; };
+  const done = students.filter(s => !isAbsent(m, s.id) && (perQ ? domainPoints(m, s.id, did)?.complete : scoreOf(m, s.id, did) !== null)).length;
+  const activeN = students.filter(s => !isAbsent(m, s.id)).length;
+  const chips = ids.map(i => `<button class="qchip ${i === did ? 'on' : ''}" data-djump="${i}">${esc(D(i).name)}</button>`).join('');
+  const rows = students.map(s => {
+    const ab = isAbsent(m, s.id);
+    const cell = perQ ? `<td class="dt" data-dt="${s.id}|${did}"></td>`
+      : `<td class="in wide">${rub ? oralCell(s.id, did) : `<input data-s="${s.id}" data-k="${did}" data-max="${max}" value="${isNA(m, s.id, did) ? 'x' : scoreOf(m, s.id, did) ?? ''}" class="${isNA(m, s.id, did) ? 'na' : scoreOf(m, s.id, did) === null ? 'unfilled' : ''}" ${s.medidas ? '' : 'inputmode="decimal"'} ${ab ? 'disabled' : ''} aria-label="${esc(s.name)} ${esc(D(did).name)}">`}${!rub && isPortuguese(c) && D(did).writing ? rubricCell(s.id, did) : ''}<small data-conv="${s.id}|${did}"></small></td>`;
+    return `<tr class="${ab ? 'absent' : ''}" data-row="${s.id}"><td class="n">${s.n || ''}</td><td class="nm">${esc(s.name)}${medBadge(s)}<button type="button" class="link msbtn" data-move-scores="${s.id}" title="Mover ou trocar as classificações deste aluno neste momento com as de outro aluno">${ic('sync')}</button></td>${cell}<td class="res" data-res="${s.id}"></td><td class="abs"><input type="checkbox" data-absent="${s.id}" ${ab ? 'checked' : ''} aria-label="${esc(s.name)} faltou"></td></tr>`;
+  }).join('');
+  return `<div class="panel" style="margin-bottom:14px">
+    <div class="phead"><h2>${esc(D(did).name)}<small style="font-weight:500;color:var(--graph)"> (0 a ${max}${max === 20 ? ' valores' : ' pontos'})</small></h2>
+    <div class="btnrow"><button class="btn sm" data-dnav="prev" ${idx === 0 ? 'disabled' : ''}>${ic('back')}Anterior</button>${perQ || rub ? '' : `<button class="btn sm" data-fill="${did}|${max}|${esc(D(did).name)}">${ic('pen')}Preencher todos</button>`}<button class="btn sm" data-dnav="next" ${idx === ids.length - 1 ? 'disabled' : ''}>Seguinte${ic('chev')}</button></div></div>
+    <p class="hint">Domínio ${idx + 1} de ${ids.length} · ${done} de ${activeN} alunos corrigidos neste domínio.${perQ ? ' Esta nota é calculada a partir das perguntas deste domínio — para a mudar, corrija-as na «Grelha completa» ou em «Por questão».' : ''}</p>
+    <div class="qchips">${chips}</div>
+  </div>
+  <div class="tablewrap"><table class="grade qmode" id="gradeTable"><thead><tr><th class="n">N.º</th><th class="nm">Aluno</th><th class="${perQ ? 'dt' : 'in'}">${esc(D(did).name)}<small>0 a ${max}${max === 20 ? ' valores' : ' pontos'}</small></th><th class="res">Resultado<small>% do teste</small></th><th class="abs">Faltou</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+/** Vista «Só domínios»: mostra, lado a lado, só a nota final de cada domínio (sem as perguntas),
+ * todos os alunos de uma vez — para testes por perguntas com vários domínios, sem ter de andar para os lados.
+ * As notas continuam a ser calculadas a partir das perguntas; não são editáveis aqui. */
+function domainsSummaryHTML(c, m, students) {
+  const D = id => c.domains.find(d => d.id === id);
+  const ids = momentDomainIds(c, m);
+  const head = ids.map(id => `<th class="dt">${esc(D(id).name)}<small>${isBasic(c) ? '/100 · %' : '/200 · /20'}</small></th>`).join('');
+  const rows = students.map(s => {
+    const ab = isAbsent(m, s.id);
+    const cells = ids.map(id => `<td class="dt" data-dt="${s.id}|${id}"></td>`).join('');
+    return `<tr class="${ab ? 'absent' : ''}" data-row="${s.id}"><td class="n">${s.n || ''}</td><td class="nm">${esc(s.name)}${medBadge(s)}</td>${cells}<td class="res" data-res="${s.id}"></td><td class="abs"><input type="checkbox" data-absent="${s.id}" ${ab ? 'checked' : ''} aria-label="${esc(s.name)} faltou"></td></tr>`;
+  }).join('');
+  return `<p class="tiphint">${ic('check')}Esta vista mostra só a nota final de cada domínio, lado a lado, sem as perguntas. As notas são calculadas a partir das perguntas lançadas — para as alterar, corrija-as na «Grelha completa» ou em «Por questão».</p>
+  <div class="tablewrap"><table class="grade qmode" id="gradeTable"><thead><tr><th class="n">N.º</th><th class="nm">Aluno</th>${head}<th class="res">Resultado<small>% do teste</small></th><th class="abs">Faltou</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function afterMomentRender() {
+  const c = cur(), m = curMoment(); if (!m) return; activeStudents(c).forEach(s => updateRow(c, m, s.id)); updateFoot(c, m);
+  const jf = $('#qJumpNum');
+  if (jf) {
+    QNUM.active = false;
+    jf.onkeydown = e => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const n = pt2num(jf.value.trim()) ?? Number(jf.value.trim().replace(',', '.'));
+      const info = $('#qJumpInfo');
+      if (jf.value.trim() === '' || n === null || Number.isNaN(n)) { if (info) { info.textContent = 'Escreva o número do aluno.'; info.className = ''; } return; }
+      const st = activeStudents(c).find(s => Number(s.n) === n);
+      if (!st) { if (info) { info.textContent = `Não há aluno n.º ${n}.`; info.className = 'has'; } return; }
+      const qid = view.qid; const el = $(`#gradeTable input[data-s="${st.id}"][data-k="${qid}"]`);
+      if (!el || el.disabled) { if (info) { info.textContent = `Há falta registada para ${esc(st.name.split(' ')[0])}.`; info.className = 'has'; } return; }
+      const atual = el.value;
+      if (info) { info.textContent = `${n} · ${st.name.split(' ')[0]}${atual ? ` (já tem ${atual})` : ''}`; info.className = atual ? 'has' : 'done'; }
+      el.focus(); el.select(); el.classList.add('jumpflash'); setTimeout(() => el.classList.remove('jumpflash'), 1800);
+      QNUM.active = true;
+    };
+  }
+}
 function updateRow(c, m, sid) {
   for (const id of momentDomainIds(c, m)) {
     (subCols(m, id) || []).forEach((g, gi) => { const el = $(`[data-st="${sid}|${id}|${gi}"]`); if (!el) return; const r = subPoints(m, sid, g.qs); el.classList.toggle('partial', !!(r && !r.complete));
@@ -2215,7 +2515,7 @@ function updateRow(c, m, sid) {
     const cv = $(`[data-conv="${sid}|${id}"]`);
     if (cv) { const g = domainGrade(m, sid, id); cv.textContent = g === null ? '' : isBasic(c) ? (Number(m.scale) === 100 ? `= ${fmt(g * 5, 0)}%` : `= ${fmt(g * 5, 1)} pts /100`) : Number(m.scale) === 20 ? `= ${fmt(g * 10, 0)} pts` : `= ${fmt(g, 1)} val.`; }
   }
-  const res = $(`[data-res="${sid}"]`); if (res) { const p = momentPercent(c, m, sid); res.innerHTML = isAbsent(m, sid) ? '<span class="mut">faltou</span>' : p === null ? '<span class="mut">—</span>' : `<b>${fmt(p, isBasic(c) ? 1 : 0)}%</b>${isBasic(c) ? '' : `<small>${fmt(p / 5, 1)} val.</small>`}`; res.classList.toggle('gneg', !isAbsent(m, sid) && p !== null && p < 50); }
+  const res = $(`[data-res="${sid}"]`); if (res) { const p = momentPercent(c, m, sid); res.innerHTML = isAbsent(m, sid) ? '<span class="mut">faltou</span>' : p === null ? (momentAllNA(c, m, sid) ? '<span class="mut">não se aplica</span>' : '<span class="mut">—</span>') : `<b>${fmt(p, isBasic(c) ? 1 : 0)}%</b>${isBasic(c) ? '' : `<small>${fmt(p / 5, 1)} val.</small>`}`; res.classList.toggle('gneg', !isAbsent(m, sid) && p !== null && p < 50); }
 }
 function updateFoot(c, m) {
   const f = $('#gradeFoot'); if (!f) return; const st = activeStudents(c).filter(s => !isAbsent(m, s.id));
@@ -2235,13 +2535,20 @@ function onGradeInput(t) {
   const c = cur(), m = curMoment(); const sid = t.dataset.s, key = t.dataset.k, max = Number(t.dataset.max);
   if (/^\s*[+*]\s*$/.test(t.value)) t.value = String(max);   // «+» = cotação total
   const st = c.students.find(x => x.id === sid);
-  if (/^\s*x\s*$/i.test(t.value) && m.mode === 'perguntas') {        // «x» = não se aplica (só alunos com medidas)
+  if (/^\s*x\s*$/i.test(t.value) && (m.mode === 'perguntas' || m.mode === 'dominios')) {        // «x» = não se aplica (só alunos com medidas)
     if (!st?.medidas) { t.classList.add('bad'); t.title = 'Só para alunos com medidas de suporte (marque em «Alunos»).'; return; }
     m.na ||= {}; (m.na[sid] ||= {})[key] = true; if (m.scores[sid]) delete m.scores[sid][key];
     t.classList.remove('bad'); t.classList.add('na'); t.title = 'Não se aplica a este aluno';
     updateRow(c, m, sid); updateFoot(c, m); changed(); return;
   }
+  if (/^\s*nf\s*$/i.test(t.value) && m.mode === 'perguntas') {        // «nf» = não fez a questão (conta 0 pontos, mas fica assinalado — diferente de ter feito e tirado zero)
+    m.scores[sid] ||= {}; m.scores[sid][key] = 0;
+    m.nf ||= {}; (m.nf[sid] ||= {})[key] = true;
+    t.classList.remove('bad', 'unfilled', 'suspect'); t.classList.add('nf'); t.title = 'O aluno não fez esta pergunta (conta 0 pontos)';
+    updateRow(c, m, sid); updateFoot(c, m); changed(); return;
+  }
   if (m.na?.[sid]?.[key]) { delete m.na[sid][key]; t.classList.remove('na'); }
+  if (m.nf?.[sid]?.[key]) { delete m.nf[sid][key]; t.classList.remove('nf'); }
   const v = parseNum(t.value);
   const bad = Number.isNaN(v) || (v !== null && (v < 0 || v > max + 1e-9));
   t.classList.toggle('bad', bad); t.title = bad ? `Valor entre 0 e ${fmtMax(max)}` : '';
@@ -2301,6 +2608,89 @@ function printResults(c, m, rows) {
     <footer class="pf"><span>Acerto = média da turma ÷ cotação. ▲ = menos de ${RES_LOW}% de acerto. Os alunos que faltaram não contam.${licenseLine() ? ' <b>' + esc(licenseLine()) + '.</b>' : ''}</span>${pautaMark()}</footer></div>`, { landscape: false, title: 'Resultados ' + m.name });
 }
 
+// --- ranking (top 3): por domínio e geral, dentro de um teste e no fecho do período. Só no ecrã, não entra em impressões.
+/** De uma lista {s, v} (v não nulo), devolve o top 3 por valor — mostrando todos os empatados no 3.º lugar. */
+function top3Rows(rows) {
+  const sorted = rows.filter(r => isNum(r.v)).sort((a, b) => b.v - a.v);
+  if (sorted.length <= 3) return sorted;
+  const cutoff = sorted[2].v;
+  return sorted.filter(r => r.v >= cutoff - 1e-9);
+}
+/** Atribui a posição (1.º, 2.º…) respeitando empates (quem empata fica na mesma posição; a seguinte salta). */
+function rankPositions(rows) {
+  let pos = 0, prev = null;
+  return rows.map((r, i) => { if (prev === null || Math.abs(r.v - prev) > 1e-9) pos = i + 1; prev = r.v; return { ...r, pos }; });
+}
+/** Barras horizontais (gráfico) para o top 3 de um domínio — largura proporcional ao valor. */
+function rankBarsHTML(rows, fmtVal, maxScale) {
+  if (!rows.length) return '<p class="mut" style="margin:0">Sem notas lançadas.</p>';
+  return `<div class="rankbars">${rankPositions(rows).map(r => `<div class="rankbar"><span class="rbpos">${r.pos}.º</span><span class="rbname" title="${esc(r.s.name)}">${esc(r.s.name)}</span><span class="rbtrack"><i style="width:${Math.max(4, Math.min(100, r.v / maxScale * 100))}%"></i></span><span class="rbval">${fmtVal(r.v)}</span></div>`).join('')}</div>`;
+}
+/** Pódio (1.º ao centro, mais alto) para o top 3 geral — quem empata partilha o degrau. */
+function podiumHTML(rows, fmtVal) {
+  if (!rows.length) return '<p class="mut" style="margin:0">Sem notas lançadas.</p>';
+  const byPos = {}; rankPositions(rows).forEach(r => { (byPos[r.pos] ||= []).push(r); });
+  const step = (p, cls) => { const list = byPos[p]; if (!list) return ''; return `<div class="step ${cls}"><span class="pnames">${list.map(r => esc(r.s.name)).join(', ')}</span><span class="pval">${fmtVal(list[0].v)}</span><span class="pnum">${p}.º</span></div>`; };
+  return `<div class="podium">${step(2, 'p2')}${step(1, 'p1')}${step(3, 'p3')}</div>`;
+}
+/** Ranking dentro de um teste: só o top 3 no resultado geral do teste, em pódio. */
+function momentRanking(c, m) {
+  const students = activeStudents(c).filter(s => !isAbsent(m, s.id));
+  const overallRows = students.map(s => ({ s, v: momentPercent(c, m, s.id) })).filter(r => isNum(r.v));
+  modal({ title: `Top 3 · ${esc(m.name)}`,
+    intro: 'Top 3 no resultado geral deste teste (quem empata no 3.º lugar partilha o degrau). Só visível no ecrã — não entra nas impressões.',
+    body: podiumHTML(top3Rows(overallRows), v => fmt(v, 0) + '%'),
+    actions: [{ label: 'Fechar', kind: 'primary' }] });
+}
+/** Ranking do período: top 3 por domínio (gráfico de barras) e top 3 geral (pódio). */
+function periodRanking(c, t) {
+  const basic = isBasic(c);
+  const students = activeStudents(c);
+  const domains = c.domains.filter(d => Number(d.weight) > 0);
+  const maxScale = basic ? 100 : 20;
+  const domBlocks = domains.map(d => {
+    const rows = students.map(s => { const g = domainTermGrade(c, s, d.id, t); return { s, v: g === null ? null : gShow(c, g) }; }).filter(r => isNum(r.v));
+    return `<div class="rankblock"><h3>${esc(d.name)}</h3>${rankBarsHTML(top3Rows(rows), v => basic ? fmt(v, 0) + '%' : fmt(v, 1), maxScale)}</div>`;
+  }).join('');
+  const overallRows = students.map(s => { const fg = finalGrade(c, s, t); return { s, v: fg ? (basic ? fg.pct : fg.v20) : null }; }).filter(r => isNum(r.v));
+  const overallBlock = `<div class="rankblock overall"><h3>Geral do período</h3>${podiumHTML(top3Rows(overallRows), v => basic ? fmt(v, 0) + '%' : fmt(v, 1))}</div>`;
+  modal({ title: `Top 3 · ${esc(terms(c)[t])}`, wide: true,
+    intro: 'Top 3 por domínio (acumulado do período, em gráfico de barras) e top 3 geral (em pódio) — a proposta da PAUTA, ou a que já decidiu. Quem empata no 3.º lugar partilha o lugar. Só visível no ecrã — não entra nas impressões.',
+    body: !domains.length ? '<p class="hint">Esta turma ainda não tem domínios com peso definido.</p>' : `<div class="rankgrid">${domBlocks}</div>${overallBlock}`,
+    actions: [{ label: 'Fechar', kind: 'primary' }] });
+}
+
+/** Grelha clicável da tabela de Correção Linguística do exame 639 (erros Tipo A × Tipo B): clicar numa célula preenche os dois campos de uma vez. */
+function cl639GridHTML(r) {
+  const curA = isNum(r.eA) ? Number(r.eA) : null, curB = isNum(r.eB) ? Number(r.eB) : null;
+  const head = `<tr><th>B \\ A</th>${Array.from({ length: 15 }, (_, a) => `<th>${a}</th>`).join('')}</tr>`;
+  const rows = Array.from({ length: 8 }, (_, b) => {
+    const cells = Array.from({ length: 15 }, (_, a) => {
+      const on = curA === a && curB === b;
+      return `<td><button type="button" class="cl639cell ${on ? 'on' : ''}" data-cl="${a}|${b}" title="${a} erro(s) do Tipo A, ${b} erro(s) do Tipo B">${cl639(a, b)}</button></td>`;
+    }).join('');
+    return `<tr><th>${b}</th>${cells}</tr>`;
+  }).join('');
+  return `<div class="cl639wrap"><p class="hint" style="margin:8px 0 4px">Ou clique diretamente na tabela: colunas = erros do Tipo A, linhas = erros do Tipo B. Preenche os dois campos acima de uma vez.</p><div class="tablewrap"><table class="cl639grid">${head}${rows}</table></div></div>`;
+}
+
+/** Estimativa aproximada do n.º de palavras a partir do n.º de linhas escritas pelo aluno (útil quando não se quer contar palavra a palavra). */
+function wordsEstText(r) {
+  const lines = isNum(r.lines) ? Number(r.lines) : null, wpl = isNum(r.wpl) ? Number(r.wpl) : 9;
+  const est = lines !== null ? Math.round(lines * wpl) : null;
+  return est === null ? '<span class="mut">Preencha o n.º de linhas para ver a estimativa.</span>'
+    : `≈ <b>${est}</b> palavras (${lines} linhas × ${wpl} palavras/linha). <button type="button" class="link" data-use-est="${est}">${ic('check')}Usar esta estimativa</button>`;
+}
+function wordsEstHTML(r) {
+  const lines = isNum(r.lines) ? Number(r.lines) : '', wpl = isNum(r.wpl) ? Number(r.wpl) : 9;
+  return `<div class="wordsest"><p class="hint" style="margin:6px 0 2px">Não sabe o n.º de palavras? Estime pelo n.º de linhas escritas:</p>
+    <div class="westrow">
+      <label class="f sm"><span>N.º de linhas</span><input type="number" min="0" step="1" data-err="lines" value="${lines}" placeholder="—"></label>
+      <label class="f sm"><span>Palavras por linha</span><input type="number" min="1" step="1" data-err="wpl" value="${wpl}" placeholder="9"></label>
+    </div>
+    <p class="hint" id="wordsEstText" style="margin:4px 0 0">${wordsEstText(r)}</p>
+  </div>`;
+}
 // --- rubrica de escrita
 function openRubric(sid, key, max) {
   const c = cur(), m = curMoment(); const R = rubricFor(c); const s = c.students.find(x => x.id === sid);
@@ -2310,22 +2700,43 @@ function openRubric(sid, key, max) {
     const sc = R.score({ ...r, limits });
     box.querySelector('#rubBody').innerHTML = R.params.map(p => `<div class="rparam"><div><b>${p.key} · ${p.name}</b><small>${p.hint}</small></div>
         <div class="levels">${p.levels.map(([lv, pts]) => `<button type="button" class="${Number(r[p.key]) === pts && isNum(r[p.key]) ? 'on' : ''}" data-lv="${p.key}" data-pts="${pts}">${lv === 0 ? 'Não atinge' : 'Nível ' + lv}<b>${pts}</b></button>`).join('')}</div></div>`).join('') +
-      `<div class="rerrs">${R.errors.map(e => `<label class="f"><span><b>${e.name}</b><small>${e.hint}</small></span><input type="number" min="0" step="1" data-err="${e.key}" value="${isNum(r[e.key]) ? r[e.key] : ''}" placeholder="0"></label>`).join('')}
-        <label class="f"><span><b>N.º de palavras</b><small>Opcional. Pedido: ${limits[0]} a ${limits[1]} palavras</small></span><input type="number" min="0" step="1" data-err="words" value="${isNum(r.words) ? r.words : ''}" placeholder="—"></label></div>`;
+      (() => {
+        const extMode = r.extMode === 'direct' ? 'direct' : 'words';
+        const extField = extMode === 'direct'
+          ? `<label class="f"><span><b>Desconto de extensão</b><small>Escreva diretamente o desconto já decidido, de 0 a ${R.extMax} pontos</small></span><input type="number" min="0" max="${R.extMax}" step="1" data-err="extDirect" value="${isNum(r.extDirect) ? r.extDirect : ''}" placeholder="0"></label>`
+          : `<label class="f"><span><b>N.º de palavras</b><small>Opcional. Pedido: ${limits[0]} a ${limits[1]} palavras</small></span><input type="number" min="0" step="1" data-err="words" value="${isNum(r.words) ? r.words : ''}" placeholder="—"></label>${wordsEstHTML(r)}`;
+        return `<div class="rerrs">${R.errors.map(e => `<label class="f"><span><b>${e.name}</b><small>${e.hint}</small></span><input type="number" min="0" step="1" data-err="${e.key}" value="${isNum(r[e.key]) ? r[e.key] : ''}" placeholder="0"></label>`).join('')}
+        ${extField}</div><p class="hint" style="margin:4px 0 0"><button type="button" class="link" data-extmode="${extMode === 'direct' ? 'words' : 'direct'}">${extMode === 'direct' ? `${ic('reset')}Prefere escrever o n.º de palavras?` : `${ic('pen')}Prefere escrever logo o desconto, sem contar palavras?`}</button></p>${R.id === 'exame639' ? cl639GridHTML(r) : ''}`;
+      })();
     const partsTxt = Object.entries(sc.parts).map(([k, v]) => `${k} ${v === null ? '·' : v}`).join(' + ');
     box.querySelector('#rubTotal').innerHTML = sc.total === null
       ? `<span class="mut">Escolha os níveis e indique o número de erros.</span><small>${partsTxt}</small>`
       : `<b>${fmtMax(sc.total)} / ${R.max}</b><span>= <b>${fmt(sc.total / R.max * max, 1)}</b> de ${fmtMax(max)} pontos (${isBasic(c) ? fmt(sc.total / R.max * 100, 0) + '%' : fmt(sc.total / R.max * 20, 1) + ' valores'})</span><small>${partsTxt}${sc.note ? ' · ' + sc.note : ''}${(sc.parts.A === 0 || sc.parts.B === 0) ? ' · A ou B com 0: todos os parâmetros a 0.' : ''}</small>`;
+    const ru = box.querySelector('#rubUndo'), rr = box.querySelector('#rubRedo'); if (ru && rr) { ru.disabled = !UNDO.stack.length; rr.disabled = !UNDO.redo.length; }
   };
   const students = activeStudents(c).filter(x => !isAbsent(m, x.id)); const idx = students.findIndex(x => x.id === sid); const next = students[idx + 1];
   const save = () => { const sc = R.score({ ...r, limits }); m.rubrics ||= {}; m.rubrics[sid] ||= {}; m.rubrics[sid][key] = { ...r }; m.scores[sid] ||= {}; if (sc.total === null) delete m.scores[sid][key]; else m.scores[sid][key] = round(sc.total / R.max * max, 1); changed(); };
+  // Anular/Refazer aqui mesmo: fecha a janela (o anular/refazer precisa disso), aplica, e volta a abrir
+  // a correção deste aluno, para não ter de ir ao cabeçalho nem perder o sítio onde estava.
+  const undoHere = () => { closeModal(); undoDo(); setTimeout(() => openRubric(sid, key, max), 10); };
+  const redoHere = () => { closeModal(); redoDo(); setTimeout(() => openRubric(sid, key, max), 10); };
+  const genreNow = c.writing?.genre === 'apreciacao' ? 'apreciacao' : 'opiniao';
+  const genreBar = R.genreHints ? `<p class="hint" style="margin:0 0 10px"><b>Tipo de texto: ${genreNow === 'apreciacao' ? 'Apreciação crítica' : 'Texto de opinião'}.</b> <button type="button" class="link" data-genre-toggle>${ic('reset')}Trocar para ${genreNow === 'apreciacao' ? 'texto de opinião' : 'apreciação crítica'}</button></p>` : '';
   modal({
     title: `Escrita · ${esc(s.name)}`, intro: `${R.name}. Clique no nível de cada parâmetro e escreva o número de erros. A PAUTA faz as contas e converte para a cotação (${fmtMax(max)} pontos).`, wide: true,
-    body: `<div id="rubBody" class="rubric"></div><div class="rtotal" id="rubTotal"></div>`,
+    body: `<div class="rubundobar"><button type="button" class="btn sm jsUndo" id="rubUndo" title="Anula a última alteração (Ctrl+Z)">${ic('undo')}Voltar atrás</button><button type="button" class="btn sm jsRedo" id="rubRedo" title="Refaz a alteração anulada (Ctrl+Y)">${ic('redo')}Ir para a frente</button></div>${genreBar}<div id="rubBody" class="rubric"></div><div class="rtotal" id="rubTotal"></div>`,
     onOpen: box => {
       draw(box);
-      box.addEventListener('click', e => { const b = e.target.closest('[data-lv]'); if (b) { r[b.dataset.lv] = Number(b.dataset.pts); draw(box); save(); } });
-      box.addEventListener('input', e => { const k = e.target.dataset.err; if (k) { const v = parseNum(e.target.value); if (v === null) delete r[k]; else if (Number.isFinite(v) && v >= 0) r[k] = Math.floor(v); const sc = R.score({ ...r, limits }); box.querySelector('#rubTotal').innerHTML = sc.total === null ? '<span class="mut">Escolha os níveis e indique o número de erros.</span>' : `<b>${fmtMax(sc.total)} / ${R.max}</b><span>= <b>${fmt(sc.total / R.max * max, 1)}</b> de ${fmtMax(max)} pontos (${isBasic(c) ? fmt(sc.total / R.max * 100, 0) + '%' : fmt(sc.total / R.max * 20, 1) + ' valores'})</span><small>${sc.note || ''}</small>`; save(); } });
+      box.querySelector('#rubUndo').onclick = undoHere; box.querySelector('#rubRedo').onclick = redoHere;
+      const refreshUndoBtns = () => { const ru = box.querySelector('#rubUndo'), rr = box.querySelector('#rubRedo'); if (ru && rr) { ru.disabled = !UNDO.stack.length; rr.disabled = !UNDO.redo.length; } };
+      box.addEventListener('click', e => {
+        const gt = e.target.closest('[data-genre-toggle]'); if (gt) { c.writing = { ...(c.writing || {}), genre: genreNow === 'apreciacao' ? 'opiniao' : 'apreciacao' }; changed(); closeModal(); setTimeout(() => openRubric(sid, key, max), 10); return; }
+        const b = e.target.closest('[data-lv]'); if (b) { r[b.dataset.lv] = Number(b.dataset.pts); save(); draw(box); return; }
+        const cl = e.target.closest('[data-cl]'); if (cl) { const [a, bN] = cl.dataset.cl.split('|').map(Number); r.eA = a; r.eB = bN; save(); draw(box); return; }
+        const em = e.target.closest('[data-extmode]'); if (em) { r.extMode = em.dataset.extmode; save(); draw(box); }
+        const ue = e.target.closest('[data-use-est]'); if (ue) { r.words = Number(ue.dataset.useEst); save(); draw(box); return; }
+      });
+      box.addEventListener('input', e => { const k = e.target.dataset.err; if (k) { const v = parseNum(e.target.value); if (v === null) delete r[k]; else if (Number.isFinite(v) && v >= 0) r[k] = Math.floor(v); const sc = R.score({ ...r, limits }); box.querySelector('#rubTotal').innerHTML = sc.total === null ? '<span class="mut">Escolha os níveis e indique o número de erros.</span>' : `<b>${fmtMax(sc.total)} / ${R.max}</b><span>= <b>${fmt(sc.total / R.max * max, 1)}</b> de ${fmtMax(max)} pontos (${isBasic(c) ? fmt(sc.total / R.max * 100, 0) + '%' : fmt(sc.total / R.max * 20, 1) + ' valores'})</span><small>${sc.note || ''}</small>`; if (R.id === 'exame639' && (k === 'eA' || k === 'eB')) { const gw = box.querySelector('.cl639wrap'); if (gw) gw.outerHTML = cl639GridHTML(r); } if (k === 'lines' || k === 'wpl') { const wt = box.querySelector('#wordsEstText'); if (wt) wt.innerHTML = wordsEstText(r); } save(); refreshUndoBtns(); } });
     },
     actions: [{ label: 'Limpar', run: () => { for (const k of Object.keys(r)) delete r[k]; save(); render(); } },
       ...(next ? [{ label: `Guardar e seguinte (${esc(next.name.split(' ')[0])})`, run: () => { save(); render(); setTimeout(() => openRubric(next.id, key, max), 10); } }] : []),
@@ -2367,10 +2778,13 @@ function openOralRubric(sid, did, max) {
   };
   let limMin = 9; try { limMin = Number(localStorage.getItem('pautaCronLimite')) || 9; } catch (e) { }
   CRON = { sec: 0, timer: null, limit: Math.round(limMin * 60) };
+  const undoHereOr = () => { closeModal(); undoDo(); setTimeout(() => openOralRubric(sid, did, max), 10); };
+  const redoHereOr = () => { closeModal(); redoDo(); setTimeout(() => openOralRubric(sid, did, max), 10); };
   modal({
     title: `${esc(R.name)} · ${esc(s.name)}`, intro: `Escreva o valor de cada parâmetro, de 0 a ${ns}. A PAUTA pondera pelos pesos definidos em «Editar turma».`, wide: true,
-    body: `<div class="oraltimer"><span class="ot-time" id="otTime">0:00</span><div class="ot-btns"><button type="button" class="btn sm" id="otPlay">${ic('play')}Começar</button><button type="button" class="btn sm icon" id="otReset" title="Repor a zero">${ic('reset')}</button></div><label class="ot-lim">Avisar aos <input type="number" min="1" max="60" step="1" id="otLim" value="${limMin}"> min</label></div>${errParams.length ? `<div class="errbar"><div class="errhint">${ic('mic')}Clique no critério no instante em que ouvir o erro — a cotação desce sozinha.</div><div class="errbtns" id="errBtns"></div><div class="errlog" id="errLog"></div></div>` : ''}<div id="orBody" class="fgrid"></div><div class="rtotal" id="orTotal"></div>`,
+    body: `<div class="rubundobar"><button type="button" class="btn sm jsUndo" id="orUndo" title="Anula a última alteração (Ctrl+Z)">${ic('undo')}Voltar atrás</button><button type="button" class="btn sm jsRedo" id="orRedo" title="Refaz a alteração anulada (Ctrl+Y)">${ic('redo')}Ir para a frente</button></div><div class="oraltimer"><span class="ot-time" id="otTime">0:00</span><div class="ot-btns"><button type="button" class="btn sm" id="otPlay">${ic('play')}Começar</button><button type="button" class="btn sm icon" id="otReset" title="Repor a zero">${ic('reset')}</button></div><label class="ot-lim">Avisar aos <input type="number" min="1" max="60" step="1" id="otLim" value="${limMin}"> min</label></div>${errParams.length ? `<div class="errbar"><div class="errhint">${ic('mic')}Clique no critério no instante em que ouvir o erro — a cotação desce sozinha.</div><div class="errbtns" id="errBtns"></div><div class="errlog" id="errLog"></div></div>` : ''}<div id="orBody" class="fgrid"></div><div class="rtotal" id="orTotal"></div>`,
     onOpen: box => {
+      box.querySelector('#orUndo').onclick = undoHereOr; box.querySelector('#orRedo').onclick = redoHereOr;
       draw(box); cronDraw(box);
       box.querySelector('#otPlay').onclick = () => {
         if (CRON.timer) { cronStop(); } else { CRON.timer = setInterval(() => cronTick(box), 1000); }
@@ -2382,9 +2796,11 @@ function openOralRubric(sid, did, max) {
         CRON.limit = Math.round(n * 60); try { localStorage.setItem('pautaCronLimite', String(n)); } catch (err) { }
         cronDraw(box);
       });
+      const lastErrClick = {};
       box.addEventListener('click', e => {
         const eb = e.target.closest('[data-err]');
-        if (eb) { const p = R.params.find(x => x.id === eb.dataset.err); if (!p) return;
+        if (eb) { const now = Date.now(); const pid0 = eb.dataset.err; if (now - (lastErrClick[pid0] || 0) < 700) return; lastErrClick[pid0] = now;
+          const p = R.params.find(x => x.id === eb.dataset.err); if (!p) return;
           if (!isNum(v[p.id])) v[p.id] = ns;
           v[p.id] = Math.max(0, round(v[p.id] - p.discount, 2));
           log.push({ sec: CRON ? CRON.sec : 0, pid: p.id, delta: -p.discount });
@@ -2404,6 +2820,146 @@ function openOralRubric(sid, did, max) {
   });
 }
 
+function openGroupPickDialog(did, max) {
+  const c = cur(), m = curMoment();
+  const students = activeStudents(c).filter(x => !isAbsent(m, x.id));
+  const picked = new Set();
+  modal({
+    title: 'Avaliar apresentação em grupo', intro: 'Escolha os alunos do grupo (pelo menos 2). A PAUTA abre um só cronómetro e encaminha as marcações para quem estiver a falar.',
+    body: `<div class="gppick">${students.map(s => `<label class="srow"><input type="checkbox" data-gpp="${s.id}"><span style="flex:1;margin-left:10px">${esc(s.name)}</span></label>`).join('')}</div>`,
+    onOpen: box => {
+      box.querySelectorAll('[data-gpp]').forEach(cb => cb.addEventListener('change', () => { if (cb.checked) picked.add(cb.dataset.gpp); else picked.delete(cb.dataset.gpp); }));
+    },
+    actions: [{
+      label: 'Avaliar', kind: 'primary', run: () => {
+        if (picked.size < 2) return mErr('Escolha pelo menos 2 alunos do grupo.');
+        const sids = students.filter(s => picked.has(s.id)).map(s => s.id);
+        setTimeout(() => openGroupOralRubric(sids, did, max), 10);
+      }
+    }],
+  });
+}
+
+function openGroupOralRubric(sids, did, max) {
+  const c = cur(), m = curMoment(); const rid = m.oralRubric?.[did]; const R = oralRubrics(c).find(x => x.id === rid);
+  const D = c.domains.find(x => x.id === did); const ns = oralScale(c);
+  if (!R) return toast('Esta grelha de oralidade já não existe. Escolha outra em «Editar momento».', 4500);
+  const students = sids.map(id => c.students.find(x => x.id === id)).filter(Boolean);
+  if (students.length < 2) return toast('Escolha pelo menos 2 alunos do grupo.', 4000);
+  const sharedParams = R.params.filter(p => p.shared);
+  const indivParams = R.params.filter(p => !p.shared);
+  const indivDisc = indivParams.filter(p => Number(p.discount) > 0);
+  const indivPlain = indivParams.filter(p => !(Number(p.discount) > 0));
+  const sharedDisc = sharedParams.filter(p => Number(p.discount) > 0);
+  const sharedPlain = sharedParams.filter(p => !(Number(p.discount) > 0));
+  const sharedV = {}; for (const p of sharedDisc) sharedV[p.id] = ns;
+  const sharedLog = [];
+  const indivV = {}; const indivLog = {};
+  for (const s of students) { indivV[s.id] = {}; indivLog[s.id] = []; for (const p of indivDisc) indivV[s.id][p.id] = ns; }
+  const times = {}; for (const s of students) times[s.id] = 0;
+  let activeSid = students[0].id;
+  const totalOf = sid => {
+    const v = { ...sharedV, ...indivV[sid] };
+    return oralRubricScore(R, v, ns);
+  };
+  const drawChips = box => {
+    box.querySelector('#gpChips').innerHTML = students.map(s => `<button type="button" class="gpchip ${s.id === activeSid ? 'on' : ''}" data-gpchip="${s.id}"><b>${esc(s.name)}</b><small>${logTime(times[s.id])}</small></button>`).join('');
+  };
+  const drawIndivDisc = box => {
+    const el = box.querySelector('#gpIndivDisc'); if (!el) return;
+    el.innerHTML = indivDisc.map(p => `<button type="button" class="btn sm errbtn" data-gperr="${p.id}"><b>${esc(p.name)}</b><small>${fmt(indivV[activeSid][p.id], 2)}/${fmt(ns, 0)} · −${fmtMax(p.discount)} por clique</small></button>`).join('');
+    const log = indivLog[activeSid];
+    const logEl = box.querySelector('#gpIndivLog');
+    logEl.innerHTML = !log.length ? '<p class="mut" style="margin:8px 0 0">Sem erros registados ainda para este aluno.</p>'
+      : `<ul class="errlist">${log.slice().reverse().map(e => { const p = indivDisc.find(x => x.id === e.pid); return `<li>${logTime(e.sec)} · ${esc(p ? p.name : '?')} · −${fmtMax(-e.delta)}</li>`; }).join('')}</ul>
+         <button type="button" class="btn xs" id="gpIndivUndo">${ic('reset')}Anular último registo (${esc(students.find(s => s.id === activeSid).name.split(' ')[0])})</button>`;
+  };
+  const drawSharedDisc = box => {
+    const el = box.querySelector('#gpSharedDisc'); if (!el) return;
+    el.innerHTML = sharedDisc.map(p => `<button type="button" class="btn sm errbtn" data-gpserr="${p.id}"><b>${esc(p.name)}</b><small>${fmt(sharedV[p.id], 2)}/${fmt(ns, 0)} · −${fmtMax(p.discount)} por clique</small></button>`).join('');
+    const logEl = box.querySelector('#gpSharedLog');
+    logEl.innerHTML = !sharedLog.length ? '<p class="mut" style="margin:8px 0 0">Sem erros registados ainda.</p>'
+      : `<ul class="errlist">${sharedLog.slice().reverse().map(e => { const p = sharedDisc.find(x => x.id === e.pid); return `<li>${logTime(e.sec)} · ${esc(p ? p.name : '?')} · −${fmtMax(-e.delta)}</li>`; }).join('')}</ul>
+         <button type="button" class="btn xs" id="gpSharedUndo">${ic('reset')}Anular último registo</button>`;
+  };
+  const drawTotals = box => {
+    box.querySelector('#gpTotals').innerHTML = students.map(s => {
+      const sc = totalOf(s.id);
+      return `<li><b>${esc(s.name)}</b>${!sc || sc.value === null ? '<span class="mut"> · falta preencher</span>' : ` · <b>${fmt(sc.value, 1)}</b> de 0 a ${ns} = <b>${fmt(oralToPoints(sc.value, ns, max), 1)}</b> de ${fmtMax(max)} pontos`}</li>`;
+    }).join('');
+  };
+  const draw = box => {
+    drawChips(box);
+    if (indivPlain.length) box.querySelector('#gpIndivPlain').innerHTML = indivPlain.map(p => `<tr><td>${esc(p.name)}<small>peso ${fmtMax(p.weight)}%</small></td>${students.map(s => `<td><input type="number" class="noSpin" min="0" max="${ns}" step="0.5" data-gpiv="${s.id}|${p.id}" value="${isNum(indivV[s.id][p.id]) ? indivV[s.id][p.id] : ''}" placeholder="0-${ns}"></td>`).join('')}</tr>`).join('');
+    if (indivDisc.length) drawIndivDisc(box);
+    if (sharedPlain.length) box.querySelector('#gpSharedPlain').innerHTML = sharedPlain.map(p => `<label class="f"><span><b>${esc(p.name)}</b><small>peso ${fmtMax(p.weight)}% · comum ao grupo</small></span><input type="number" class="noSpin" min="0" max="${ns}" step="0.5" data-gpsv="${p.id}" value="${isNum(sharedV[p.id]) ? sharedV[p.id] : ''}" placeholder="0 a ${ns}"></label>`).join('');
+    if (sharedDisc.length) drawSharedDisc(box);
+    drawTotals(box);
+  };
+  const save = () => {
+    m.oralScores ||= {}; m.oralLogs ||= {};
+    for (const s of students) {
+      const v = { ...sharedV, ...indivV[s.id] };
+      const sc = oralRubricScore(R, v, ns);
+      m.oralScores[s.id] ||= {}; m.oralScores[s.id][did] = { ...v };
+      m.scores[s.id] ||= {}; if (!sc || sc.value === null) delete m.scores[s.id][did]; else m.scores[s.id][did] = oralToPoints(sc.value, ns, max);
+      const fullLog = [...sharedLog, ...indivLog[s.id]].sort((a, b) => a.sec - b.sec);
+      m.oralLogs[s.id] ||= {}; if (fullLog.length) m.oralLogs[s.id][did] = fullLog; else delete m.oralLogs[s.id][did];
+    }
+    changed();
+  };
+  let limMin = 9; try { limMin = Number(localStorage.getItem('pautaCronLimite')) || 9; } catch (e) { }
+  CRON = { sec: 0, timer: null, limit: Math.round(limMin * 60) };
+  modal({
+    title: `${esc(R.name)} · Apresentação em grupo`, intro: 'Toque no nome de quem está a falar — o tempo e as marcações de erro vão para a grelha desse aluno. Os critérios comuns ao grupo recebem uma única nota.', wide: true,
+    body: `<div class="gpchips" id="gpChips"></div>
+      <div class="oraltimer"><span class="ot-time" id="otTime">0:00</span><div class="ot-btns"><button type="button" class="btn sm" id="otPlay">${ic('play')}Começar</button><button type="button" class="btn sm icon" id="otReset" title="Repor a zero">${ic('reset')}</button></div><label class="ot-lim">Avisar aos <input type="number" min="1" max="60" step="1" id="otLim" value="${limMin}"> min</label></div>
+      ${indivDisc.length ? `<div class="errbar"><div class="errhint">${ic('mic')}Clique no critério do aluno que está a falar, no instante em que ouvir o erro.</div><div class="errbtns" id="gpIndivDisc"></div><div class="errlog" id="gpIndivLog"></div></div>` : ''}
+      ${indivPlain.length ? `<table class="gptable"><thead><tr><th></th>${students.map(s => `<th>${esc(s.name.split(' ')[0])}</th>`).join('')}</tr></thead><tbody id="gpIndivPlain"></tbody></table>` : ''}
+      ${sharedDisc.length ? `<div class="errbar"><div class="errhint">${ic('mic')}Critério comum ao grupo — a marcação aplica-se a todos.</div><div class="errbtns" id="gpSharedDisc"></div><div class="errlog" id="gpSharedLog"></div></div>` : ''}
+      ${sharedPlain.length ? `<div id="gpSharedPlain" class="fgrid"></div>` : ''}
+      <ul class="gptotals" id="gpTotals"></ul>`,
+    onOpen: box => {
+      draw(box); cronDraw(box);
+      box.querySelector('#otPlay').onclick = () => {
+        if (CRON.timer) { cronStop(); } else { CRON.timer = setInterval(() => { CRON.sec++; if (CRON.sec === CRON.limit) cronBeep(); times[activeSid]++; cronDraw(box); drawChips(box); }, 1000); }
+        cronDraw(box);
+      };
+      box.querySelector('#otReset').onclick = () => { cronStop(); CRON.sec = 0; for (const s of students) times[s.id] = 0; cronDraw(box); drawChips(box); };
+      box.querySelector('#otLim').addEventListener('change', e => {
+        const n = parseNum(e.target.value); if (n === null || n <= 0) return;
+        CRON.limit = Math.round(n * 60); try { localStorage.setItem('pautaCronLimite', String(n)); } catch (err) { }
+        cronDraw(box);
+      });
+      const lastClick = {};
+      box.addEventListener('click', e => {
+        const chip = e.target.closest('[data-gpchip]'); if (chip) { activeSid = chip.dataset.gpchip; drawChips(box); if (indivDisc.length) drawIndivDisc(box); return; }
+        const eb = e.target.closest('[data-gperr]');
+        if (eb) { const now = Date.now(); const key = activeSid + '|' + eb.dataset.gperr; if (now - (lastClick[key] || 0) < 700) return; lastClick[key] = now;
+          const p = indivDisc.find(x => x.id === eb.dataset.gperr); if (!p) return;
+          if (!isNum(indivV[activeSid][p.id])) indivV[activeSid][p.id] = ns;
+          indivV[activeSid][p.id] = Math.max(0, round(indivV[activeSid][p.id] - p.discount, 2));
+          indivLog[activeSid].push({ sec: CRON.sec, pid: p.id, delta: -p.discount });
+          drawIndivDisc(box); drawTotals(box); save(); return; }
+        if (e.target.closest('#gpIndivUndo')) { const last = indivLog[activeSid].pop(); if (last && isNum(indivV[activeSid][last.pid])) indivV[activeSid][last.pid] = Math.min(ns, round(indivV[activeSid][last.pid] - last.delta, 2)); drawIndivDisc(box); drawTotals(box); save(); return; }
+        const eb2 = e.target.closest('[data-gpserr]');
+        if (eb2) { const now = Date.now(); const key = 'shared|' + eb2.dataset.gpserr; if (now - (lastClick[key] || 0) < 700) return; lastClick[key] = now;
+          const p = sharedDisc.find(x => x.id === eb2.dataset.gpserr); if (!p) return;
+          if (!isNum(sharedV[p.id])) sharedV[p.id] = ns;
+          sharedV[p.id] = Math.max(0, round(sharedV[p.id] - p.discount, 2));
+          sharedLog.push({ sec: CRON.sec, pid: p.id, delta: -p.discount });
+          drawSharedDisc(box); drawTotals(box); save(); return; }
+        if (e.target.closest('#gpSharedUndo')) { const last = sharedLog.pop(); if (last && isNum(sharedV[last.pid])) sharedV[last.pid] = Math.min(ns, round(sharedV[last.pid] - last.delta, 2)); drawSharedDisc(box); drawTotals(box); save(); return; }
+      });
+      box.addEventListener('input', e => {
+        if (e.target.dataset.gpiv) { const [sid2, pid] = e.target.dataset.gpiv.split('|'); const n = parseNum(e.target.value); if (n === null) delete indivV[sid2][pid]; else if (Number.isFinite(n) && n >= 0 && n <= ns) indivV[sid2][pid] = n; drawTotals(box); save(); return; }
+        if (e.target.dataset.gpsv) { const pid = e.target.dataset.gpsv; const n = parseNum(e.target.value); if (n === null) delete sharedV[pid]; else if (Number.isFinite(n) && n >= 0 && n <= ns) sharedV[pid] = n; drawTotals(box); save(); return; }
+      });
+    },
+    actions: [{ label: 'Guardar', kind: 'primary', run: () => { save(); render(); } }],
+  });
+}
+
 function openDirectSub(sid, did) {
   const c = cur(); const t = view.term; const s = c.students.find(x => x.id === sid);
   const d = c.domains.find(x => x.id === did); const ns = oralScale(c);
@@ -2420,19 +2976,148 @@ function openDirectSub(sid, did) {
   };
   const students = activeStudents(c); const idx = students.findIndex(x => x.id === sid); const next = students[idx + 1];
   const save = () => { const sc = oralRubricScore({ params }, v, ns); row.directSub[did] = { ...v }; if (!sc || sc.value === null) delete row.direct[did]; else row.direct[did] = round(sc.value, isBasic(c) ? 0 : 1); changed(); };
+  const undoHereDs = () => { closeModal(); undoDo(); setTimeout(() => openDirectSub(sid, did), 10); };
+  const redoHereDs = () => { closeModal(); redoDo(); setTimeout(() => openDirectSub(sid, did), 10); };
   modal({
     title: `${esc(d.name)} · ${esc(s.name)}`, intro: `Escreva o valor de cada critério, de 0 a ${ns}${ns === 20 ? ' valores' : ' pontos (%)'}. A PAUTA pondera pelos pesos definidos em «Editar turma».`, wide: true,
-    body: `<div id="dsBody" class="fgrid"></div><div class="rtotal" id="dsTotal"></div>`,
+    body: `<div class="rubundobar"><button type="button" class="btn sm jsUndo" id="dsUndo" title="Anula a última alteração (Ctrl+Z)">${ic('undo')}Voltar atrás</button><button type="button" class="btn sm jsRedo" id="dsRedo" title="Refaz a alteração anulada (Ctrl+Y)">${ic('redo')}Ir para a frente</button></div><div id="dsBody" class="fgrid"></div><div class="rtotal" id="dsTotal"></div>`,
     onOpen: box => {
+      box.querySelector('#dsUndo').onclick = undoHereDs; box.querySelector('#dsRedo').onclick = redoHereDs;
       draw(box);
       box.addEventListener('input', e => { const k = e.target.dataset.dsv; if (!k) return; const n = parseNum(e.target.value); if (n === null) delete v[k]; else if (Number.isFinite(n) && n >= 0 && n <= ns) v[k] = n;
         const sc = oralRubricScore({ params }, v, ns);
         box.querySelector('#dsTotal').innerHTML = !sc || sc.value === null ? `<span class="mut">Introduza o valor de cada critério (0 a ${ns}).</span>` : `<b>${fmt(sc.value, 1)}</b><span>de 0 a ${ns}${ns === 20 ? ' valores' : '%'}</span>`;
         save(); });
     },
-    actions: [{ label: 'Limpar', run: () => { for (const k of Object.keys(v)) delete v[k]; save(); render(); } },
-      ...(next ? [{ label: `Guardar e seguinte (${esc(next.name.split(' ')[0])})`, run: () => { save(); render(); setTimeout(() => openDirectSub(next.id, did), 10); } }] : []),
-      { label: 'Guardar', kind: 'primary', run: () => { save(); render(); } }],
+    actions: [{ label: 'Limpar', run: () => { for (const k of Object.keys(v)) delete v[k]; save(); renderKeepScroll(); } },
+      ...(next ? [{ label: `Guardar e seguinte (${esc(next.name.split(' ')[0])})`, run: () => { save(); renderKeepScroll(); setTimeout(() => openDirectSub(next.id, did), 10); } }] : []),
+      { label: 'Guardar', kind: 'primary', run: () => { save(); renderKeepScroll(); } }],
+  });
+}
+
+// --- mover/trocar classificações entre alunos, dentro do mesmo momento (corrige um lançamento no aluno errado)
+function momentEntrySummary(c, m, sid) {
+  if (isAbsent(m, sid)) return 'falta registada neste momento';
+  if (m.mode === 'perguntas') {
+    const total = m.questions.length; let filled = 0; const parts = [];
+    for (const q of m.questions) {
+      if (isNA(m, sid, q.id)) { filled++; parts.push(`${q.label}=não se aplica`); continue; }
+      if (isNF(m, sid, q.id)) { filled++; parts.push(`${q.label}=NF`); continue; }
+      const v = scoreOf(m, sid, q.id); if (v !== null) { filled++; parts.push(`${q.label}=${fmt(v, 1)}`); }
+    }
+    return filled ? `${filled} de ${total} perguntas preenchidas: ${parts.join(', ')}` : 'sem nenhuma pergunta preenchida';
+  }
+  const ids = momentDomainIds(c, m); let filled = 0; const parts = [];
+  for (const id of ids) { const v = scoreOf(m, sid, id); if (v !== null) { filled++; parts.push(`${c.domains.find(d => d.id === id)?.name}=${fmt(v, 1)}`); } }
+  return filled ? `${filled} de ${ids.length} domínios preenchidos: ${parts.join(', ')}` : 'sem nenhum domínio preenchido';
+}
+function momentTemAlgo(c, m, sid) {
+  if (isAbsent(m, sid)) return true;
+  if (m.mode === 'perguntas') return m.questions.some(q => isNA(m, sid, q.id) || isNF(m, sid, q.id) || scoreOf(m, sid, q.id) !== null);
+  return momentDomainIds(c, m).some(id => scoreOf(m, sid, id) !== null);
+}
+function moveOrSwapMomentData(m, fromSid, toSid, swap) {
+  const keys = ['scores', 'rubrics', 'na', 'nf', 'oralScores', 'oralLogs'];
+  const snap = sid => Object.fromEntries(keys.map(k => [k, m[k]?.[sid] !== undefined ? JSON.parse(JSON.stringify(m[k][sid])) : undefined]));
+  const fromData = snap(fromSid), toData = swap ? snap(toSid) : null;
+  for (const k of keys) {
+    m[k] ||= {};
+    if (fromData[k] !== undefined) m[k][toSid] = fromData[k]; else delete m[k][toSid];
+    if (swap) { if (toData[k] !== undefined) m[k][fromSid] = toData[k]; else delete m[k][fromSid]; }
+    else delete m[k][fromSid];
+  }
+}
+function openMoveScores(sid) {
+  const c = cur(), m = curMoment(); const s = c.students.find(x => x.id === sid); if (!s || !m) return;
+  const others = activeStudents(c).filter(x => x.id !== sid);
+  if (!others.length) return toast('Não há outro aluno nesta turma.', 3500);
+  let targetId = others[0].id, modo = 'mover';
+  const draw = box => {
+    const t = c.students.find(x => x.id === targetId);
+    const perigo = modo === 'mover' && momentTemAlgo(c, m, targetId);
+    box.querySelector('#msPreview').innerHTML = `<div class="msrow"><b>${esc(s.name)}</b><small>origem</small><span>${esc(momentEntrySummary(c, m, sid))}</span></div>
+      <div class="msarrow">${modo === 'trocar' ? '⇄' : '→'}</div>
+      <div class="msrow"><b>${esc(t.name)}</b><small>destino</small><span>${esc(momentEntrySummary(c, m, targetId))}</span></div>
+      ${perigo ? `<p class="hint" style="color:var(--bad);margin-top:10px">${esc(t.name.split(' ')[0])} já tem classificações neste momento — ao mover, ficam substituídas e perdidas. Se trocou os testes dos dois alunos, escolha antes «Trocar classificações».</p>` : ''}`;
+  };
+  modal({
+    title: 'Mover ou trocar classificações', wide: true,
+    intro: `Classificações de ${esc(s.name)} em «${esc(m.name)}».`,
+    body: `<label class="f">Com qual aluno<select id="msTarget">${others.map(o => `<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select></label>
+      <div class="f check" style="margin-top:10px"><label><input type="radio" name="msModo" value="mover" checked> Mover para este aluno<small>${esc(s.name.split(' ')[0])} fica sem classificações neste momento</small></label></div>
+      <div class="f check"><label><input type="radio" name="msModo" value="trocar"> Trocar classificações entre os dois<small>para quando trocou os testes de dois alunos entre si</small></label></div>
+      <div id="msPreview" class="msprev"></div>`,
+    onOpen: box => {
+      draw(box);
+      box.querySelector('#msTarget').addEventListener('change', e => { targetId = e.target.value; draw(box); });
+      box.querySelectorAll('input[name="msModo"]').forEach(r => r.addEventListener('change', e => { modo = e.target.value; draw(box); }));
+    },
+    actions: [{
+      label: 'Confirmar', kind: 'primary', run: () => {
+        moveOrSwapMomentData(m, sid, targetId, modo === 'trocar');
+        changed(); render();
+        toast(modo === 'trocar' ? 'Classificações trocadas.' : 'Classificações movidas.', 3000);
+      }
+    }],
+  });
+}
+// --- realinhar cotações: recuperar de um desvio de uma linha (perguntas) ou de uma coluna (perguntas de um aluno)
+function cellSnap(m, sid, qid) { return { v: scoreOf(m, sid, qid), na: isNA(m, sid, qid), nf: isNF(m, sid, qid) }; }
+function cellWrite(m, sid, qid, snap) {
+  m.scores ||= {}; m.na ||= {}; m.nf ||= {};
+  if (snap.na) { (m.na[sid] ||= {})[qid] = true; delete m.scores[sid]?.[qid]; } else { delete m.na[sid]?.[qid]; }
+  if (snap.nf) { (m.nf[sid] ||= {})[qid] = true; (m.scores[sid] ||= {})[qid] = 0; } else { delete m.nf[sid]?.[qid]; }
+  if (!snap.na && !snap.nf) { if (snap.v === null) delete m.scores[sid]?.[qid]; else (m.scores[sid] ||= {})[qid] = snap.v; }
+}
+function cellTxt(snap) { return snap.na ? 'não se aplica' : snap.nf ? 'NF' : snap.v !== null ? fmt(snap.v, 1) : 'por corrigir'; }
+function openRealignDown(fromSid) {
+  const c = cur(), m = curMoment(); const roster = activeStudents(c); const qid = view.qid;
+  const q = m.questions.find(x => x.id === qid); if (!q) return;
+  const k = roster.findIndex(s => s.id === fromSid); if (k < 0) return;
+  const ids = roster.slice(k).map(s => s.id);
+  if (ids.length < 2) return toast('Não há mais alunos abaixo deste, nesta vista.', 3500);
+  const before = ids.map(sid => cellSnap(m, sid, qid));
+  const linhas = ids.map((sid, i) => {
+    const nome = c.students.find(x => x.id === sid)?.name.split(' ')[0];
+    const origem = i === 0 ? null : before[i - 1];
+    return `<div class="msrow"><b>${esc(nome)}</b><small>${i === 0 ? 'fica em branco' : 'passa a ter'}</small><span>${origem ? esc(cellTxt(origem)) : '—'}</span></div>`;
+  }).join('');
+  modal({
+    title: `Descer uma linha — pergunta ${esc(q.label)}`, wide: true,
+    intro: `A partir de ${esc(c.students.find(x => x.id === fromSid)?.name)}, cada aluno passa a ter o valor que estava no aluno anterior; o primeiro fica em branco, pronto a corrigir.`,
+    body: `<div class="msprev" style="max-height:340px;overflow:auto">${linhas}</div>`,
+    actions: [{
+      label: 'Confirmar', kind: 'primary', run: () => {
+        for (let i = ids.length - 1; i >= 1; i--) cellWrite(m, ids[i], qid, before[i - 1]);
+        cellWrite(m, ids[0], qid, { v: null, na: false, nf: false });
+        changed(); render();
+        toast('Cotações realinhadas: desceram uma linha.', 3000);
+      }
+    }],
+  });
+}
+function openRealignRight(sid, fromQid) {
+  const c = cur(), m = curMoment(); const s = c.students.find(x => x.id === sid); if (!s || !m) return;
+  const idx = m.questions.findIndex(q => q.id === fromQid); if (idx < 0) return;
+  const qs = m.questions.slice(idx);
+  if (qs.length < 2) return toast('Não há mais perguntas a seguir a esta.', 3500);
+  const before = qs.map(q => cellSnap(m, sid, q.id));
+  const linhas = qs.map((q, i) => {
+    const origem = i === 0 ? null : before[i - 1];
+    return `<div class="msrow"><b>${esc(q.label)}</b><small>${i === 0 ? 'fica em branco' : 'passa a ter'}</small><span>${origem ? esc(cellTxt(origem)) : '—'}</span></div>`;
+  }).join('');
+  modal({
+    title: `Avançar uma coluna — ${esc(s.name)}`, wide: true,
+    intro: `A partir da pergunta ${esc(qs[0].label)}, cada pergunta passa a ter o valor da pergunta anterior; a primeira fica em branco, pronta a corrigir.`,
+    body: `<div class="msprev" style="max-height:340px;overflow:auto">${linhas}</div>`,
+    actions: [{
+      label: 'Confirmar', kind: 'primary', run: () => {
+        for (let i = qs.length - 1; i >= 1; i--) cellWrite(m, sid, qs[i].id, before[i - 1]);
+        cellWrite(m, sid, qs[0].id, { v: null, na: false, nf: false });
+        changed(); render();
+        toast('Cotações realinhadas: avançaram uma coluna.', 3000);
+      }
+    }],
   });
 }
 
@@ -2576,6 +3261,68 @@ function historicoHTML(c) {
       : '<p class="hint">Ainda não fechou nem reabriu nenhum período.</p>'}</section>`;
 }
 
+// --- conferir as notas da PAUTA com as que foram lançadas no Inovar (ou outro programa), colando a listagem
+function parseInovarPaste(text) {
+  const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const out = [];
+  for (const line of lines) {
+    let cells = line.split('\t').map(x => x.trim()).filter(x => x !== '');
+    if (cells.length < 2) cells = line.split(/\s{2,}/).map(x => x.trim()).filter(x => x !== '');
+    if (cells.length < 2) cells = line.split(/\s+/).map(x => x.trim()).filter(x => x !== '');
+    if (cells.length < 2) continue;
+    const numIdx = cells.findIndex(x => /^\d{1,3}$/.test(x));
+    if (numIdx === -1) continue;
+    let notaIdx = -1;
+    for (let i = cells.length - 1; i >= 0; i--) { if (i === numIdx) continue; if (/^\d+([.,]\d+)?$/.test(cells[i])) { notaIdx = i; break; } }
+    if (notaIdx === -1) continue;
+    const n = Number(cells[numIdx]); const v = parseNum(cells[notaIdx]);
+    if (n && v !== null) out.push({ n, v });
+  }
+  return out;
+}
+function pautaFinalDecidida(c, s, t) {
+  const tn = c.termNotes?.[t]?.[s.id] || {};
+  if (isNum(tn.final)) return tn.final;
+  const fg = finalGrade(c, s, t); if (!fg || fg.missing.length) return null;
+  return c.level === 'basico' ? basicLevel(c, fg.pct) : Math.round(fg.v20);
+}
+function openConferirInovar(c) {
+  const t = view.term; const students = activeStudents(c);
+  modal({
+    title: `Conferir com o Inovar — ${esc(c.name)}, ${esc(terms(c)[t])}`, wide: true,
+    intro: 'Cole aqui a listagem de classificações que acabou de lançar no Inovar (uma linha por aluno, com o número e a nota — o resto da linha, se houver, não importa). A PAUTA faz a correspondência pelo número do aluno, não pela ordem.',
+    body: `<label class="f">Colar listagem do Inovar<textarea id="inovarPaste" rows="8" placeholder="Ex.:\n12\tMaria Santos\t15\n13\tJoão Silva\t17" style="font-family:monospace;font-size:13px"></textarea></label>
+      <div id="inovarResult"></div>`,
+    onOpen: box => {
+      const ta = box.querySelector('#inovarPaste'); const out = box.querySelector('#inovarResult');
+      const run = () => {
+        const parsed = parseInovarPaste(ta.value);
+        if (!ta.value.trim()) { out.innerHTML = ''; return; }
+        if (!parsed.length) { out.innerHTML = '<p class="hint" style="color:var(--warn)">Não consegui reconhecer nenhuma linha com número de aluno e nota. Confirme que colou o texto tal como veio do Inovar.</p>'; return; }
+        const byN = new Map(parsed.map(p => [p.n, p.v]));
+        const usados = new Set(); const iguais = [], divergem = [], semNoPauta = [];
+        for (const s of students) {
+          if (!s.n || !byN.has(Number(s.n))) continue;
+          usados.add(Number(s.n));
+          const inov = byN.get(Number(s.n)); const pauta = pautaFinalDecidida(c, s, t);
+          if (pauta === null) { divergem.push({ s, pauta: null, inov }); continue; }
+          if (Math.abs(pauta - inov) < 0.05) iguais.push({ s, pauta, inov }); else divergem.push({ s, pauta, inov });
+        }
+        for (const p of parsed) if (!usados.has(p.n)) semNoPauta.push(p);
+        const semInovar = students.filter(s => s.n && !byN.has(Number(s.n)));
+        out.innerHTML = `<div class="evolist" style="margin-top:14px">
+          ${divergem.length ? `<div class="evrow warn"><div class="evname"><b style="color:var(--bad)">${divergem.length} nota(s) diferente(s)</b><small>PAUTA · Inovar</small></div><ul class="steps" style="list-style:none;padding:0;margin:0;flex:1 1 100%">${divergem.map(d => `<li style="padding:4px 0">${esc(d.s.name)} — PAUTA: <b>${d.pauta === null ? 'sem classificação decidida' : fmt(d.pauta, 0)}</b> · Inovar: <b>${fmt(d.inov, 1)}</b></li>`).join('')}</ul></div>` : ''}
+          ${semInovar.length ? `<div class="evrow"><div class="evname"><b>${semInovar.length} aluno(s) sem nota colada</b><small>Estão na turma, mas não vieram na listagem</small></div><span class="mut">${semInovar.map(s => esc(s.name.split(' ')[0])).join(', ')}</span></div>` : ''}
+          ${semNoPauta.length ? `<div class="evrow"><div class="evname"><b>${semNoPauta.length} número(s) não encontrado(s) na turma</b><small>Vieram na listagem mas não correspondem a nenhum aluno ativo</small></div><span class="mut">n.º ${semNoPauta.map(p => p.n).join(', ')}</span></div>` : ''}
+          <div class="evrow"><div class="evname"><b style="color:var(--ok)">${iguais.length} nota(s) confere(m)</b><small>${iguais.map(d => esc(d.s.name.split(' ')[0])).join(', ') || '—'}</small></div></div>
+        </div>`;
+      };
+      ta.addEventListener('input', run); ta.focus();
+    },
+    actions: [{ label: 'Fechar', kind: 'primary' }],
+  });
+}
+
 // --- pauta do período (ecrã)
 function pautaScreenHTML(c) {
   const t = view.term; const T = terms(c)[t]; const students = activeStudents(c);
@@ -2584,8 +3331,9 @@ function pautaScreenHTML(c) {
   const basic = c.level === 'basico'; const tn = sid => c.termNotes?.[t]?.[sid] || {};
   const lockInfo = c.termLock?.[t]; const locked = !!lockInfo;
   const scaleOpts = (sel, ph) => `<option value="">${ph}</option>` + (basic ? [1, 2, 3, 4, 5] : Array.from({ length: 21 }, (_, i) => i)).map(v => `<option ${Number(sel) === v && isNum(sel) ? 'selected' : ''}>${v}</option>`).join('');
-  const head1 = `<th rowspan="2" class="n">N.º</th><th rowspan="2" class="nm">Aluno</th>` + cols.map(({ d, ms }) => `<th colspan="${d.direct ? 1 : ms.length + 2}" class="dg">${esc(d.name)}<small>peso ${fmtMax(d.weight)}%</small></th>`).join('') + `<th colspan="2" class="dg fin">Proposta</th><th colspan="4" class="dg fin2">Decisão do professor</th>`;
-  const head2 = cols.map(({ d, ms }) => d.direct ? `<th class="dt" title="Sem testes: escreva aqui a nota deste período">Nota${basic ? ' (%)' : ' (0–20)'}</th>` : ms.map(m => `<th class="q" title="${esc(m.name)}">${esc(shortName(m))}${m.term !== t ? `<small>${m.term + 1}.º</small>` : ''}</th>`).join('') + '<th class="dt">Média</th><th class="dt">Pond.</th>').join('') + `${basic ? '<th class="fin">%</th><th class="fin">Nível</th>' : '<th class="fin">/20</th><th class="fin">%</th>'}<th class="fin2">Autoavaliação</th><th class="fin2">${basic ? 'Nível final' : 'Classificação final'}</th><th class="fin2">Observações</th><th class="fin2"></th>`;
+  const compact = !!view.pautaCompact;
+  const head1 = `<th rowspan="2" class="n">N.º</th><th rowspan="2" class="nm">Aluno</th>` + cols.map(({ d, ms }) => `<th colspan="${d.direct || compact ? 1 : ms.length + 2}" class="dg">${esc(d.name)}<small>peso ${fmtMax(d.weight)}%</small></th>`).join('') + `<th colspan="2" class="dg fin">Proposta</th><th colspan="4" class="dg fin2">Decisão do professor</th>`;
+  const head2 = cols.map(({ d, ms }) => d.direct ? `<th class="dt" title="Sem testes: escreva aqui a nota deste período">Nota${basic ? ' (%)' : ' (0–20)'}</th>` : compact ? `<th class="dt">Nota</th>` : ms.map(m => `<th class="q" title="${esc(m.name)}">${esc(shortName(m))}${m.term !== t ? `<small>${m.term + 1}.º</small>` : ''}</th>`).join('') + '<th class="dt">Média</th><th class="dt">Pond.</th>').join('') + `${basic ? '<th class="fin">%</th><th class="fin">Nível</th>' : '<th class="fin">/20</th><th class="fin">%</th>'}<th class="fin2">Autoavaliação</th><th class="fin2">${basic ? 'Nível final' : 'Classificação final'}</th><th class="fin2">Observações</th><th class="fin2"></th>`;
   const rows = students.map(s => {
     const fg = finalGrade(c, s, t);
     return `<tr><td class="n">${s.n || ''}</td><td class="nm">${esc(s.name)}${medBadge(s)}</td>${cols.map(({ d, ms }) => {
@@ -2595,6 +3343,7 @@ function pautaScreenHTML(c) {
         return `<td class="dt"><input data-direct="${s.id}|${d.id}" value="${isNum(v) ? v : ''}" inputmode="decimal" style="width:52px" aria-label="${esc(d.name)} de ${esc(s.name)}" ${locked ? 'disabled' : ''}></td>`;
       }
       const g = domainTermGrade(c, s, d.id, t);
+      if (compact) return `<td class="dt"><b>${fmt(gShow(c, g), 1)}</b></td>`;
       return ms.map(m => { const x = domainGrade(m, s.id, d.id); return `<td>${isAbsent(m, s.id) ? '<span class="mut">F</span>' : fmt(gShow(c, x), basic ? 0 : 1)}</td>`; }).join('') + `<td class="dt"><b>${fmt(gShow(c, g), 1)}</b></td><td class="dt">${g === null ? '—' : fmt(gShow(c, g) * d.weight / 100, 2)}</td>`;
     }).join('')}${(() => { const neg = fg && fg.pct < 50; return basic ? `<td class="fin${neg ? ' gneg' : ''}"><b>${fg ? fmt(fg.pct, 0) + '%' + (fg.missing.length ? '*' : '') : '—'}</b></td><td class="fin${neg ? ' gneg' : ''}"><b>${fg ? basicLevel(c, fg.pct) : '—'}</b></td>`
       : `<td class="fin${neg ? ' gneg' : ''}"><b>${fg ? fmt(fg.v20, 1) + (fg.missing.length ? '*' : '') : '—'}</b></td><td class="fin${neg ? ' gneg' : ''}">${fg ? fmt(fg.pct, 0) + '%' : '—'}</td>`; })()}
@@ -2606,7 +3355,7 @@ function pautaScreenHTML(c) {
   const missing = new Map(); students.forEach(s => { const fg = finalGrade(c, s, t); (fg ? fg.missing : c.domains.filter(d => Number(d.weight) > 0).map(d => d.name)).forEach(x => { if (!missing.has(x)) missing.set(x, []); missing.get(x).push(s.name); }); });
   const poucaEvidencia = cols.filter(({ d, ms }) => !d.direct && Number(d.weight) > 0 && ms.length < 2).map(({ d, ms }) => ({ d, n: ms.length }));
   return `<div class="phead"><div><h2>Pauta do ${esc(T)}</h2><p>Por domínio: a nota de cada momento (${basic ? 'em %' : '0–20'}), a média e o valor ponderado pelo peso. A PAUTA calcula a proposta; à direita regista a autoavaliação, a classificação final que decide e observações.${c.cumulative && t > 0 ? ' Inclui os momentos dos períodos anteriores (avaliação contínua).' : ''}</p></div>
-    <div class="btnrow"><button class="btn primary" data-print-pauta>${ic('print')}Imprimir pauta (A4, 30 alunos)</button><button class="btn" data-excel-pauta>${ic('excel')}Excel</button><button class="btn" data-inovar>${ic('check')}Passar para o Inovar</button>${locked ? `<button class="btn" data-reabrir-periodo>${ic('lock')}Reabrir período</button>` : `<button class="btn" data-fechar-periodo>${ic('lock')}Fechar período</button>`}<button class="btn" data-historico>${ic('help')}Histórico</button></div></div>
+    <div class="btnrow"><button class="btn ${compact ? 'primary' : ''}" data-toggle-compact title="Esconde as notas de cada teste e mostra só a nota de cada domínio, para não ter de andar para os lados">${ic('grid')}${compact ? 'Ver todos os momentos' : 'Ver só as notas de domínio'}</button><button class="btn primary" data-print-pauta>${ic('print')}Imprimir pauta (A4, 30 alunos)</button><button class="btn" data-excel-pauta>${ic('excel')}Excel</button><button class="btn" data-inovar>${ic('check')}Passar para o Inovar</button><button class="btn" data-check-inovar>${ic('search')}Conferir com o Inovar</button>${locked ? `<button class="btn" data-reabrir-periodo>${ic('lock')}Reabrir período</button>` : `<button class="btn" data-fechar-periodo>${ic('lock')}Fechar período</button>`}<button class="btn" data-historico>${ic('help')}Histórico</button><button class="btn" data-period-ranking="${t}">${ic('chart')}Top 3</button></div></div>
     ${locked ? `<div class="alert soft">${ic('lock')}<span><b>Período fechado</b> em ${esc(whenTxt(lockInfo.at))}. As notas e decisões ficam bloqueadas para não serem alteradas por engano. Se precisar de corrigir algo, use «Reabrir período» — fica registado no histórico.</span></div>` : ''}
     ${distributionHTML(c, t)}
     ${negativeNamesHTML(c, t)}
@@ -2706,11 +3455,12 @@ function configHTML(c) {
   <section><h2>Grelhas de oralidade</h2><p class="hint">Crie uma grelha com os parâmetros que usa para avaliar uma apresentação oral (cada um com o seu peso; têm de somar 100%). Ao criar um momento de avaliação pode escolher uma destas grelhas para um domínio — a PAUTA calcula a nota a partir dos parâmetros e também a pode imprimir em papel para preencher à mão.</p>
     ${oralRubrics(c).map(r => { const ws2 = oralRubricWeightSum(r); return `<div class="oralrub" data-oralrub="${r.id}">
       <div class="oralrubh"><input class="orname" data-orname="${r.id}" value="${esc(r.name)}" aria-label="Nome da grelha"><span class="wsum ${Math.abs(ws2 - 100) < 0.01 ? 'ok' : 'bad'}">${fmtMax(ws2)}%</span><button class="btn xs icon danger" data-del-oralrub="${r.id}" aria-label="Apagar grelha">${ic('trash')}</button></div>
-      <div class="dlist">${(r.params || []).map(p => `<div class="drow"><input data-orpname="${r.id}|${p.id}" value="${esc(p.name)}" aria-label="Parâmetro"><span class="wbox"><input data-orpweight="${r.id}|${p.id}" value="${fmtMax(p.weight)}" inputmode="decimal" aria-label="Peso"><span>%</span></span><span class="wbox" title="Ao corrigir ao vivo com o cronómetro, cada clique neste critério desconta este valor (opcional)"><input data-orpdisc="${r.id}|${p.id}" value="${p.discount ? fmtMax(p.discount) : ''}" inputmode="decimal" placeholder="—" aria-label="Desconto por clique"><span>desc./clique</span></span><button class="btn xs icon" data-del-orparam="${r.id}|${p.id}" aria-label="Apagar parâmetro">${ic('trash')}</button></div>`).join('')}</div>
+      <div class="dlist">${(r.params || []).map(p => `<div class="drow"><input data-orpname="${r.id}|${p.id}" value="${esc(p.name)}" aria-label="Parâmetro"><span class="wbox"><input data-orpweight="${r.id}|${p.id}" value="${fmtMax(p.weight)}" inputmode="decimal" aria-label="Peso"><span>%</span></span><span class="wbox" title="Ao corrigir ao vivo com o cronómetro, cada clique neste critério desconta este valor (opcional)"><input data-orpdisc="${r.id}|${p.id}" value="${p.discount ? fmtMax(p.discount) : ''}" inputmode="decimal" placeholder="—" aria-label="Desconto por clique"><span>desc./clique</span></span><label class="orpshared" title="Numa apresentação em grupo, este critério recebe uma única nota para todo o grupo em vez de uma nota por aluno"><input type="checkbox" data-orpshared="${r.id}|${p.id}" ${p.shared ? 'checked' : ''}><span>comum ao grupo</span></label><button class="btn xs icon" data-del-orparam="${r.id}|${p.id}" aria-label="Apagar parâmetro">${ic('trash')}</button></div>`).join('')}</div>
       <div class="btnrow left"><button class="btn sm" data-add-orparam="${r.id}">${ic('plus')}Acrescentar parâmetro</button></div></div>`; }).join('')}
     <div class="btnrow left"><button class="btn sm primary" data-add-oralrub>${ic('plus')}Nova grelha de oralidade</button></div></section>
   ${isPortuguese(c) ? `<section><h2>Escrita — critérios de exame</h2><div class="fgrid">
     <label class="f wide">Modelo<select data-cfg="writingModel"><option value="exame639" ${R.id === 'exame639' ? 'selected' : ''}>Exame Nacional 639 (secundário) — A, B, C + correção linguística · 44 pontos</option><option value="prova91" ${R.id === 'prova91' ? 'selected' : ''}>Prova Final 91 (9.º ano) — A, B, C, D, E · 20 pontos</option></select></label>
+    ${R.genreHints ? `<label class="f wide">Tipo de texto<select data-cfg="writingGenre"><option value="opiniao" ${(c.writing?.genre || 'opiniao') === 'opiniao' ? 'selected' : ''}>Texto de opinião</option><option value="apreciacao" ${c.writing?.genre === 'apreciacao' ? 'selected' : ''}>Texto de apreciação crítica</option></select></label>` : ''}
     <label class="f">Mínimo de palavras<input data-wlim="0" value="${lim[0]}" inputmode="numeric"></label><label class="f">Máximo de palavras<input data-wlim="1" value="${lim[1]}" inputmode="numeric"></label></div>
     <p class="hint">${R.id === 'exame639' ? 'Correção linguística pela tabela oficial de erros tipo A (pontuação, ortografia, morfologia, citação) e tipo B (sintaxe, impropriedade lexical). Fora dos limites: −1 por palavra (máx. −5); menos de 80 palavras: 0.' : 'Ortografia: 0–4 erros → 4 · 5–10 → 3 · 11–16 → 1. Extensão: até 24 palavras fora dos limites −1; mais −2; menos de 55 palavras: 0.'} Se A ou B tiver 0, todos os parâmetros ficam a 0.</p></section>` : ''}
   ${isProf(c) ? modulesCfgHTML(c) : ''}
@@ -2734,7 +3484,9 @@ function settingsHTML() {
   <section><h2>Licença</h2>${APP.license ? `<p>Licenciado a <b>${esc(APP.license.name)}</b>${APP.license.school ? ' · ' + esc(APP.license.school) : ''}. Este nome aparece em todas as impressões.</p>` : '<p class="hint">Sem licença (modo de experiência).</p>'}<button class="btn sm" data-change-license>${ic('lock')}${APP.license ? 'Mudar a chave de licença' : 'Ativar licença'}</button></section>
   <section><h2>Os meus dados</h2><p class="hint">Os dados ficam cifrados com a sua palavra-passe, neste computador e, se escolher, numa pen. Nada é enviado para a Internet.${LOCAL ? ' Todos os dias é feita uma cópia de segurança automática em Documentos › PAUTA - cópias de segurança (guarda as do último mês).' : ''} A chave de recuperação abre os dados se se esquecer da palavra-passe.</p>
     <div class="btnrow left">${hasFolderAPI() ? `<button class="btn" data-data="pen">${ic('usb')}${APP.folder ? 'Mudar de pen' : 'Guardar também numa pen'}</button>` : ''}${LOCAL ? `<button class="btn" data-instalar>${ic('save')}Pôr o ícone no Ambiente de Trabalho</button>` : ''}<button class="btn" data-rec>${ic('lock')}Criar chave de recuperação</button><button class="btn" data-data="backup">${ic('copy')}Guardar cópia de segurança</button><button class="btn" data-data="open">${ic('open')}Abrir dados (incluindo da PAUTA anterior)</button><button class="btn" data-data="password">${ic('lock')}Mudar palavra-passe</button></div></section>
-  ${hasRealFolderPicker() ? `<section><h2>Cópia automática na nuvem</h2><p class="hint">Escolha uma pasta do OneDrive, Google Drive ou Dropbox já instalado neste computador (a pasta tem de aparecer no Explorador/Finder). Todos os dias, sem precisar de fazer nada, a PAUTA escreve aí uma cópia cifrada dos dados. Assim que essa pasta sincronizar, a cópia fica também na nuvem — protegida mesmo que perca o computador e a pen ao mesmo tempo.</p>
+  <section><h2>Atualizações</h2><p class="hint">A versão instalada é a <b>${esc(PAUTA_VERSAO)}</b>. Quando há uma versão nova, aparece no topo um botão laranja a piscar: «Versão nova — atualizar». Basta clicar nesse botão para atualizar, sem precisar de fazer mais nada. Este botão aqui só serve para forçar uma verificação imediata.</p>
+    <div class="btnrow left"><button class="btn" data-check-update>${ic('sync')}Verificar atualização agora</button></div></section>
+  ${hasRealFolderPicker() ? `<section><h2>Cópia automática na nuvem</h2><p class="hint">Escolha uma pasta do OneDrive, Google Drive ou Dropbox já instalado neste computador (a pasta tem de aparecer no Explorador/Finder). Sem precisar de fazer nada, a PAUTA escreve aí uma cópia cifrada dos dados sempre que houver alterações (no máximo a cada 10 minutos, e também sempre que fechar ou mudar de janela). Assim que essa pasta sincronizar, a cópia fica também na nuvem — protegida mesmo que perca o computador e a pen ao mesmo tempo.</p>
     <div id="cloudInfo" class="hint">A verificar…</div>
     <div class="btnrow left" id="cloudBtns"><button class="btn" data-cloud="choose">${ic('upload')}Escolher pasta da nuvem</button></div></section>` : ''}</section>`;
 }
@@ -2838,7 +3590,9 @@ function helpHTML() {
   <p>Ao lançar notas, se escrever um valor muito diferente dos outros alunos nesse mesmo teste ou pergunta, a caixa fica destacada a amarelo com o aviso «Esta nota está muito diferente das dos outros alunos neste item». Não impede de gravar — é só um alerta para confirmar que não trocou os números (ex.: escreveu 18 em vez de 8). Se a nota estiver mesmo certa, não precisa de fazer nada; o destaque desaparece se a corrigir.</p>
   </div></details>
   <details class="helpacc" id="passo-ditado"><summary><b class="accnum">09</b><span class="acctitle">Lançar notas a ditar, por voz</span></summary><div class="accbody">
-  <p>Dentro de um momento de avaliação, o botão «Ditar notas» (só funciona no Google Chrome, com ligação à Internet) ouve o que disser e lança a nota sozinho — diga, por exemplo, «aluno número 1, questão 1, 8 pontos» (num teste com nota direta por domínio, «aluno número 1, domínio 1, 15 pontos»). Carregue de novo no botão para parar de ouvir. Num teste corrigido pergunta a pergunta, só está disponível na vista «Por questão» — na «Grelha completa», com várias perguntas e domínios lado a lado, o ditado não é fiável, por isso o botão não aparece.</p>
+  <p>Dentro de um momento de avaliação, o botão «Ditar notas» (só funciona no Google Chrome, com ligação à Internet) ouve o que disser e lança a nota sozinho — diga, por exemplo, «aluno número 1, questão 1, 8 pontos» (num teste com nota direta por domínio, «aluno número 1, domínio 1, 15 pontos»). Num teste cotado em percentagem (3.º ciclo/CEF), pode dizer «15%» ou «15 por cento» em vez de «15 pontos» — é a mesma coisa. Carregue de novo no botão para parar de ouvir.</p>
+  <p>Na «Grelha completa» de um teste corrigido pergunta a pergunta, pode ditar a linha toda de cotações de uma só vez: «aluno número 1, oito, seis e meio, zero, em branco, quatro» preenche as cinco perguntas por ordem (diga «em branco» para deixar uma pergunta por corrigir). A PAUTA confirma o que lançou; se se enganou, diga «corrigir a segunda para sete», e quando estiver tudo certo diga «confirmar e avançar» para passar ao aluno seguinte.</p>
+  <p>Para marcar que um aluno não fez mesmo uma pergunta (em vez de a ter feito e tirado zero), escreva <b>NF</b> na célula — conta 0 pontos, mas fica assinalada a vermelho, distinta de um zero normal.</p>
   </div></details>
   <details class="helpacc" id="passo-verificar"><summary><b class="accnum">10</b><span class="acctitle">Ver depressa o que falta corrigir</span></summary><div class="accbody">
   <p>Dentro de um momento de avaliação, o botão «Verificar correção» mostra a lista de tudo o que ainda não tem nota, aluno a aluno e pergunta a pergunta (sem contar os alunos marcados como falta) — clique num item da lista para ir direto a essa célula.</p>
@@ -3044,7 +3798,7 @@ async function excelMoment(c, m) {
     if (m.mode === 'perguntas') for (const id of ids) for (const q of domainQuestions(m, id)) r.push(isNA(m, s.id, q.id) ? 'n/a' : n1(scoreOf(m, s.id, q.id)));
     subList.forEach(x => { const p = subPoints(m, s.id, x.g.qs); r.push(p && p.complete && p.max > 0 ? n1(B ? p.pts / p.max * 100 : p.pts / p.max * 20) : ''); });
     for (const id of ids) { const g = domainGrade(m, s.id, id); r.push(g === null ? '' : n1(g * S / 20), g === null ? '' : n1(B ? g * 5 : g)); }
-    const p = momentPercent(c, m, s.id); r.push(p === null ? '' : round(p, 1), ...(B ? [] : [p === null ? '' : round(p / 5, 1)]), isAbsent(m, s.id) ? 'Faltou' : p === null ? 'Por corrigir' : '');
+    const p = momentPercent(c, m, s.id); r.push(p === null ? '' : round(p, 1), ...(B ? [] : [p === null ? '' : round(p / 5, 1)]), isAbsent(m, s.id) ? 'Faltou' : p === null ? (momentAllNA(c, m, s.id) ? 'Não se aplica' : 'Por corrigir') : '');
     rows.push(r);
   }
   const st = activeStudents(c).filter(s => !isAbsent(m, s.id)); const avg = f => { const v = st.map(f).filter(x => x !== null); return v.length ? round(sum(v) / v.length, 2) : ''; };
@@ -3490,7 +4244,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '3.9.78';
+const PAUTA_VERSAO = '4.5';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -3499,11 +4253,13 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
     if ($('#novaVersao')) return;
     let v = null; try { v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).versao; } catch (e) { return; }
     if (!v || !maisNova(v, PAUTA_VERSAO)) return;
+    const atualizarAgora = async (btn) => { btn.disabled = true; btn.textContent = 'A atualizar…'; clearTimeout(saveTimer); try { await persist(); } catch (e) { } if (APP.key && !APP.demo) { try { await idbPut('pendingUnlock', { key: APP.key, exp: Date.now() + 20000 }); } catch (e) { } } try { sessionStorage.setItem('pautaAtualizando', '1'); } catch (e) { } location.reload(); };
     const d = document.createElement('div'); d.id = 'novaVersao';
     d.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 18px;border-radius:12px;background:#163a32;color:#fff;box-shadow:0 10px 30px #17211d66;max-width:calc(100vw - 32px)';
     d.innerHTML = `<span><b>Há uma versão nova da PAUTA.</b> Os seus dados não mudam.</span><button class="btn sm" id="nvGo" style="background:#ff6a1a;border-color:#ff6a1a;color:#fff">Atualizar agora</button>`;
     document.body.appendChild(d);
-    $('#nvGo').onclick = async () => { $('#nvGo').disabled = true; $('#nvGo').textContent = 'A atualizar…'; clearTimeout(saveTimer); try { await persist(); } catch (e) { } if (APP.key && !APP.demo) { try { await idbPut('pendingUnlock', { key: APP.key, exp: Date.now() + 20000 }); } catch (e) { } } try { sessionStorage.setItem('pautaAtualizando', '1'); } catch (e) { } location.reload(); };
+    $('#nvGo').onclick = () => atualizarAgora($('#nvGo'));
+    const nb = $('#btnNovaVersao'); if (nb) { nb.hidden = false; nb.disabled = false; nb.onclick = () => atualizarAgora(nb); }
   };
   setTimeout(verNova, 5000); setInterval(verNova, 20 * 60 * 1000); window.addEventListener('focus', verNova);
 }
@@ -3524,7 +4280,7 @@ setTimeout(avisoCloud, 7000); setInterval(avisoCloud, 20 * 60 * 1000); window.ad
 if (location.protocol === 'file:' || LOCAL) {
   // Pens antigas: instala o ícone da PAUTA (PAUTA.exe) uma vez, para abrir sem pedir pastas.
   const iconePen = async () => {
-    if (LOCAL || !APP.folder || !navigator.onLine || iconePen.feito || /Mac/i.test(navigator.platform)) return;
+    if (LOCAL || !APP.folder || iconePen.feito || /Mac/i.test(navigator.platform)) return;
     const root = APP.folder.dir;
     try { await root.getFileHandle('PAUTA.exe'); iconePen.feito = true; return; } catch (e) { }
     try {
@@ -3547,7 +4303,10 @@ if (location.protocol === 'file:' || LOCAL) {
     document.head.appendChild(s);
   });
   const avisoPen = async () => {
-    if ($('#novaVersao') || !navigator.onLine) return;
+    // Não confiamos só em navigator.onLine: em alguns computadores (sobretudo com o ícone PAUTA.exe) este
+    // valor fica errado (diz "offline" mesmo com Internet), e isso impedia este aviso de aparecer. Tentamos
+    // sempre a verificação; se não houver mesmo Internet, o carregarLatest() falha sozinho, em silêncio.
+    if ($('#novaVersao')) return;
     let v = null; try { v = (await carregarLatest()).versao; } catch (e) { return; }
     if (!v || !maisNova(v, PAUTA_VERSAO)) return;
     const d = document.createElement('div'); d.id = 'novaVersao';
@@ -3555,9 +4314,11 @@ if (location.protocol === 'file:' || LOCAL) {
     d.innerHTML = `<span><b>Há uma versão nova da PAUTA (${esc(v)}).</b> Os seus dados não mudam.</span><button class="btn sm" id="nvGo" style="background:#ff6a1a;border-color:#ff6a1a;color:#fff">Atualizar a PAUTA da pen</button>`;
     document.body.appendChild(d);
     $('#nvGo').onclick = atualizarPen;
+    const nb = $('#btnNovaVersao'); if (nb) { nb.hidden = false; nb.disabled = false; nb.onclick = atualizarPen; }
   };
   async function atualizarPen() {
-    const b = $('#nvGo'); b.disabled = true; b.textContent = 'A descarregar…';
+    const b = this instanceof HTMLElement ? this : ($('#nvGo') || $('#btnNovaVersao'));
+    b.disabled = true; b.textContent = 'A descarregar…';
     try {
       const html = (await carregarLatest()).html;
       if (!html || html.length < 500000 || !html.includes('PAUTA_VERSAO')) throw new Error('download');
@@ -3581,6 +4342,34 @@ if (location.protocol === 'file:' || LOCAL) {
     } catch (e) { b.disabled = false; b.textContent = 'Atualizar a PAUTA da pen'; toast('Não foi possível atualizar agora (sem Internet?). Tente mais tarde.', 5000); }
   }
   setTimeout(avisoPen, 4000); setInterval(avisoPen, 30 * 60 * 1000); window.addEventListener('online', avisoPen);
+}
+// ---------------------------------------------------------------- verificação manual de atualização, com diagnóstico
+// (mostra a razão exata quando falha, em vez de ficar tudo em silêncio — útil em computadores onde a verificação automática não funciona)
+async function verificarAtualizacaoAgora() {
+  toast('A verificar se há uma versão nova…', 2500);
+  const online = /^https?:$/.test(location.protocol) && !LOCAL;
+  try {
+    let v;
+    if (online) {
+      const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) throw new Error('o site respondeu com um erro (HTTP ' + r.status + ')');
+      v = (await r.json()).versao;
+    } else {
+      v = await new Promise((resolve, reject) => {
+        if (window.PAUTA_LATEST) return resolve(window.PAUTA_LATEST.versao);
+        const s = document.createElement('script'); s.src = PAUTA_ONLINE + 'latest.js?t=' + Date.now();
+        const to = setTimeout(() => reject(new Error('demorou mais de 10 segundos a responder — provavelmente bloqueado pela rede, firewall ou antivírus deste computador')), 10000);
+        s.onload = () => { clearTimeout(to); window.PAUTA_LATEST ? resolve(window.PAUTA_LATEST.versao) : reject(new Error('o ficheiro chegou, mas veio vazio')); };
+        s.onerror = () => { clearTimeout(to); reject(new Error('não consegui sequer ligar a ' + PAUTA_ONLINE + ' — provavelmente bloqueado pela rede, firewall ou antivírus deste computador')); };
+        document.head.appendChild(s);
+      });
+    }
+    if (!v) return toast('Não consegui perceber qual é a versão mais recente (resposta sem dados).', 6000);
+    if (maisNova(v, PAUTA_VERSAO)) { toast(`Há uma versão nova (${v}) — esta é a ${PAUTA_VERSAO}.`, 6000); window.dispatchEvent(new Event('focus')); }
+    else toast(`Já está na versão mais recente (${PAUTA_VERSAO}).`, 4500);
+  } catch (e) {
+    toast('Não consegui verificar: ' + (e.message || String(e)), 9000);
+  }
   try { const antes = localStorage.getItem('pautaVersaoPen'); if (antes && antes !== PAUTA_VERSAO) setTimeout(() => toast(`A PAUTA da pen foi atualizada para a versão ${PAUTA_VERSAO}.`, 5000), 1500); localStorage.setItem('pautaVersaoPen', PAUTA_VERSAO); } catch (e) { }
 }
 setInterval(() => { if (APP.key && !APP.demo && !document.hidden && (APP.folder || (APP.remembered && APP.penIssue !== 'locked'))) syncPen(); }, 4000);
@@ -3662,6 +4451,33 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Nova vista «Só domínios», na correção de testes por perguntas com mais de um domínio (ex.: Leitura, Gramática e Educação Literária): mostra só a nota final de cada domínio, lado a lado, sem as perguntas — todos os alunos de uma vez, sem ter de deslocar a barra.',
+  'Ditar notas: corrigido para funcionar bem em testes cotados em percentagem (3.º ciclo/CEF) — passa a aceitar dizer «15%» ou «15 por cento» (antes só reconhecia «15 pontos», pelo que a nota nunca era lançada). Os números por extenso passam também a ir até 100 (quarenta, cinquenta, …, cem), não só até trinta. Além disso, quando o reconhecimento de voz do Chrome se interrompe sozinho a meio (o que acontece de vez em quando, sobretudo em silêncios mais longos), a PAUTA agora tenta sempre retomar sozinha e avisa se não conseguir, em vez de ficar parada sem dizer nada.',
+  'Corrigido: quando um aluno tinha TODOS os domínios de um teste marcados como «não se aplica», continuava a aparecer como «por corrigir» na contagem do teste e na lista de quem falta (mesmo com a correção já concluída). Agora um aluno nessas condições conta logo como corrigido.',
+  'Marcar «não se aplica» (x) também nos testes de nota direta por domínio (sem perguntas): até agora só funcionava em testes pergunta a pergunta, mas agora, em qualquer teste, um aluno com «Medidas» (marque em «Alunos») pode ter um domínio inteiro — por exemplo, compreensão do oral para um aluno surdo — assinalado como não se aplica, sem contar como falta nem ficar por corrigir; a classificação do teste é calculada só com os restantes domínios.',
+  'Novo botão «Conferir com o Inovar», na Pauta do período: cole a listagem de classificações que lançou no Inovar e a PAUTA compara, aluno a aluno (pelo número, não pela ordem), com a classificação final que tem decidida. Mostra logo onde há diferenças, quem ficou por lançar e qualquer número que não corresponda a nenhum aluno da turma.',
+  'Corrigido um erro de concordância: ao escrever o número de um aluno marcado como falta no campo de ir direto ao aluno, a mensagem dizia "está marcado" mesmo para nomes femininos. Passa a dizer "Há falta registada para…", sem esse erro.',
+  'Nova forma de corrigir uma pilha de testes fora da ordem da lista: na vista «Por questão», escreva o número do aluno no campo acima da tabela e prima Enter para ir direto à célula certa — lança a cotação, prima Enter outra vez e fica pronto para o número do teste seguinte.',
+  'Novo botão «Desfazer um preenchimento», no topo de cada teste corrigido pergunta a pergunta: mostra os preenchimentos em massa feitos nesse teste e permite desfazer só um deles, mesmo que já tenha corrigido mais testes entretanto — se alguma célula já tiver sido corrigida à mão depois do preenchimento, essa fica conservada.',
+  'Nova forma de corrigir um desalinhamento de linha ou de coluna: na vista «Por questão», o botão ↓ ao lado do nome desce uma linha as cotações desse aluno em diante (para quando saltou um aluno e as notas ficaram todas uma linha acima); na «Grelha completa», o botão → dentro de cada célula avança uma coluna as perguntas seguintes desse aluno (para quando saltou uma pergunta). Em ambos os casos, mostra antes quem fica com o quê.',
+  'Retirados do cabeçalho os botões «Anular» e «Refazer» (as setas de voltar atrás/avançar): já não faziam falta ali, porque passaram a aparecer diretamente junto de cada grelha (teste, rubrica, oralidade), que é onde são usados.',
+  'Novo botão, bem visível no topo do ecrã, que aparece a laranja e a piscar sempre que há uma versão nova: «Versão nova — atualizar». Um só clique atualiza a PAUTA de imediato, sem ter de ir às Definições nem a lado nenhum.',
+  'Novo botão em Definições › Atualizações: «Verificar atualização agora». Em vez de esperar em silêncio, verifica de imediato se há uma versão mais recente e explica porque falhou, se falhar (por exemplo, rede bloqueada pela escola), para ajudar a perceber porque é que a atualização automática por vezes não chega.',
+  'Corrigido o aviso de nova versão na PAUTA aberta a partir do computador/pen: em alguns computadores, ficava à espera de uma confirmação de "ligado à Internet" que por vezes vinha errada, e o aviso nunca aparecia. Passa a tentar sempre verificar.',
+  'Nova funcionalidade: ao lado do nome de cada aluno, na grelha de correção, o ícone ↻ abre «Mover ou trocar classificações» — lançou as notas no aluno errado? Escolha o aluno certo, veja a pré-visualização da origem e do destino, e mova (ou troque, se trocou dois testes entre si) todas as classificações desse momento de uma só vez.',
+  'Página inicial: o botão «Nova turma» sai de cima da imagem verde e passa a ficar na zona clara, por cima do ano letivo (2026/2027), junto a «As minhas turmas».',
+  'Ditar notas: na «Grelha completa» de um teste corrigido pergunta a pergunta, já pode ditar a linha toda de cotações de uma só vez — «aluno número 1, oito, seis e meio, zero, em branco, quatro» — em vez de questão a questão. Diga «em branco» para deixar uma pergunta por corrigir, «corrigir a segunda para sete» para emendar, e «confirmar e avançar» para passar ao aluno seguinte.',
+  'Nova marca «NF» nas cotações: escreva NF numa célula para assinalar que o aluno não fez a pergunta (conta 0 pontos, mas fica distinta de um zero normal, a vermelho).',
+  'Nova forma de avaliar uma apresentação em grupo: na coluna de oralidade, o botão «Grupo» abre um só cronómetro com os nomes dos alunos escolhidos à vista. Toca-se no nome de quem está a falar e o tempo e os erros marcados vão para a grelha desse aluno; critérios como «Organização» podem ficar marcados como comuns ao grupo (uma só nota para todos) em «Editar turma». No fim, as grelhas de todos os alunos do grupo ficam preenchidas de uma só vez.',
+  'Os botões «Voltar atrás» e «Ir para a frente» passam a aparecer também na grelha de correção de qualquer teste (não só na de escrita) — por cima da tabela de notas — e nas grelhas de oralidade e de critérios próprios.',
+  'Na grelha de correção de escrita, os botões «Voltar atrás» e «Ir para a frente» passam a ter texto e mais destaque (fundo próprio), em vez de ficarem quase invisíveis lá em cima, num ícone muito claro e sem nome ao lado.',
+  '«Editar turma» deixa de estar lá em cima no cabeçalho e no separador: passa a ser um botão junto a «Novo momento», em «Momentos de avaliação» — junto da própria turma, onde já está a trabalhar.',
+  'Grelha de correção de escrita: os botões «Anular» e «Refazer» passam a aparecer também ali dentro (não só lá em cima), para não ter de ir ao cabeçalho a meio da correção.',
+  'Barra de topo mais simples: o botão «Fechar dados» foi retirado por repetir exatamente a opção «Bloquear a PAUTA» que já existia em «Os meus dados». O botão «Fechar» passou a chamar-se «Fechar Pauta».',
+  'Novo aviso bem visível (uma faixa no fundo do ecrã, como já havia para a cópia na nuvem) para quando a pen deixa de estar autorizada a meio do trabalho — antes só havia um aviso pequeno lá no topo, fácil de não dar por ele, e o dia podia passar todo a gravar só neste computador sem se notar.',
+  'Corrigida a cópia automática numa pasta da nuvem (OneDrive/Google Drive/Dropbox): só escrevia uma vez por dia, por isso tudo o que mudasse depois da primeira cópia do dia só chegava lá no dia seguinte. Agora escreve a cada 10 minutos enquanto houver alterações, e também sempre que fecha ou muda de janela — já não fica trabalho do dia por sincronizar.',
+  'Corrigido (de vez): no cronómetro da oralidade, um duplo clique sem querer no mesmo critério continuava, às vezes, a descontar a cotação duas vezes em vez de uma — agora o tempo de segurança entre dois cliques no mesmo critério é maior, e passa a contar por critério (clicar logo a seguir noutro critério não fica bloqueado).',
+  'Corrigido: no cronómetro da oralidade, um clique rápido a mais no mesmo critério (por exemplo, um duplo clique acidental ou um rato com o botão a «saltar») já não desconta a cotação duas vezes — cliques repetidos no mesmo critério em menos de um instante contam como um só.',
   'Página inicial: cartões das turmas passam a usar a letra Georgia — a letra da turma e a disciplina em itálico normal, o nome da turma a negrito.',
   'Página inicial: cartões das turmas maiores e em grelha 2x2 (dois por linha, como no desenho), com a letra ainda maior e os cantos bem arredondados.',
   'Página inicial: cartões das turmas corrigidos — cantos quase retos (não arredondados), o quadrado verde passa a ser um retângulo que ocupa toda a altura do cartão (encostado, sem espaço à volta) e a letra fica muito maior.',
@@ -3887,29 +4703,36 @@ async function cloudStatus() {
   let ultima = null; try { ultima = localStorage.getItem('pautaCopiaNuvemQuando'); } catch (e) { }
   return { name: cfg.dir.name, perm, ultima };
 }
-async function copiaNuvem(env) {
+async function copiaNuvem(env, force = false) {
   let cfg = null; try { cfg = await idbGet('cloudFolder'); } catch (e) { }
   if (!cfg?.dir) return;
-  const hoje = new Date().toISOString().slice(0, 10);
-  try { if (localStorage.getItem('pautaCopiaNuvem') === hoje) return; } catch (e) { }
+  // Antes só escrevia uma vez por dia (fica para o dia seguinte tudo o que mudasse depois da 1ª cópia).
+  // Agora escreve a cada 10 minutos, enquanto houver alterações, e também sempre que fecha a aba/o separador
+  // ou muda de janela (force=true), para o trabalho do dia não ficar por gravar até ao dia seguinte.
+  if (!force) { try { const last = Number(localStorage.getItem('pautaCopiaNuvemAt') || 0); if (Date.now() - last < 10 * 60 * 1000) return; } catch (e) { } }
   try {
     if (await cfg.dir.queryPermission({ mode: 'readwrite' }) !== 'granted') return;
     await writeFolderFile(cfg.dir, CLOUD_FILE, env);
-    try { localStorage.setItem('pautaCopiaNuvem', hoje); localStorage.setItem('pautaCopiaNuvemQuando', new Date().toISOString()); } catch (e) { }
+    try { localStorage.setItem('pautaCopiaNuvemAt', String(Date.now())); localStorage.setItem('pautaCopiaNuvemQuando', new Date().toISOString()); } catch (e) { }
   } catch (e) { }
 }
+// Ao esconder a aba (mudar de janela, fechar o separador, desligar o ecrã) força já a cópia na nuvem,
+// mesmo que ainda não tenham passado os 10 minutos — para não deixar o fim do dia de trabalho por gravar.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && APP.key && !APP.demo) { idbGet('vault').then(env => { if (env) copiaNuvem(env, true); }).catch(() => { }); }
+});
 async function chooseCloudFolder() {
   if (APP.demo) return demoBlocked();
   let dir; try { dir = await showDirectoryPicker({ id: 'pauta-nuvem', mode: 'readwrite' }); } catch (e) { return; }
   try { await idbPut('cloudFolder', { dir }); } catch (e) { return toast('Não foi possível guardar esta escolha.'); }
-  try { await writeFolderFile(dir, CLOUD_FILE, await idbGet('vault')); localStorage.setItem('pautaCopiaNuvem', new Date().toISOString().slice(0, 10)); localStorage.setItem('pautaCopiaNuvemQuando', new Date().toISOString()); }
+  try { await writeFolderFile(dir, CLOUD_FILE, await idbGet('vault')); localStorage.setItem('pautaCopiaNuvemAt', String(Date.now())); localStorage.setItem('pautaCopiaNuvemQuando', new Date().toISOString()); }
   catch (e) { return toast('Escolhida, mas não foi possível escrever nessa pasta. Escolha outra.'); }
-  toast(`Pronto: a PAUTA guarda agora, todos os dias, uma cópia em «${esc(dir.name)}». Se essa pasta sincronizar com o OneDrive ou o Google Drive, a cópia fica também na nuvem, automaticamente.`, 7000);
+  toast(`Pronto: a PAUTA guarda agora uma cópia em «${esc(dir.name)}» sempre que trabalhar (no máximo a cada 10 minutos, e também ao fechar ou mudar de janela). Se essa pasta sincronizar com o OneDrive ou o Google Drive, a cópia fica também na nuvem, automaticamente.`, 8000);
   render();
 }
 async function forgetCloudFolder() {
   try { await idbDel('cloudFolder'); } catch (e) { }
-  try { localStorage.removeItem('pautaCopiaNuvem'); localStorage.removeItem('pautaCopiaNuvemQuando'); } catch (e) { }
+  try { localStorage.removeItem('pautaCopiaNuvemAt'); localStorage.removeItem('pautaCopiaNuvemQuando'); } catch (e) { }
   toast('Deixou de guardar cópias automáticas nessa pasta.'); render();
 }
 // ---------------------------------------------------------------- passar as notas para o Inovar (ou outro programa da escola)
@@ -3978,7 +4801,7 @@ function copyClassSetup(src, dest, { moments = false, students = false } = {}) {
   const ormap = {}; dest.oralRubrics = (src.oralRubrics || []).map(r => { const id = uid(); ormap[r.id] = id; return { ...JSON.parse(JSON.stringify(r)), id }; });
   const mmap = {}; if (src.modules?.length) { dest.modules = src.modules.map(x => { const id = uid(); mmap[x.id] = id; return { ...x, id }; }); dest.modMin = isNum(src.modMin) ? src.modMin : 10; }
   if (moments) dest.moments = src.moments.map(m => {
-    const n = JSON.parse(JSON.stringify(m)); n.id = uid(); n.created = Date.now() + Math.random(); n.scores = {}; n.rubrics = {}; n.oralScores = {}; n.oralEvents = {}; n.absent = {}; n.na = {};
+    const n = JSON.parse(JSON.stringify(m)); n.id = uid(); n.created = Date.now() + Math.random(); n.scores = {}; n.rubrics = {}; n.oralScores = {}; n.oralEvents = {}; n.absent = {}; n.na = {}; n.nf = {};
     n.questions = (n.questions || []).filter(q => map[q.domainId]).map(q => ({ ...q, id: uid(), domainId: map[q.domainId] }));
     n.domainIds = (n.domainIds || []).filter(id => map[id]).map(id => map[id]);
     if (n.oralRubric) n.oralRubric = Object.fromEntries(Object.entries(n.oralRubric).filter(([did]) => map[did]).map(([did, rid]) => [map[did], ormap[rid]]).filter(([, rid]) => rid));
@@ -4080,9 +4903,12 @@ document.addEventListener('click', async e => {
   if ((el = a('[data-del-moment]'))) { const c = cur(); const m = c.moments.find(x => x.id === el.dataset.delMoment); if (await confirmBox('Apagar «' + esc(m.name) + '»?', 'Apaga o momento e todas as notas lançadas nele.', 'Apagar', true)) { c.moments = c.moments.filter(x => x !== m); changed(); render(); } return; }
   if ((el = a('[data-dup-moment]'))) return duplicateMoment(cur(), cur().moments.find(m => m.id === el.dataset.dupMoment));
   if ((el = a('[data-verify-moment]'))) return verifyMoment(cur(), cur().moments.find(m => m.id === el.dataset.verifyMoment));
+  if (a('[data-undo-fill-open]')) return openUndoFill();
   if ((el = a('[data-dictate]'))) return toggleDitado();
   if ((el = a('[data-print-blank]'))) return printBlank(cur(), cur().moments.find(m => m.id === el.dataset.printBlank));
   if ((el = a('[data-results]'))) return momentResults(cur(), cur().moments.find(m => m.id === el.dataset.results));
+  if ((el = a('[data-ranking]'))) return momentRanking(cur(), cur().moments.find(m => m.id === el.dataset.ranking));
+  if ((el = a('[data-period-ranking]'))) return periodRanking(cur(), Number(el.dataset.periodRanking));
   if ((el = a('[data-corr-mode]'))) {
     const novo = el.dataset.corrMode;
     if (novo === 'questao') {
@@ -4090,18 +4916,29 @@ document.addEventListener('click', async e => {
       if (LAST_K && m?.questions?.some(q => q.id === LAST_K)) view.qid = LAST_K;   // vai para a pergunta onde estava o cursor na grelha completa
       else if (!view.qid || !m?.questions?.some(q => q.id === view.qid)) view.qid = m?.questions?.[0]?.id;
     }
+    if (novo === 'dominio') {
+      const m = curMoment(); const ids = momentDomainIds(cur(), m);
+      if (!view.did || !ids.includes(view.did)) view.did = ids[0];
+    }
     view.corrMode = novo; return render();
   }
   if ((el = a('[data-qnav]'))) { const m = curMoment(); const idx = m.questions.findIndex(q => q.id === view.qid); const ni = el.dataset.qnav === 'prev' ? idx - 1 : idx + 1; if (m.questions[ni]) view.qid = m.questions[ni].id; return render(); }
   if ((el = a('[data-qjump]'))) { view.qid = el.dataset.qjump; return render(); }
+  if ((el = a('[data-dnav]'))) { const m = curMoment(); const ids = momentDomainIds(cur(), m); const idx = ids.indexOf(view.did); const ni = el.dataset.dnav === 'prev' ? idx - 1 : idx + 1; if (ids[ni]) view.did = ids[ni]; return render(); }
+  if ((el = a('[data-djump]'))) { view.did = el.dataset.djump; return render(); }
   if ((el = a('[data-print-cards]'))) return printCards(cur(), cur().moments.find(m => m.id === el.dataset.printCards));
   if ((el = a('[data-excel-moment]'))) return excelMoment(cur(), cur().moments.find(m => m.id === el.dataset.excelMoment)).catch(err => toast('Não foi possível criar o Excel: ' + err.message));
+  if (a('[data-toggle-compact]')) { view.pautaCompact = !view.pautaCompact; return render(); }
   if (a('[data-print-pauta]')) return printPauta(cur(), view.term);
   if (a('[data-excel-pauta]')) return excelPauta(cur(), view.term).catch(err => toast('Não foi possível criar o Excel: ' + err.message));
   if (a('[data-cmp-excel]')) return compareExcelClick().catch(err => toast('Não foi possível criar o Excel: ' + err.message));
   if ((el = a('[data-fill]'))) { const [key, max, label] = el.dataset.fill.split('|'); return fillColumn(key, Number(max), label); }
   if ((el = a('[data-rubric]'))) { const [sid, key, max] = el.dataset.rubric.split('|'); if (isAbsent(curMoment(), sid)) return; return openRubric(sid, key, Number(max)); }
   if ((el = a('[data-oral]'))) { const [sid, did, max] = el.dataset.oral.split('|'); if (isAbsent(curMoment(), sid)) return; return openOralRubric(sid, did, Number(max)); }
+  if ((el = a('[data-group-oral]'))) { const [did, max] = el.dataset.groupOral.split('|'); return openGroupPickDialog(did, Number(max)); }
+  if ((el = a('[data-move-scores]'))) return openMoveScores(el.dataset.moveScores);
+  if ((el = a('[data-realign-down]'))) return openRealignDown(el.dataset.realignDown);
+  if ((el = a('[data-realign-right]'))) { const [sid, qid] = el.dataset.realignRight.split('|'); return openRealignRight(sid, qid); }
   if ((el = a('[data-directsub]'))) { const [sid, did] = el.dataset.directsub.split('|'); return openDirectSub(sid, did); }
   if (a('[data-add-students]')) return addStudentsDialog(cur());
   if (a('[data-new-apoio]')) return APP.demo ? demoBlocked() : newApoioDialog();
@@ -4118,7 +4955,7 @@ document.addEventListener('click', async e => {
   if ((el = a('[data-print-estudo]'))) return printEstudoRelatorio(el.dataset.printEstudo);
   if ((el = a('[data-left]'))) { const s = cur().students.find(x => x.id === el.dataset.left); s.left = true; changed(); render(); return toast(`${s.name} saiu da turma. As notas ficam guardadas.`); }
   if ((el = a('[data-back-student]'))) { const s = cur().students.find(x => x.id === el.dataset.backStudent); delete s.left; changed(); return render(); }
-  if ((el = a('[data-del-student]'))) { const c = cur(); const s = c.students.find(x => x.id === el.dataset.delStudent); if (await confirmBox('Apagar ' + esc(s.name) + '?', 'Apaga o aluno e todas as suas notas. Se o aluno saiu da turma, use antes «Saiu da turma».', 'Apagar', true)) { c.students = c.students.filter(x => x !== s); c.moments.forEach(m => { delete m.scores[s.id]; delete m.rubrics?.[s.id]; delete m.absent?.[s.id]; delete m.na?.[s.id]; }); changed(); render(); } return; }
+  if ((el = a('[data-del-student]'))) { const c = cur(); const s = c.students.find(x => x.id === el.dataset.delStudent); if (await confirmBox('Apagar ' + esc(s.name) + '?', 'Apaga o aluno e todas as suas notas. Se o aluno saiu da turma, use antes «Saiu da turma».', 'Apagar', true)) { c.students = c.students.filter(x => x !== s); c.moments.forEach(m => { delete m.scores[s.id]; delete m.rubrics?.[s.id]; delete m.absent?.[s.id]; delete m.na?.[s.id]; delete m.nf?.[s.id]; }); changed(); render(); } return; }
   if (a('[data-add-domain]')) { cur().domains.push({ id: uid(), name: 'Novo domínio', weight: 0, writing: false }); changed(); render(); setTimeout(() => $$('[data-dname]').at(-1)?.select(), 30); return; }
   if ((el = a('[data-del-domain]'))) { const c = cur(); const d = c.domains.find(x => x.id === el.dataset.delDomain); const used = c.moments.some(m => momentDomainIds(c, m).includes(d.id)); if (used) return toast('Este domínio é usado em momentos de avaliação. Retire-o primeiro desses momentos.', 4500); c.domains = c.domains.filter(x => x !== d); changed(); return render(); }
   if ((el = a('[data-add-subparam]'))) { const d = cur().domains.find(x => x.id === el.dataset.addSubparam); d.subParams ||= []; d.subParams.push({ id: uid(), name: 'Novo critério', weight: 0 }); changed(); render(); setTimeout(() => $$('[data-dsubname]').at(-1)?.select(), 30); return; }
@@ -4136,6 +4973,7 @@ document.addEventListener('click', async e => {
   if (a('[data-close-app]')) return closeApp();
   if (a('[data-rec]')) return criarChave();
   if (a('[data-inovar]')) return passarInovar();
+  if (a('[data-check-inovar]')) return openConferirInovar(cur());
   if (a('[data-sint-inovar]')) return passarSintesesInovar(cur());
   if ((el = a('[data-explicar]'))) { const c = cur(); const s = c.students.find(x => x.id === el.dataset.explicar); if (s) explicarNotaDialog(c, s, view.term); return; }
   if (a('[data-fechar-periodo]')) return fecharPeriodoDialog(cur());
@@ -4144,6 +4982,7 @@ document.addEventListener('click', async e => {
   if (a('[data-instalar]')) { try { localStorage.removeItem('pautaNaoInstalar'); } catch (e) { } return localApi('/api/instalar', { method: 'POST' }).then(r => toast(r.ok ? 'Pronto: tem o ícone PAUTA no Ambiente de Trabalho.' : 'Só é possível com a PAUTA aberta pelo ícone da pen.', 6000)).catch(() => toast('Não foi possível pôr o ícone. Tente de novo.')); }
   if (t.closest('#btnSync')) return atualizar();
   if (a('[data-change-license]')) return licenseScreen(() => { closeGate(); render(); }, () => closeGate());
+  if (a('[data-check-update]')) return verificarAtualizacaoAgora();
   if ((el = a('[data-data]'))) {
     const k = el.dataset.data;
     if (APP.demo && k !== 'open') return demoBlocked();
@@ -4167,9 +5006,40 @@ function fillColumn(key, max, label) {
     actions: [{ label: 'Cancelar' }, { label: 'Preencher', kind: 'primary', run: () => {
       const v = parseNum($('#fillV').value); if (!Number.isFinite(v) || v < 0 || v > max) return mErr(`Escreva um valor entre 0 e ${fmtMax(max)}.`);
       const all = $('input[name=fillWho]:checked').value === 'all'; let n = 0;
-      for (const s of st) { if (!all && scoreOf(m, s.id, key) !== null) continue; m.scores[s.id] ||= {}; m.scores[s.id][key] = v; n++; }
+      const afetados = [];
+      for (const s of st) { if (!all && scoreOf(m, s.id, key) !== null) continue; afetados.push({ sid: s.id, antes: cellSnap(m, s.id, key) }); m.scores[s.id] ||= {}; m.scores[s.id][key] = v; n++; }
+      if (afetados.length) { m.fillLog ||= []; m.fillLog.push({ at: Date.now(), key, label, v, afetados }); if (m.fillLog.length > 20) m.fillLog.shift(); }
       changed(); render(); toast(`${n} aluno(s) com ${fmtMax(v)} em «${label}».`);
     } }] });
+}
+function undoFillHTML(c, m) {
+  const log = (m.fillLog || []).slice().reverse();
+  if (!log.length) return '<p class="hint">Ainda não há nenhum preenchimento em massa registado neste momento.</p>';
+  return log.map((e, ri) => {
+    const i = log.length - 1 - ri; // índice real em m.fillLog
+    const quando = new Date(e.at).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    return `<div class="evrow"><div class="evname"><b>Preencher «${esc(e.label)}» com ${fmtMax(e.v)}</b><small>${quando} · ${e.afetados.length} aluno(s)</small></div><button type="button" class="btn sm" data-undo-fill="${i}">${ic('reset')}Desfazer este preenchimento</button></div>`;
+  }).join('');
+}
+function openUndoFill() {
+  const c = cur(), m = curMoment(); if (!m) return;
+  modal({ title: 'Desfazer apenas um preenchimento', wide: true, intro: 'Cada preenchimento em massa fica aqui registado. Desfazer um repõe o valor anterior de cada aluno — exceto se, entretanto, já corrigiu essa célula à mão: nesse caso, a PAUTA conserva a correção mais recente.',
+    body: `<div id="undoFillBody">${undoFillHTML(c, m)}</div>`,
+    onOpen: box => { box.querySelector('#undoFillBody').addEventListener('click', e => {
+      const b = e.target.closest('[data-undo-fill]'); if (!b) return;
+      const i = Number(b.dataset.undoFill); const entry = m.fillLog[i]; if (!entry) return;
+      let restaurados = 0, conservados = 0;
+      for (const af of entry.afetados) {
+        const atual = cellSnap(m, af.sid, entry.key);
+        const aindaIgual = !atual.na && !atual.nf && atual.v === entry.v;
+        if (aindaIgual) { cellWrite(m, af.sid, entry.key, af.antes); restaurados++; } else conservados++;
+      }
+      m.fillLog.splice(i, 1);
+      changed(); render();
+      box.querySelector('#undoFillBody').innerHTML = undoFillHTML(c, m);
+      toast(`Desfeito: ${restaurados} repostos${conservados ? `, ${conservados} conservados (já tinham correção individual)` : ''}.`, 5000);
+    }); },
+    actions: [{ label: 'Fechar', kind: 'primary' }] });
 }
 async function closeApp() {
   if (!APP.demo && APP.key) {
@@ -4227,6 +5097,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', async e => {
   const t = e.target; const c = cur();
+  if (t.dataset.orpshared) { const [rid, pid] = t.dataset.orpshared.split('|'); const r = (c.oralRubrics || []).find(x => x.id === rid); const p = r?.params.find(x => x.id === pid); if (p) { if (t.checked) p.shared = true; else delete p.shared; changed(); } return; }
   if (t.dataset.tn) { const [sid, k] = t.dataset.tn.split('|'); const tt = view.term; c.termNotes ||= {}; c.termNotes[tt] ||= {}; const row = (c.termNotes[tt][sid] ||= {}); const v = t.value.trim(); const before = row[k];
     if (v === '') delete row[k]; else row[k] = k === 'obs' ? v : Number(v.replace(',', '.'));
     if (k === 'final' && before !== row[k]) { const prop = proposalOf(c, c.students.find(x => x.id === sid), tt); logFinal(row, before, row[k], prop, row[k] === prop ? 'validar' : 'ajuste'); }
@@ -4268,6 +5139,7 @@ document.addEventListener('change', async e => {
     const k = t.dataset.cfg;
     if (k === 'cumulative') c.cumulative = t.checked;
     else if (k === 'writingModel') c.writing = { ...(c.writing || {}), model: t.value };
+    else if (k === 'writingGenre') c.writing = { ...(c.writing || {}), genre: t.value };
     else if (k === 'regime') { if (t.value === 'semestres' && c.moments.some(m => m.term > 1)) { t.value = c.regime; return toast('Há momentos no 3.º período: mude-os de período antes.'); } c.regime = t.value; }
     else if (k === 'level') { const lv = t.value === 'basico2' ? 'basico' : t.value; c.ciclo = t.value === 'basico2' ? '2' : '3'; c.level = lv; c.writing = { ...(c.writing || {}), model: lv === 'basico' ? 'prova91' : 'exame639' }; if (t.value === 'profissional') { c.modules ||= []; if (!isNum(c.modMin)) c.modMin = 10; }
       toast(t.value === 'basico' ? 'Níveis 1–5, cotações de 0 a 100 pontos e rubrica da Prova Final 91. As notas já lançadas mantêm-se.' : t.value === 'profissional' ? 'Ensino profissional: módulos/UFCD de 0 a 20, cotações de 0 a 200. Indique os módulos/UFCD.' : 'Escala 0–20, cotações de 0 a 200 pontos e rubrica do Exame 639.', 5000); }
@@ -4287,7 +5159,14 @@ document.addEventListener('keydown', e => {
   const t = e.target;
   const isCell = t.matches?.('#gradeTable input[data-s], #gradeTable .rubbtn');
   if (!isCell) { if (e.key === 'Escape' && $('#modal').classList.contains('open')) closeModal(); return; }
+  if (e.key === 'Enter' && QNUM.active && t.matches?.('#gradeTable input[data-s]')) {
+    e.preventDefault(); QNUM.active = false;
+    const jf = $('#qJumpNum'); const info = $('#qJumpInfo');
+    if (jf) { jf.value = ''; jf.focus(); } if (info) { info.textContent = ''; info.className = ''; }
+    return;
+  }
   if (!['Enter', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  if (e.key !== 'Enter') QNUM.active = false;
   if (e.key === 'Enter' && t.tagName === 'BUTTON') return;        // Enter num botão de rubrica abre a rubrica
   const isInput = t.tagName === 'INPUT';
   // ← → só saltam de caixa quando o cursor está no início/fim do texto (como no Excel)
@@ -4364,7 +5243,7 @@ function moduleGrade(c, s, mid, moms = moduleMoments(c, mid)) {
   const parts = doms.map(d => ({ d, g: moduleDomainGrade(c, s.id, d.id, moms) }));
   const withG = parts.filter(p => p.g !== null); if (!withG.length) return null;
   const W = sum(withG.map(p => Number(p.d.weight)));
-  const pending = moms.some(m => !isAbsent(m, s.id) && momentPercent(c, m, s.id) === null);
+  const pending = moms.some(m => !isAbsent(m, s.id) && momentPercent(c, m, s.id) === null && !momentAllNA(c, m, s.id));
   return { v20: sum(withG.map(p => p.g * Number(p.d.weight))) / W, missing: parts.filter(p => p.g === null).map(p => p.d.name), pending, doms: parts };
 }
 const modMin = c => isNum(c.modMin) ? Number(c.modMin) : 10;
@@ -5774,8 +6653,9 @@ function undoRecord() {
   undoButtons();
 }
 function undoButtons() {
-  const u = $('#btnUndo'), r = $('#btnRedo'); if (!u || !r) return;
-  u.disabled = !UNDO.stack.length; r.disabled = !UNDO.redo.length;
+  const dU = !UNDO.stack.length, dR = !UNDO.redo.length;
+  document.querySelectorAll('.jsUndo').forEach(b => b.disabled = dU);
+  document.querySelectorAll('.jsRedo').forEach(b => b.disabled = dR);
 }
 function undoRestore(json, msg) {
   const st = JSON.parse(json); APP.state = st; UNDO.owner = st; UNDO.base = json;
@@ -5798,7 +6678,7 @@ const _undoChanged = changed;
 changed = function () { undoRecord(); return _undoChanged.apply(this, arguments); };
 const _undoRender = render;
 render = function () { undoEnsureBase(); const r = _undoRender.apply(this, arguments); undoButtons(); return r; };
-document.addEventListener('click', e => { if (e.target.closest('#btnUndo')) undoDo(); else if (e.target.closest('#btnRedo')) redoDo(); });
+document.addEventListener('click', e => { if (e.target.closest('#gridUndo')) undoDo(); else if (e.target.closest('#gridRedo')) redoDo(); });
 document.addEventListener('keydown', e => {
   if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
   const k = e.key.toLowerCase(); if (k !== 'z' && k !== 'y') return;
