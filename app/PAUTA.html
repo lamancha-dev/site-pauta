@@ -35,9 +35,9 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}[h
 kbd{font:600 11px/1 var(--sans);padding:2px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:#fff}
 
 /* --- temas de cor (Definições > Aparência) --- */
-html[data-tema="azul"]{--ink:#153a52;--ink2:#1b4a68;--ink3:#3f6d8a;--mark:#e9eef4;--mark2:#f1f4f8;--leaf:#eaf0f6}
-html[data-tema="roxo"]{--ink:#3a1c52;--ink2:#4a2468;--ink3:#6d4a8a;--mark:#f0eaf4;--mark2:#f6f1f8;--leaf:#f1eaf6}
-html[data-tema="vermelho"]{--ink:#521c24;--ink2:#681c28;--ink3:#8a3f45;--mark:#f4e9ea;--mark2:#f8f1f1;--leaf:#f6eaea}
+html[data-tema="azul"]{--ink:#153a52;--ink2:#1b4a68;--ink3:#3f6d8a;--mark:#e9eef4;--mark2:#f1f4f8;--leaf:#eaf0f6;--side1:#1b3f52;--side2:#0d1f28}
+html[data-tema="roxo"]{--ink:#3a1c52;--ink2:#4a2468;--ink3:#6d4a8a;--mark:#f0eaf4;--mark2:#f6f1f8;--leaf:#f1eaf6;--side1:#3f1b52;--side2:#210d28}
+html[data-tema="vermelho"]{--ink:#521c24;--ink2:#681c28;--ink3:#8a3f45;--mark:#f4e9ea;--mark2:#f8f1f1;--leaf:#f6eaea;--side1:#521b24;--side2:#280d11}
 /* A fotografia da capa do livro e a fita mantêm-se sempre na cor original (laranja), em todos os temas — não levam filtro de cor nem mudam de fundo. */
 .temaswatch{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;border:2px solid transparent;cursor:pointer;padding:0}
 .temaswatch.on{border-color:var(--ink)}
@@ -87,7 +87,7 @@ h1,h2,h3{font-family:var(--sans);font-weight:800;letter-spacing:-.02em;color:var
 #btnNovaVersao{background:#ff6a1a;border-color:#ff6a1a;color:#fff;animation:nvpulse 2.2s ease-in-out infinite}#btnNovaVersao[disabled]{animation:none;opacity:.8;cursor:progress}@keyframes nvpulse{0%,100%{box-shadow:0 0 0 0 #ff6a1a66}50%{box-shadow:0 0 0 6px #ff6a1a00}}
 .demobar{position:fixed;top:var(--top);left:var(--side);right:0;z-index:55;display:flex;align-items:center;gap:12px;padding:9px 24px;background:#e7f2ec;border-bottom:1px solid #c8e0d4;color:var(--ink);font-size:13.5px}.demobar span{flex:1}
 body.is-demo #main{padding-top:calc(var(--top) + 70px)}
-.side{position:fixed;top:var(--top);bottom:0;left:0;width:var(--side);background:linear-gradient(185deg,#1b4a3f 0%,var(--ink) 55%,#0d2821 100%);overflow-y:auto;z-index:50}
+.side{position:fixed;top:var(--top);bottom:0;left:0;width:var(--side);background:linear-gradient(185deg,var(--side1,#1b4a3f) 0%,var(--ink) 55%,var(--side2,#0d2821) 100%);overflow-y:auto;z-index:50}
 .side{scrollbar-width:none}.side::-webkit-scrollbar{display:none;width:0}
 .side nav{display:flex;flex-direction:column;gap:2px;min-height:100%;padding:14px 10px}
 .nav{all:unset;box-sizing:border-box;position:relative;cursor:pointer;display:flex;align-items:center;gap:11px;padding:10px 13px 10px 15px;border-radius:11px;color:#c9ddd4;font-weight:600;font-size:14px;transition:background .14s,color .14s,box-shadow .14s}
@@ -4272,7 +4272,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.8';
+const PAUTA_VERSAO = '4.9';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4484,6 +4484,7 @@ const NOVIDADES = [
   'Corrigido: «Verificar atualização agora» (e o aviso automático de versão nova) podiam ficar presos para sempre, sem mostrar mensagem nenhuma, se a rede (ex.: firewall da escola) bloqueasse a ligação em silêncio. Agora desiste ao fim de 10 segundos e explica o que se passou.',
   'Nova secção «Aparência», em Definições: escolha a cor da PAUTA (verde, azul, roxo ou vermelho) — muda botões, cabeçalhos e textos. A fotografia da capa do livro e a fita mantêm-se sempre laranja, como sempre foram. Fica guardado neste computador; não entra nas impressões.',
   'Corrigido: ao escolher um tema de cor (azul, roxo ou vermelho) em Aparência, a fotografia da capa do livro e a fita ficavam também com essa cor — já não acontece, ficam sempre laranja.',
+  'Corrigido: a barra lateral só mudava de cor a meio, ficando sempre verde em cima e em baixo (parecia uma nódoa, não uma cor nova) — agora muda toda, de forma coerente, em cada tema.',
   'Nova vista «Só domínios», na correção de testes por perguntas com mais de um domínio (ex.: Leitura, Gramática e Educação Literária): mostra só a nota final de cada domínio, lado a lado, sem as perguntas — todos os alunos de uma vez, sem ter de deslocar a barra.',
   'Ditar notas: corrigido para funcionar bem em testes cotados em percentagem (3.º ciclo/CEF) — passa a aceitar dizer «15%» ou «15 por cento» (antes só reconhecia «15 pontos», pelo que a nota nunca era lançada). Os números por extenso passam também a ir até 100 (quarenta, cinquenta, …, cem), não só até trinta. Além disso, quando o reconhecimento de voz do Chrome se interrompe sozinho a meio (o que acontece de vez em quando, sobretudo em silêncios mais longos), a PAUTA agora tenta sempre retomar sozinha e avisa se não conseguir, em vez de ficar parada sem dizer nada.',
   'Corrigido: quando um aluno tinha TODOS os domínios de um teste marcados como «não se aplica», continuava a aparecer como «por corrigir» na contagem do teste e na lista de quem falta (mesmo com a correção já concluída). Agora um aluno nessas condições conta logo como corrigido.',
