@@ -33,6 +33,23 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}[h
 .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.ic.sm{width:14px;height:14px;opacity:.7}.ic.big{width:38px;height:38px;stroke-width:1.4;color:var(--ink3)}
 :focus-visible{outline:3px solid #8cc5ad;outline-offset:2px}
 kbd{font:600 11px/1 var(--sans);padding:2px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:#fff}
+
+/* --- temas de cor (Definições > Aparência) --- */
+html[data-tema="azul"]{--ink:#153a52;--ink2:#1b4a68;--ink3:#3f6d8a;--mark:#e9eef4;--mark2:#f1f4f8;--leaf:#eaf0f6}
+html[data-tema="roxo"]{--ink:#3a1c52;--ink2:#4a2468;--ink3:#6d4a8a;--mark:#f0eaf4;--mark2:#f6f1f8;--leaf:#f1eaf6}
+html[data-tema="vermelho"]{--ink:#521c24;--ink2:#681c28;--ink3:#8a3f45;--mark:#f4e9ea;--mark2:#f8f1f1;--leaf:#f6eaea}
+html[data-tema="azul"] .herohome,html[data-tema="azul"] .cheadhero{background-color:#152f45}
+html[data-tema="azul"] .herohome,html[data-tema="azul"] .cheadhero,html[data-tema="azul"] .herohome::after,html[data-tema="azul"] .cheadhero::after{filter:hue-rotate(55deg) saturate(1.05)}
+html[data-tema="roxo"] .herohome,html[data-tema="roxo"] .cheadhero{background-color:#2e1840}
+html[data-tema="roxo"] .herohome,html[data-tema="roxo"] .cheadhero,html[data-tema="roxo"] .herohome::after,html[data-tema="roxo"] .cheadhero::after{filter:hue-rotate(110deg) saturate(1.1)}
+html[data-tema="vermelho"] .herohome,html[data-tema="vermelho"] .cheadhero{background-color:#401418}
+html[data-tema="vermelho"] .herohome,html[data-tema="vermelho"] .cheadhero,html[data-tema="vermelho"] .herohome::after,html[data-tema="vermelho"] .cheadhero::after{filter:hue-rotate(195deg) saturate(1.15)}
+.temaswatch{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;border:2px solid transparent;cursor:pointer;padding:0}
+.temaswatch.on{border-color:var(--ink)}
+.temaswatch[data-tema-sw="verde"]{background:linear-gradient(135deg,#163a32,#e8590c)}
+.temaswatch[data-tema-sw="azul"]{background:linear-gradient(135deg,#153a52,#e8590c)}
+.temaswatch[data-tema-sw="roxo"]{background:linear-gradient(135deg,#3a1c52,#e8590c)}
+.temaswatch[data-tema-sw="vermelho"]{background:linear-gradient(135deg,#521c24,#e8590c)}
 h1,h2,h3{font-family:var(--sans);font-weight:800;letter-spacing:-.02em;color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 ::-webkit-scrollbar{width:11px;height:11px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#c3d1ca;border-radius:10px;border:3px solid var(--paper)}::-webkit-scrollbar-thumb:hover{background:#9fb8ad}
@@ -3471,6 +3488,21 @@ function configHTML(c) {
 }
 
 // ---------------------------------------------------------------- definições globais e ajuda
+
+// ---------------------------------------------------------------- tema de cores (Aparência)
+const TEMAS = [['verde','Verde (original)'],['azul','Azul'],['roxo','Roxo'],['vermelho','Vermelho']];
+function temaAtual() { try { return localStorage.getItem('pautaTema') || 'verde'; } catch (e) { return 'verde'; } }
+function aplicarTema(nome) {
+  if (nome === 'verde') document.documentElement.removeAttribute('data-tema');
+  else document.documentElement.setAttribute('data-tema', nome);
+  try { localStorage.setItem('pautaTema', nome); } catch (e) { }
+}
+aplicarTema(temaAtual());
+function temaSwatchesHTML() {
+  const atual = temaAtual();
+  return `<div class="btnrow left">${TEMAS.map(([k, label]) => `<button type="button" class="temaswatch ${atual === k ? 'on' : ''}" data-tema-sw="${k}" title="${label}" aria-label="${label}"></button>`).join('')}</div>`;
+}
+
 function settingsHTML() {
   const t = APP.state.teacher;
   return `<section class="chead herohome"><div><h1>Definições</h1><p>Aparecem no cabeçalho das grelhas e pautas impressas.</p><div class="herobar"></div></div></section>
@@ -3481,6 +3513,7 @@ function settingsHTML() {
       <div class="logo-row"><span class="lt">Logótipo da escola</span>${t.logo ? `<img src="${t.logo}" alt="Logótipo da escola">` : '<span class="nologo">Sem logótipo</span>'}<label class="btn sm">${ic('upload')}${t.logo ? 'Mudar' : 'Carregar'}<input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp" hidden></label>${t.logo ? '<button class="btn sm" data-del-logo>Retirar</button>' : ''}</div>
       <div class="logo-row"><span class="lt">Logótipo do professor <small>(opcional)</small></span>${t.teacherLogo ? `<img src="${t.teacherLogo}" alt="Logótipo do professor">` : '<span class="nologo">Sem logótipo</span>'}<label class="btn sm">${ic('upload')}${t.teacherLogo ? 'Mudar' : 'Carregar'}<input type="file" id="teacherLogoFile" accept="image/png,image/jpeg,image/webp" hidden></label>${t.teacherLogo ? '<button class="btn sm" data-del-tlogo>Retirar</button>' : ''}</div>
     </div><p class="hint">Aparecem no cabeçalho de todas as impressões (pauta, grelha em branco), junto com o logótipo da PAUTA. Todas as impressões são em A4.</p></section>
+  <section><h2>Aparência</h2><p class="hint">Escolha a cor da PAUTA — muda o ecrã todo, incluindo a capa do livro no cabeçalho. Não entra nas impressões.</p>${temaSwatchesHTML()}</section>
   <section><h2>Licença</h2>${APP.license ? `<p>Licenciado a <b>${esc(APP.license.name)}</b>${APP.license.school ? ' · ' + esc(APP.license.school) : ''}. Este nome aparece em todas as impressões.</p>` : '<p class="hint">Sem licença (modo de experiência).</p>'}<button class="btn sm" data-change-license>${ic('lock')}${APP.license ? 'Mudar a chave de licença' : 'Ativar licença'}</button></section>
   <section><h2>Os meus dados</h2><p class="hint">Os dados ficam cifrados com a sua palavra-passe, neste computador e, se escolher, numa pen. Nada é enviado para a Internet.${LOCAL ? ' Todos os dias é feita uma cópia de segurança automática em Documentos › PAUTA - cópias de segurança (guarda as do último mês).' : ''} A chave de recuperação abre os dados se se esquecer da palavra-passe.</p>
     <div class="btnrow left">${hasFolderAPI() ? `<button class="btn" data-data="pen">${ic('usb')}${APP.folder ? 'Mudar de pen' : 'Guardar também numa pen'}</button>` : ''}${LOCAL ? `<button class="btn" data-instalar>${ic('save')}Pôr o ícone no Ambiente de Trabalho</button>` : ''}<button class="btn" data-rec>${ic('lock')}Criar chave de recuperação</button><button class="btn" data-data="backup">${ic('copy')}Guardar cópia de segurança</button><button class="btn" data-data="open">${ic('open')}Abrir dados (incluindo da PAUTA anterior)</button><button class="btn" data-data="password">${ic('lock')}Mudar palavra-passe</button></div></section>
@@ -4244,14 +4277,14 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.5';
+const PAUTA_VERSAO = '4.7';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
   try { const antes = localStorage.getItem('pautaVersao'); if (antes && antes !== PAUTA_VERSAO) setTimeout(() => toast(`A PAUTA foi atualizada para a versão ${PAUTA_VERSAO}.`, 5000), 1500); localStorage.setItem('pautaVersao', PAUTA_VERSAO); } catch (e) { }
   const verNova = async () => {
     if ($('#novaVersao')) return;
-    let v = null; try { v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).versao; } catch (e) { return; }
+    let v = null; try { v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(10000) })).json()).versao; } catch (e) { return; }
     if (!v || !maisNova(v, PAUTA_VERSAO)) return;
     const atualizarAgora = async (btn) => { btn.disabled = true; btn.textContent = 'A atualizar…'; clearTimeout(saveTimer); try { await persist(); } catch (e) { } if (APP.key && !APP.demo) { try { await idbPut('pendingUnlock', { key: APP.key, exp: Date.now() + 20000 }); } catch (e) { } } try { sessionStorage.setItem('pautaAtualizando', '1'); } catch (e) { } location.reload(); };
     const d = document.createElement('div'); d.id = 'novaVersao';
@@ -4351,7 +4384,9 @@ async function verificarAtualizacaoAgora() {
   try {
     let v;
     if (online) {
-      const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+      let r;
+      try { r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(10000) }); }
+      catch (e) { throw new Error(e && e.name === 'TimeoutError' ? 'demorou mais de 10 segundos a responder — provavelmente bloqueado pela rede, firewall ou antivírus deste computador' : 'não consegui ligar ao site — verifique a ligação à Internet'); }
       if (!r.ok) throw new Error('o site respondeu com um erro (HTTP ' + r.status + ')');
       v = (await r.json()).versao;
     } else {
@@ -4451,6 +4486,8 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Corrigido: «Verificar atualização agora» (e o aviso automático de versão nova) podiam ficar presos para sempre, sem mostrar mensagem nenhuma, se a rede (ex.: firewall da escola) bloqueasse a ligação em silêncio. Agora desiste ao fim de 10 segundos e explica o que se passou.',
+  'Nova secção «Aparência», em Definições: escolha a cor da PAUTA (verde, azul, roxo ou vermelho) — muda os botões, cabeçalhos e a capa do livro no topo do ecrã. Fica guardado neste computador; não entra nas impressões.',
   'Nova vista «Só domínios», na correção de testes por perguntas com mais de um domínio (ex.: Leitura, Gramática e Educação Literária): mostra só a nota final de cada domínio, lado a lado, sem as perguntas — todos os alunos de uma vez, sem ter de deslocar a barra.',
   'Ditar notas: corrigido para funcionar bem em testes cotados em percentagem (3.º ciclo/CEF) — passa a aceitar dizer «15%» ou «15 por cento» (antes só reconhecia «15 pontos», pelo que a nota nunca era lançada). Os números por extenso passam também a ir até 100 (quarenta, cinquenta, …, cem), não só até trinta. Além disso, quando o reconhecimento de voz do Chrome se interrompe sozinho a meio (o que acontece de vez em quando, sobretudo em silêncios mais longos), a PAUTA agora tenta sempre retomar sozinha e avisa se não conseguir, em vez de ficar parada sem dizer nada.',
   'Corrigido: quando um aluno tinha TODOS os domínios de um teste marcados como «não se aplica», continuava a aparecer como «por corrigir» na contagem do teste e na lista de quem falta (mesmo com a correção já concluída). Agora um aluno nessas condições conta logo como corrigido.',
@@ -4996,6 +5033,7 @@ document.addEventListener('click', async e => {
     if (k === 'forget') { if (await confirmBox('Deixar de guardar cópias nessa pasta?', 'As cópias já escritas lá mantêm-se; a PAUTA só deixa de as atualizar.', 'Deixar de guardar', true)) await forgetCloudFolder(); return; }
     if (k === 'reautorizar') { let cfg = null; try { cfg = await idbGet('cloudFolder'); } catch (e) { } if (!cfg?.dir) return; try { if (await cfg.dir.requestPermission({ mode: 'readwrite' }) === 'granted') { toast('Autorizado.'); paintCloudInfo(); } } catch (e) { } return; }
   }
+  if ((el = a('[data-tema-sw]'))) { aplicarTema(el.dataset.temaSw); if (view.name === 'settings') main.innerHTML = settingsHTML(); return; }
 });
 function fillColumn(key, max, label) {
   const c = cur(), m = curMoment(); const st = activeStudents(c).filter(s => !isAbsent(m, s.id) && !isNA(m, s.id, key));
