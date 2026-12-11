@@ -104,10 +104,7 @@ body.is-demo #main{padding-top:calc(var(--top) + 70px)}
 .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;padding:4px 2px 22px;margin-bottom:22px;border-bottom:2px solid var(--ink)}
 .herohome,.cheadhero{position:relative;z-index:2;overflow:visible;box-sizing:border-box;min-height:207px;border:0;border-radius:0;display:flex;align-items:flex-end;background-color:var(--heroback,#1b4a3f);background-image:var(--hero-img);background-size:1000px auto;background-position:right top;background-repeat:no-repeat;margin-bottom:132px}
 .herohome::after,.cheadhero::after{content:'';position:absolute;left:0;right:0;top:100%;height:116px;background-image:var(--hero-img);background-size:1000px auto;background-position:right -207px;background-repeat:no-repeat;pointer-events:none}
-.herohome{background-image:var(--hero-img2);background-size:1000px auto;background-position:right top}
-.herohome::after{display:none}
-.herohome.hero-home{background-image:var(--hero-img);background-size:1000px auto;background-position:right top}
-.herohome.hero-home::after{display:block}
+.herohome::after{display:block}
 .herohome{padding:40px 38px 40px 68px;margin-left:-34px;margin-right:-34px;margin-top:-28px}
 .herohome>div{position:relative;z-index:1;max-width:44%}
 .hero.herohome h1,.chead.herohome h1{color:#fff;margin:0;font:700 34px/1.15 var(--serif)}
@@ -4277,7 +4274,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.25';
+const PAUTA_VERSAO = '4.26';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4486,6 +4483,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Apoios, Sala de estudo e Comparar turmas passam a usar a mesma fotografia do livro aberto com a fita laranja que já estava no Início e nas turmas.',
   'Fotografia do cabeçalho (Apoios, Sala de estudo, Comparar turmas, Definições, Ajuda) refeita a partir da imagem original, sem qualquer resto de fundo de madeira, com um degradê suave a fundir na cor do tema.',
   'Corrigido de vez o cabeçalho de Apoios, Sala de estudo, Comparar turmas, Definições e Ajuda: a fotografia tinha uma faixa verde pintada nela própria (não era transparente), por isso nunca mudava de cor com o tema. Essa faixa foi removida da imagem — agora o cabeçalho mostra sempre a cor escolhida.',
   'Seletor de cores simplificado: Verde (original), Grafite e Azul (um azul-petróleo mais claro) — Verde-oliva, Mostarda e a cor Azul anterior foram retiradas.',
