@@ -108,7 +108,7 @@ body.is-demo #main{padding-top:calc(var(--top) + 70px)}
 .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;padding:4px 2px 22px;margin-bottom:22px;border-bottom:2px solid var(--ink)}
 .herohome,.cheadhero{position:relative;z-index:2;overflow:visible;box-sizing:border-box;min-height:207px;border:0;border-radius:0;display:flex;align-items:flex-end;background-color:var(--heroback,#1b4a3f);background-image:var(--hero-img);background-size:1000px auto;background-position:right top;background-repeat:no-repeat;margin-bottom:132px}
 .herohome::after,.cheadhero::after{content:'';position:absolute;left:0;right:0;top:100%;height:116px;background-image:var(--hero-img);background-size:1000px auto;background-position:right -207px;background-repeat:no-repeat;pointer-events:none}
-.herohome{background-image:var(--hero-img2);background-size:cover;background-position:right top}
+.herohome{background-image:var(--hero-img2);background-size:1000px auto;background-position:right top}
 .herohome::after{display:none}
 .herohome.hero-home{background-image:var(--hero-img);background-size:1000px auto;background-position:right top}
 .herohome.hero-home::after{display:block}
@@ -4281,7 +4281,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.17';
+const PAUTA_VERSAO = '4.18';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4490,6 +4490,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Corrigido o motivo pelo qual a cor escolhida não aparecia no cabeçalho de Apoios, Sala de estudo, Comparar turmas, Definições e Ajuda: a fotografia desses cabeçalhos cobria por completo o fundo colorido (era uma fotografia sem transparência). Agora o fundo com a cor do tema volta a aparecer à volta da fotografia, tal como já acontecia no Início e nas turmas.',
   'A cor Terracota foi substituída por Azul petróleo.',
   'Mostarda a sério: a cor mostarda ficou mais amarela e viva (menos castanha), para se ver bem a diferença das outras.',
   'Corrigido a sério: o cartão das turmas (em Apoios, Sala de estudo e também noutros sítios), os botões, e sobretudo a grelha de correção de testes (cabeçalhos, colunas por domínio, caixas de nota, linhas) tinham ainda verde escondido nalguns pontos — já tudo muda com a cor escolhida. O mostarda também ficou mais parecido com um amarelo torrado a sério, menos castanho.',
