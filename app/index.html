@@ -36,15 +36,15 @@ kbd{font:600 11px/1 var(--sans);padding:2px 6px;border:1px solid var(--line);bor
 
 /* --- temas de cor (Definições > Aparência) --- */
 html[data-tema="azul"]{--ink:#153a52;--ink2:#1b4a68;--ink3:#3f6d8a;--mark:#e9eef4;--mark2:#f1f4f8;--leaf:#eaf0f6;--side1:#1b3f52;--side2:#0d1f28;--heroback:#1b3f52}
-html[data-tema="roxo"]{--ink:#3a1c52;--ink2:#4a2468;--ink3:#6d4a8a;--mark:#f0eaf4;--mark2:#f6f1f8;--leaf:#f1eaf6;--side1:#3f1b52;--side2:#210d28;--heroback:#3f1b52}
-html[data-tema="vermelho"]{--ink:#521c24;--ink2:#681c28;--ink3:#8a3f45;--mark:#f4e9ea;--mark2:#f8f1f1;--leaf:#f6eaea;--side1:#521b24;--side2:#280d11;--heroback:#521b24}
+html[data-tema="bordo"]{--ink:#521c24;--ink2:#681c28;--ink3:#8a3f45;--mark:#f4e9ea;--mark2:#f8f1f1;--leaf:#f6eaea;--side1:#521b24;--side2:#280d11;--heroback:#521b24}
+html[data-tema="mostarda"]{--ink:#5c3d0a;--ink2:#70490c;--ink3:#8a6a35;--mark:#f6f1e3;--mark2:#faf5ea;--leaf:#f7f1e2;--side1:#5c3d0a;--side2:#2b1c05;--heroback:#5c3d0a}
 /* A fotografia da capa do livro e a fita mantêm-se sempre na cor original (laranja), em todos os temas — não levam filtro de cor nem mudam de fundo. */
-.temaswatch{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;border:2px solid transparent;cursor:pointer;padding:0}
-.temaswatch.on{border-color:var(--ink)}
-.temaswatch[data-tema-sw="verde"]{background:linear-gradient(135deg,#163a32,#e8590c)}
-.temaswatch[data-tema-sw="azul"]{background:linear-gradient(135deg,#153a52,#e8590c)}
-.temaswatch[data-tema-sw="roxo"]{background:linear-gradient(135deg,#3a1c52,#e8590c)}
-.temaswatch[data-tema-sw="vermelho"]{background:linear-gradient(135deg,#521c24,#e8590c)}
+.temaswatch{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;border:2px solid transparent;cursor:pointer;padding:0;box-shadow:0 1px 3px #17211d26}
+.temaswatch.on{border-color:var(--ink);box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+.temaswatch[data-tema-sw="verde"]{background:linear-gradient(135deg,#163a32 0%,#163a32 58%,#e8590c 58%,#e8590c 100%)}
+.temaswatch[data-tema-sw="azul"]{background:linear-gradient(135deg,#153a52 0%,#153a52 58%,#e8590c 58%,#e8590c 100%)}
+.temaswatch[data-tema-sw="bordo"]{background:linear-gradient(135deg,#521c24 0%,#521c24 58%,#e8590c 58%,#e8590c 100%)}
+.temaswatch[data-tema-sw="mostarda"]{background:linear-gradient(135deg,#5c3d0a 0%,#5c3d0a 58%,#e8590c 58%,#e8590c 100%)}
 h1,h2,h3{font-family:var(--sans);font-weight:800;letter-spacing:-.02em;color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 ::-webkit-scrollbar{width:11px;height:11px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#c3d1ca;border-radius:10px;border:3px solid var(--paper)}::-webkit-scrollbar-thumb:hover{background:#9fb8ad}
@@ -3485,8 +3485,16 @@ function configHTML(c) {
 // ---------------------------------------------------------------- definições globais e ajuda
 
 // ---------------------------------------------------------------- tema de cores (Aparência)
-const TEMAS = [['verde','Verde (original)'],['azul','Azul'],['roxo','Roxo'],['vermelho','Vermelho']];
-function temaAtual() { try { return localStorage.getItem('pautaTema') || 'verde'; } catch (e) { return 'verde'; } }
+const TEMAS = [['verde','Verde (original)'],['azul','Azul'],['bordo','Bordô'],['mostarda','Mostarda']];
+function temaAtual() {
+  try {
+    const v = localStorage.getItem('pautaTema') || 'verde';
+    // migração de nomes antigos (versões anteriores da PAUTA)
+    if (v === 'vermelho') return 'bordo';
+    if (v === 'roxo') return 'verde';
+    return v;
+  } catch (e) { return 'verde'; }
+}
 function aplicarTema(nome) {
   if (nome === 'verde') document.documentElement.removeAttribute('data-tema');
   else document.documentElement.setAttribute('data-tema', nome);
@@ -4272,7 +4280,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.10';
+const PAUTA_VERSAO = '4.11';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4486,6 +4494,7 @@ const NOVIDADES = [
   'Corrigido: ao escolher um tema de cor (azul, roxo ou vermelho) em Aparência, a fotografia da capa do livro e a fita ficavam também com essa cor — já não acontece, ficam sempre laranja.',
   'Corrigido: a barra lateral só mudava de cor a meio, ficando sempre verde em cima e em baixo (parecia uma nódoa, não uma cor nova) — agora muda toda, de forma coerente, em cada tema.',
   'O fundo do cabeçalho (por trás da fotografia da capa do livro) passa também a mudar de cor consoante o tema escolhido em Aparência, tal como a barra lateral. A fotografia do livro e a fita continuam sempre laranja.',
+  'Aparência: os quadrados de cor estavam todos parecidos (era difícil distinguir um do outro) — agora cada um mostra claramente a sua cor a sério, a par do laranja. Saiu o roxo, entrou o mostarda; o vermelho passa a chamar-se Bordô.',
   'Nova vista «Só domínios», na correção de testes por perguntas com mais de um domínio (ex.: Leitura, Gramática e Educação Literária): mostra só a nota final de cada domínio, lado a lado, sem as perguntas — todos os alunos de uma vez, sem ter de deslocar a barra.',
   'Ditar notas: corrigido para funcionar bem em testes cotados em percentagem (3.º ciclo/CEF) — passa a aceitar dizer «15%» ou «15 por cento» (antes só reconhecia «15 pontos», pelo que a nota nunca era lançada). Os números por extenso passam também a ir até 100 (quarenta, cinquenta, …, cem), não só até trinta. Além disso, quando o reconhecimento de voz do Chrome se interrompe sozinho a meio (o que acontece de vez em quando, sobretudo em silêncios mais longos), a PAUTA agora tenta sempre retomar sozinha e avisa se não conseguir, em vez de ficar parada sem dizer nada.',
   'Corrigido: quando um aluno tinha TODOS os domínios de um teste marcados como «não se aplica», continuava a aparecer como «por corrigir» na contagem do teste e na lista de quem falta (mesmo com a correção já concluída). Agora um aluno nessas condições conta logo como corrigido.',
