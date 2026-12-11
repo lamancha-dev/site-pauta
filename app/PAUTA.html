@@ -36,7 +36,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}[h
 kbd{font:600 11px/1 var(--sans);padding:2px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:#fff}
 
 /* --- temas de cor (Definições > Aparência) --- */
-html[data-tema="mostarda"]{--ink:#7a5c00;--ink2:#8a6a00;--ink3:#ab8a40;--mark:#f6f0dc;--mark2:#faf6e8;--leaf:#f7f1de;--side1:#7a5c00;--side2:#3a2c00;--heroback:#7a5c00;--wline:#d9c38a;--wdeep:#b89a4a}
+html[data-tema="mostarda"]{--ink:#8f6400;--ink2:#a07000;--ink3:#c79a35;--mark:#f8efd6;--mark2:#fbf5e4;--leaf:#f9f0d9;--side1:#8f6400;--side2:#432f00;--heroback:#8f6400;--wline:#e0c47f;--wdeep:#c29c3a}
 html[data-tema="oliva"]{--ink:#4a4512;--ink2:#5c5516;--ink3:#7d7445;--mark:#f2f1e3;--mark2:#f7f6ea;--leaf:#f3f2e2;--side1:#4a4512;--side2:#232008;--heroback:#4a4512;--wline:#c7c48f;--wdeep:#9a9660}
 html[data-tema="terracota"]{--ink:#a8431c;--ink2:#b94e22;--ink3:#c9794f;--mark:#f8ece3;--mark2:#fbf1ea;--leaf:#f8ece2;--side1:#a8431c;--side2:#4a1d0c;--heroback:#a8431c;--wline:#e0b49a;--wdeep:#c98a65}
 html[data-tema="grafite"]{--ink:#262626;--ink2:#333333;--ink3:#5c5c5c;--mark:#eeeeee;--mark2:#f4f4f4;--leaf:#eeeeee;--side1:#262626;--side2:#111111;--heroback:#262626;--wline:#c9c9c9;--wdeep:#9e9e9e}
@@ -44,7 +44,7 @@ html[data-tema="grafite"]{--ink:#262626;--ink2:#333333;--ink3:#5c5c5c;--mark:#ee
 .temaswatch{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;border:2px solid transparent;cursor:pointer;padding:0;box-shadow:0 1px 3px #17211d26}
 .temaswatch.on{border-color:var(--ink);box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
 .temaswatch[data-tema-sw="verde"]{background:linear-gradient(135deg,#163a32 0%,#163a32 58%,#e8590c 58%,#e8590c 100%)}
-.temaswatch[data-tema-sw="mostarda"]{background:linear-gradient(135deg,#7a5c00 0%,#7a5c00 58%,#e8590c 58%,#e8590c 100%)}
+.temaswatch[data-tema-sw="mostarda"]{background:linear-gradient(135deg,#e29300 0%,#e29300 58%,#e8590c 58%,#e8590c 100%)}
 .temaswatch[data-tema-sw="oliva"]{background:linear-gradient(135deg,#4a4512 0%,#4a4512 58%,#e8590c 58%,#e8590c 100%)}
 .temaswatch[data-tema-sw="terracota"]{background:linear-gradient(135deg,#a8431c 0%,#a8431c 58%,#e8590c 58%,#e8590c 100%)}
 .temaswatch[data-tema-sw="grafite"]{background:linear-gradient(135deg,#262626 0%,#262626 58%,#e8590c 58%,#e8590c 100%)}
@@ -4281,7 +4281,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.15';
+const PAUTA_VERSAO = '4.16';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4490,6 +4490,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Mostarda a sério: a cor mostarda ficou mais amarela e viva (menos castanha), para se ver bem a diferença das outras.',
   'Corrigido a sério: o cartão das turmas (em Apoios, Sala de estudo e também noutros sítios), os botões, e sobretudo a grelha de correção de testes (cabeçalhos, colunas por domínio, caixas de nota, linhas) tinham ainda verde escondido nalguns pontos — já tudo muda com a cor escolhida. O mostarda também ficou mais parecido com um amarelo torrado a sério, menos castanho.',
   'Acabado o tema de cor: a lista de cores fica fechada em verde (original), verde-oliva, mostarda, terracota e grafite (saem azul e bordô). O terracota ficou mais claro, menos queimado. Corrigido também: o quadrado com a letra da turma (no Início) e outros pormenores que ainda ficavam sempre verdes passam agora a mudar com a cor escolhida, em todas as páginas — incluindo a tela de abertura, antes de entrar na PAUTA.',
   'Corrigido: «Verificar atualização agora» (e o aviso automático de versão nova) podiam ficar presos para sempre, sem mostrar mensagem nenhuma, se a rede (ex.: firewall da escola) bloqueasse a ligação em silêncio. Agora desiste ao fim de 10 segundos e explica o que se passou.',
