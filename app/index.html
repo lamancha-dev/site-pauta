@@ -35,21 +35,17 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}[h
 kbd{font:600 11px/1 var(--sans);padding:2px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:#fff}
 
 /* --- temas de cor (Definições > Aparência) --- */
-html[data-tema="azul"]{--ink:#153a52;--ink2:#1b4a68;--ink3:#3f6d8a;--mark:#e9eef4;--mark2:#f1f4f8;--leaf:#eaf0f6;--side1:#1b3f52;--side2:#0d1f28;--heroback:#1b3f52}
-html[data-tema="bordo"]{--ink:#521c24;--ink2:#681c28;--ink3:#8a3f45;--mark:#f4e9ea;--mark2:#f8f1f1;--leaf:#f6eaea;--side1:#521b24;--side2:#280d11;--heroback:#521b24}
 html[data-tema="mostarda"]{--ink:#5c3d0a;--ink2:#70490c;--ink3:#8a6a35;--mark:#f6f1e3;--mark2:#faf5ea;--leaf:#f7f1e2;--side1:#5c3d0a;--side2:#2b1c05;--heroback:#5c3d0a}
 html[data-tema="oliva"]{--ink:#4a4512;--ink2:#5c5516;--ink3:#7d7445;--mark:#f2f1e3;--mark2:#f7f6ea;--leaf:#f3f2e2;--side1:#4a4512;--side2:#232008;--heroback:#4a4512}
-html[data-tema="terracota"]{--ink:#7a2e10;--ink2:#8f3812;--ink3:#a9633f;--mark:#f6ece6;--mark2:#faf2ee;--leaf:#f6ece5;--side1:#7a2e10;--side2:#3a1507;--heroback:#7a2e10}
+html[data-tema="terracota"]{--ink:#a8431c;--ink2:#b94e22;--ink3:#c9794f;--mark:#f8ece3;--mark2:#fbf1ea;--leaf:#f8ece2;--side1:#a8431c;--side2:#4a1d0c;--heroback:#a8431c}
 html[data-tema="grafite"]{--ink:#262626;--ink2:#333333;--ink3:#5c5c5c;--mark:#eeeeee;--mark2:#f4f4f4;--leaf:#eeeeee;--side1:#262626;--side2:#111111;--heroback:#262626}
 /* A fotografia da capa do livro e a fita mantêm-se sempre na cor original (laranja), em todos os temas — não levam filtro de cor nem mudam de fundo. */
 .temaswatch{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;border:2px solid transparent;cursor:pointer;padding:0;box-shadow:0 1px 3px #17211d26}
 .temaswatch.on{border-color:var(--ink);box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
 .temaswatch[data-tema-sw="verde"]{background:linear-gradient(135deg,#163a32 0%,#163a32 58%,#e8590c 58%,#e8590c 100%)}
-.temaswatch[data-tema-sw="azul"]{background:linear-gradient(135deg,#153a52 0%,#153a52 58%,#e8590c 58%,#e8590c 100%)}
-.temaswatch[data-tema-sw="bordo"]{background:linear-gradient(135deg,#521c24 0%,#521c24 58%,#e8590c 58%,#e8590c 100%)}
 .temaswatch[data-tema-sw="mostarda"]{background:linear-gradient(135deg,#5c3d0a 0%,#5c3d0a 58%,#e8590c 58%,#e8590c 100%)}
 .temaswatch[data-tema-sw="oliva"]{background:linear-gradient(135deg,#4a4512 0%,#4a4512 58%,#e8590c 58%,#e8590c 100%)}
-.temaswatch[data-tema-sw="terracota"]{background:linear-gradient(135deg,#7a2e10 0%,#7a2e10 58%,#e8590c 58%,#e8590c 100%)}
+.temaswatch[data-tema-sw="terracota"]{background:linear-gradient(135deg,#a8431c 0%,#a8431c 58%,#e8590c 58%,#e8590c 100%)}
 .temaswatch[data-tema-sw="grafite"]{background:linear-gradient(135deg,#262626 0%,#262626 58%,#e8590c 58%,#e8590c 100%)}
 h1,h2,h3{font-family:var(--sans);font-weight:800;letter-spacing:-.02em;color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -151,7 +147,7 @@ body.is-demo #main{padding-top:calc(var(--top) + 70px)}
 .crumbs{margin-bottom:6px}.crumbshero{margin:0 0 10px}
 .termtabsrow{display:flex;justify-content:flex-end;flex:1 1 100%}.chead:has(.termtabsrow) .cheadhero{margin-bottom:51px}
 .seg{display:inline-flex;padding:3px;border-radius:10px;background:#fff;border:1px solid var(--line);gap:2px;box-shadow:var(--shadow-sm)}.seg button{border:0;background:none;padding:7px 14px;border-radius:7px;font-weight:600;color:var(--graph)}.seg button:hover{color:var(--ink)}.seg button.on{background:var(--ink);color:#fff;box-shadow:0 1px 5px #163a3255}.qchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.qjumpf{display:flex;align-items:center;gap:8px;max-width:420px}.qjumpf .ic{width:17px;height:17px;stroke:var(--graph);flex:none}.qjumpf input{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:600 14px var(--sans)}.qjumpf #qJumpInfo{font:600 13px var(--sans);color:var(--graph);white-space:nowrap}.qjumpf #qJumpInfo.done{color:var(--ok)}.qjumpf #qJumpInfo.has{color:var(--warn)}.qchip{border:1px solid var(--line);background:#fff;padding:5px 11px;border-radius:8px;font:600 13px var(--sans);color:var(--graph)}.qchip:hover{border-color:var(--pen)}.qchip.on{background:var(--ink);border-color:var(--ink);color:#fff}.evolist{display:flex;flex-direction:column;gap:10px}.evrow{display:flex;align-items:center;gap:18px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 18px;box-shadow:var(--shadow-sm);flex-wrap:wrap}.evrow.warn{border-color:#ffd8ad;background:#fff8f0}.evname{flex:1;display:flex;flex-direction:column;gap:4px;min-width:180px}.evalert{font:600 12.5px var(--sans);color:var(--warn);display:flex;align-items:center;gap:5px}.evalert .ic{width:13px;height:13px;stroke:var(--warn)}.evtrend{font:600 12.5px var(--sans);color:var(--graph)}.evtrend.up{color:var(--ok)}.evtrend.down{color:var(--bad)}.evpills{display:flex;flex-wrap:wrap;gap:6px;flex:none}.evpill{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 9px;border-radius:9px;background:#eef3f0;min-width:44px}.evpill small{font:600 9.5px var(--sans);color:var(--graph);text-transform:uppercase;letter-spacing:.02em}.evpill b{font:700 14px var(--sans)}.evpill.good{background:#e9f7ee}.evpill.good b{color:var(--ok)}.evpill.mid{background:#fdf3e4}.evpill.mid b{color:var(--warn)}.evpill.bad{background:#fbe9e8}.evpill.bad b{color:var(--bad)}
+.qjumpf{display:flex;align-items:center;gap:8px;max-width:420px}.qjumpf .ic{width:17px;height:17px;stroke:var(--graph);flex:none}.qjumpf input{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:600 14px var(--sans)}.qjumpf #qJumpInfo{font:600 13px var(--sans);color:var(--graph);white-space:nowrap}.qjumpf #qJumpInfo.done{color:var(--ok)}.qjumpf #qJumpInfo.has{color:var(--warn)}.qchip{border:1px solid var(--line);background:#fff;padding:5px 11px;border-radius:8px;font:600 13px var(--sans);color:var(--graph)}.qchip:hover{border-color:var(--pen)}.qchip.on{background:var(--ink);border-color:var(--ink);color:#fff}.evolist{display:flex;flex-direction:column;gap:10px}.evrow{display:flex;align-items:center;gap:18px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 18px;box-shadow:var(--shadow-sm);flex-wrap:wrap}.evrow.warn{border-color:#ffd8ad;background:#fff8f0}.evname{flex:1;display:flex;flex-direction:column;gap:4px;min-width:180px}.evalert{font:600 12.5px var(--sans);color:var(--warn);display:flex;align-items:center;gap:5px}.evalert .ic{width:13px;height:13px;stroke:var(--warn)}.evtrend{font:600 12.5px var(--sans);color:var(--graph)}.evtrend.up{color:var(--ok)}.evtrend.down{color:var(--bad)}.evpills{display:flex;flex-wrap:wrap;gap:6px;flex:none}.evpill{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 9px;border-radius:9px;background:var(--leaf);min-width:44px}.evpill small{font:600 9.5px var(--sans);color:var(--graph);text-transform:uppercase;letter-spacing:.02em}.evpill b{font:700 14px var(--sans)}.evpill.good{background:#e9f7ee}.evpill.good b{color:var(--ok)}.evpill.mid{background:#fdf3e4}.evpill.mid b{color:var(--warn)}.evpill.bad{background:#fbe9e8}.evpill.bad b{color:var(--bad)}
 .tabs{display:flex;gap:2px;margin-bottom:0;padding-left:4px}
 .tabs button{display:flex;align-items:center;gap:8px;border:1px solid transparent;border-bottom:0;background:none;padding:10px 16px;font-weight:600;color:var(--graph);border-radius:10px 10px 0 0;margin-bottom:-1px}
 .tabs button:hover{color:var(--ink)}.tabs button.on{color:var(--ink);background:#fff;border-color:var(--line);box-shadow:0 -3px 10px #17211d0c}
@@ -240,7 +236,7 @@ table.cl639grid td{padding:2px;text-align:center}
 @media (max-width:900px){.hcards2{grid-template-columns:1fr}}
 .hcard2{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:stretch;gap:0;border-radius:20px;background:#fbfaf6;border:1px solid var(--line2);box-shadow:0 2px 10px #17211d0a;transition:transform .18s,box-shadow .18s;overflow:hidden;min-height:150px}
 .hcard2:hover{box-shadow:var(--shadow-md);transform:translateY(-3px)}
-.hcletter{flex:none;width:30%;min-width:110px;background:#d7e2d5;color:#1b4a3f;display:flex;align-items:center;justify-content:center;font:italic 400 84px Georgia,var(--serif)}
+.hcletter{flex:none;width:30%;min-width:110px;background:var(--leaf);color:var(--ink);display:flex;align-items:center;justify-content:center;font:italic 400 84px Georgia,var(--serif)}
 .hcbody2{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:20px 26px;gap:5px}
 .hctoprow{display:flex;align-items:center;gap:10px}
 .hcname2{flex:1;min-width:0;font:700 24px Georgia,var(--serif);color:var(--ink);letter-spacing:-.01em}
@@ -493,7 +489,7 @@ textarea{width:100%;border:1px solid #cfdad5;border-radius:10px;padding:12px;res
 .mclose{position:absolute;top:14px;right:14px;width:34px;height:34px;border:0;border-radius:50%;background:none;display:grid;place-items:center;color:var(--graph)}.mclose:hover{background:#eff4f1}
 .merr{color:var(--bad);font-weight:600;min-height:20px;margin-top:10px}.mactions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:6px}
 #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,30px);opacity:0;z-index:2147483001;background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;font-size:13.5px;max-width:min(560px,90vw);transition:.2s;pointer-events:none}#toast.show{opacity:1;transform:translate(-50%,0)}
-#gate{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;gap:0;padding:40px;overflow:auto;background:linear-gradient(175deg,#1b4a3f 0%,#163a32 55%,#0d2821 100%)}
+#gate{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;gap:0;padding:40px;overflow:auto;background:linear-gradient(175deg,var(--side1,#1b4a3f) 0%,var(--ink) 55%,var(--side2,#0d2821) 100%)}
 .gleft{position:relative;flex:none;width:min(460px,42vw);height:min(560px,calc(100vh - 80px));display:flex;flex-direction:column;justify-content:center;gap:12px;padding:46px 44px;overflow:auto;background:var(--paper);border-radius:0;box-shadow:0 20px 60px #0a1a15a0}
 .gright{display:contents}
 .grightimg{flex:none;width:min(460px,42vw);height:min(560px,calc(100vh - 80px));border-radius:0;background-image:var(--login-img);background-size:cover;background-position:center;box-shadow:0 20px 60px #0a1a15a0}
@@ -2281,7 +2277,7 @@ function ditarPanel(txt) {
   let d = $('#ditarPanel');
   if (!d) {
     d = document.createElement('div'); d.id = 'ditarPanel';
-    d.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:12px;background:#163a32;color:#fff;box-shadow:0 10px 30px #17211d66;max-width:calc(100vw - 32px);font-size:14px';
+    d.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:12px;background:var(--ink,#163a32);color:#fff;box-shadow:0 10px 30px #17211d66;max-width:calc(100vw - 32px);font-size:14px';
     d.innerHTML = `<span style="width:10px;height:10px;border-radius:50%;background:#ff6a1a;flex:none"></span><span id="ditarTxt"></span><button class="btn sm" id="ditarStop" style="background:#ff6a1a;border-color:#ff6a1a;color:#fff">Parar ditado</button>`;
     document.body.appendChild(d);
     $('#ditarStop').onclick = () => toggleDitado();
@@ -3491,14 +3487,12 @@ function configHTML(c) {
 // ---------------------------------------------------------------- definições globais e ajuda
 
 // ---------------------------------------------------------------- tema de cores (Aparência)
-const TEMAS = [['verde','Verde (original)'],['oliva','Verde-oliva'],['mostarda','Mostarda'],['terracota','Terracota'],['grafite','Grafite'],['azul','Azul'],['bordo','Bordô']];
+const TEMAS = [['verde','Verde (original)'],['oliva','Verde-oliva'],['mostarda','Mostarda'],['terracota','Terracota'],['grafite','Grafite']];
 function temaAtual() {
   try {
     const v = localStorage.getItem('pautaTema') || 'verde';
-    // migração de nomes antigos (versões anteriores da PAUTA)
-    if (v === 'vermelho') return 'bordo';
-    if (v === 'roxo') return 'verde';
-    return v;
+    // nomes válidos atualmente; qualquer tema antigo/descontinuado (roxo, azul, bordô, vermelho) volta ao verde
+    return TEMAS.some(([k]) => k === v) ? v : 'verde';
   } catch (e) { return 'verde'; }
 }
 function aplicarTema(nome) {
@@ -4286,7 +4280,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.13';
+const PAUTA_VERSAO = '4.14';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4297,7 +4291,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
     if (!v || !maisNova(v, PAUTA_VERSAO)) return;
     const atualizarAgora = async (btn) => { btn.disabled = true; btn.textContent = 'A atualizar…'; clearTimeout(saveTimer); try { await persist(); } catch (e) { } if (APP.key && !APP.demo) { try { await idbPut('pendingUnlock', { key: APP.key, exp: Date.now() + 20000 }); } catch (e) { } } try { sessionStorage.setItem('pautaAtualizando', '1'); } catch (e) { } location.reload(); };
     const d = document.createElement('div'); d.id = 'novaVersao';
-    d.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 18px;border-radius:12px;background:#163a32;color:#fff;box-shadow:0 10px 30px #17211d66;max-width:calc(100vw - 32px)';
+    d.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 18px;border-radius:12px;background:var(--ink,#163a32);color:#fff;box-shadow:0 10px 30px #17211d66;max-width:calc(100vw - 32px)';
     d.innerHTML = `<span><b>Há uma versão nova da PAUTA.</b> Os seus dados não mudam.</span><button class="btn sm" id="nvGo" style="background:#ff6a1a;border-color:#ff6a1a;color:#fff">Atualizar agora</button>`;
     document.body.appendChild(d);
     $('#nvGo').onclick = () => atualizarAgora($('#nvGo'));
@@ -4352,7 +4346,7 @@ if (location.protocol === 'file:' || LOCAL) {
     let v = null; try { v = (await carregarLatest()).versao; } catch (e) { return; }
     if (!v || !maisNova(v, PAUTA_VERSAO)) return;
     const d = document.createElement('div'); d.id = 'novaVersao';
-    d.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 18px;border-radius:12px;background:#163a32;color:#fff;box-shadow:0 10px 30px #17211d66;max-width:calc(100vw - 32px)';
+    d.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 18px;border-radius:12px;background:var(--ink,#163a32);color:#fff;box-shadow:0 10px 30px #17211d66;max-width:calc(100vw - 32px)';
     d.innerHTML = `<span><b>Há uma versão nova da PAUTA (${esc(v)}).</b> Os seus dados não mudam.</span><button class="btn sm" id="nvGo" style="background:#ff6a1a;border-color:#ff6a1a;color:#fff">Atualizar a PAUTA da pen</button>`;
     document.body.appendChild(d);
     $('#nvGo').onclick = atualizarPen;
@@ -4461,7 +4455,7 @@ async function recAtualizarPw(oldPw, newPw) {
 function mostrarChave(code, then) {
   modal({ title: 'A sua chave de recuperação', closable: false,
     intro: 'Se se esquecer da palavra-passe, esta chave abre os seus dados. Escreva-a num papel e guarde-o num sítio seguro, longe da pen.',
-    body: `<div style="font:700 1.45rem/1.3 ui-monospace,Consolas,monospace;letter-spacing:.06em;text-align:center;padding:16px;border:2px dashed #163a32;border-radius:10px;margin:6px 0 12px;user-select:all">${esc(code)}</div>
+    body: `<div style="font:700 1.45rem/1.3 ui-monospace,Consolas,monospace;letter-spacing:.06em;text-align:center;padding:16px;border:2px dashed var(--ink);border-radius:10px;margin:6px 0 12px;user-select:all">${esc(code)}</div>
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="recOk"> Já escrevi a chave num papel</label>`,
     actions: [{ label: 'Copiar a chave', keepOpen: true, run: async () => { try { await navigator.clipboard.writeText(code); toast('Chave copiada.'); } catch (e) { toast('Selecione a chave e copie com Ctrl + C.'); } return false; } },
       { label: 'Continuar', kind: 'primary', run: () => { if (!$('#recOk').checked) return mErr('Confirme que escreveu a chave num papel.'); setTimeout(() => then?.(), 50); } }] });
@@ -4486,7 +4480,7 @@ function recuperar() {
     if (!rec) return $('#gerr').textContent = 'Não encontrei a chave de recuperação neste computador nem na pen. Ligue a pen da PAUTA e tente de novo.';
     let pw = null; try { pw = await decTxt(rec.pw, await deriveKey(normRec($('#recCode').value), unb64(rec.s1))); } catch (e) { }
     if (!pw) return $('#gerr').textContent = 'Esta chave não está certa. Confirme as letras e os números.';
-    gate(`<h1>Encontrei a sua palavra-passe.</h1><p>A sua palavra-passe é:</p><div style="font:700 1.3rem ui-monospace,Consolas,monospace;padding:12px;border:2px dashed #163a32;border-radius:10px;text-align:center;user-select:all">${esc(pw)}</div>
+    gate(`<h1>Encontrei a sua palavra-passe.</h1><p>A sua palavra-passe é:</p><div style="font:700 1.3rem ui-monospace,Consolas,monospace;padding:12px;border:2px dashed var(--ink);border-radius:10px;text-align:center;user-select:all">${esc(pw)}</div>
       <p class="hint">Escreva-a num local seguro. Depois de entrar, pode mudá-la em «Os meus dados → Mudar a palavra-passe».</p><button class="btn primary lg" id="rOpen">Entrar na PAUTA</button>`);
     $('#rOpen').onclick = () => { lockScreen(); $('#pw').value = pw; $('#pgo').click(); };
   };
@@ -4495,6 +4489,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Acabado o tema de cor: a lista de cores fica fechada em verde (original), verde-oliva, mostarda, terracota e grafite (saem azul e bordô). O terracota ficou mais claro, menos queimado. Corrigido também: o quadrado com a letra da turma (no Início) e outros pormenores que ainda ficavam sempre verdes passam agora a mudar com a cor escolhida, em todas as páginas — incluindo a tela de abertura, antes de entrar na PAUTA.',
   'Corrigido: «Verificar atualização agora» (e o aviso automático de versão nova) podiam ficar presos para sempre, sem mostrar mensagem nenhuma, se a rede (ex.: firewall da escola) bloqueasse a ligação em silêncio. Agora desiste ao fim de 10 segundos e explica o que se passou.',
   'Nova secção «Aparência», em Definições: escolha a cor da PAUTA (verde, azul, roxo ou vermelho) — muda botões, cabeçalhos e textos. A fotografia da capa do livro e a fita mantêm-se sempre laranja, como sempre foram. Fica guardado neste computador; não entra nas impressões.',
   'Corrigido: ao escolher um tema de cor (azul, roxo ou vermelho) em Aparência, a fotografia da capa do livro e a fita ficavam também com essa cor — já não acontece, ficam sempre laranja.',
@@ -4804,9 +4799,9 @@ function passarInovar() {
     intro: 'O Inovar não deixa importar ficheiros: as notas escrevem-se à mão. Escreva-as pela ordem desta lista (por número de aluno, como no Inovar) e vá marcando as que já passou.' + (porDecidir ? ` <b>${porDecidir} nota(s) ainda são só a proposta</b> (a cinzento): confirme-as na pauta antes de lançar.` : ''),
     body: `<div style="max-height:56vh;overflow:auto;border:1px solid #d9e4e0;border-radius:10px">
       <table style="width:100%;border-collapse:collapse;font-size:1.05rem">
-      <thead><tr style="position:sticky;top:0;background:#163a32;color:#fff"><th style="padding:8px 10px;text-align:left">N.º</th><th style="padding:8px 10px;text-align:left">Aluno</th><th style="padding:8px 10px">${c.level === 'basico' ? 'Nível' : 'Classificação'}</th><th style="padding:8px 10px">Já passei</th></tr></thead>
+      <thead><tr style="position:sticky;top:0;background:var(--ink);color:#fff"><th style="padding:8px 10px;text-align:left">N.º</th><th style="padding:8px 10px;text-align:left">Aluno</th><th style="padding:8px 10px">${c.level === 'basico' ? 'Nível' : 'Classificação'}</th><th style="padding:8px 10px">Já passei</th></tr></thead>
       <tbody>${linhas.map((l, i) => `<tr style="border-top:1px solid #e3ebe8" data-inv-row="${i}"><td style="padding:7px 10px;font-variant-numeric:tabular-nums">${esc(l.s.n || '')}</td><td style="padding:7px 10px">${esc(l.s.name)}</td>
-        <td style="padding:7px 10px;text-align:center;font:700 1.35rem/1 ui-monospace,Consolas,monospace;color:${l.decidida ? '#163a32' : '#8a9a95'}">${esc(l.v || '—')}</td>
+        <td style="padding:7px 10px;text-align:center;font:700 1.35rem/1 ui-monospace,Consolas,monospace;color:${l.decidida ? 'var(--ink)' : '#8a9a95'}">${esc(l.v || '—')}</td>
         <td style="padding:7px 10px;text-align:center"><input type="checkbox" aria-label="Já passei a nota de ${esc(l.s.name)}" onchange="this.closest('tr').style.opacity=this.checked?'.35':'1'"></td></tr>`).join('')}</tbody></table></div>`,
     actions: [{ label: 'Copiar as notas (uma por linha)', keepOpen: true, run: async () => { const txt = linhas.map(l => l.v).join('\n'); try { await navigator.clipboard.writeText(txt); toast('Notas copiadas, pela ordem dos números.'); } catch (e) { toast('Não foi possível copiar neste computador.'); } return false; } },
       { label: 'Fechar', kind: 'primary' }] });
@@ -4821,7 +4816,7 @@ function passarSintesesInovar(c) {
     intro: 'O Inovar não deixa importar ficheiros: as sínteses colam-se uma a uma. Clique em «Copiar» na linha do aluno, cole (Ctrl+V) no Inovar e marque «Já colei» antes de passar ao seguinte.' + (semTexto ? ` <b>${semTexto} aluno${semTexto === 1 ? '' : 's'} ainda ${semTexto === 1 ? 'não tem' : 'não têm'} síntese escrita</b>.` : ''),
     body: `<div style="max-height:56vh;overflow:auto;border:1px solid #d9e4e0;border-radius:10px">
       <table style="width:100%;border-collapse:collapse;font-size:.98rem">
-      <thead><tr style="position:sticky;top:0;background:#163a32;color:#fff"><th style="padding:8px 10px;text-align:left">N.º</th><th style="padding:8px 10px;text-align:left">Aluno</th><th style="padding:8px 10px;text-align:left">Síntese</th><th style="padding:8px 10px"></th><th style="padding:8px 10px">Já colei</th></tr></thead>
+      <thead><tr style="position:sticky;top:0;background:var(--ink);color:#fff"><th style="padding:8px 10px;text-align:left">N.º</th><th style="padding:8px 10px;text-align:left">Aluno</th><th style="padding:8px 10px;text-align:left">Síntese</th><th style="padding:8px 10px"></th><th style="padding:8px 10px">Já colei</th></tr></thead>
       <tbody>${linhas.map((l, i) => `<tr style="border-top:1px solid #e3ebe8" data-sint-inv-row="${i}"><td style="padding:7px 10px;font-variant-numeric:tabular-nums">${esc(l.s.n || '')}</td><td style="padding:7px 10px;white-space:nowrap">${esc(l.s.name)}</td>
         <td style="padding:7px 10px;color:${l.txt ? '#333' : '#b23b1f'};max-width:360px">${l.txt ? esc(l.txt.length > 90 ? l.txt.slice(0, 90) + '…' : l.txt) : 'Sem texto'}</td>
         <td style="padding:7px 10px;text-align:center"><button type="button" class="btn xs" data-sint-inv-copy="${i}" ${l.txt ? '' : 'disabled'}>${ic('copy')}Copiar</button></td>
