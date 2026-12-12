@@ -111,8 +111,6 @@ body.is-demo #main{padding-top:calc(var(--top) + 70px)}
 .herohome,.cheadhero{position:relative;z-index:2;overflow:visible;box-sizing:border-box;min-height:207px;border:0;border-radius:0;display:flex;align-items:flex-end;background-color:var(--heroback,#1b4a3f);background-image:var(--hero-img);background-size:1000px auto;background-position:right top;background-repeat:no-repeat;margin-bottom:132px}
 .herohome::after,.cheadhero::after{content:'';position:absolute;left:0;right:0;top:100%;height:116px;background-image:var(--hero-img);background-size:1000px auto;background-position:right -207px;background-repeat:no-repeat;pointer-events:none}
 .herohome::after{display:block}
-.herohome{background-image:var(--hero-img2);background-size:1000px auto;background-position:right top}
-.herohome::after{background-image:var(--hero-img2);background-size:1000px auto;background-position:right -207px}
 .herohome.herobook{height:207px;background-image:var(--hero-img3);background-size:1026px auto;background-position:right top}
 .herohome.herobook::after{background-image:var(--hero-img3);background-size:1026px auto;background-position:right -207px}
 .hero.herohome.herobook p,.chead.herohome.herobook p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -4288,7 +4286,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.32';
+const PAUTA_VERSAO = '4.33';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4497,6 +4495,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Início, Definições e Ajuda voltam a ter exatamente a mesma fotografia do cabeçalho das turmas (sem qualquer fundo de madeira).',
   'Corrigido de vez o cabeçalho de Apoios e Sala de estudo: a imagem fica sempre com a altura certa (já não desalinhava a fita consoante o tamanho do texto ou da janela), alinhada à direita, com a fita maior, unida e com sombra natural. O botão «Novo apoio» passou para baixo do cabeçalho.',
   'Nova fotografia do cabeçalho de Apoios e Sala de estudo (os dois livros), com a fita maior e a cair de forma contínua sobre o fundo claro, sem qualquer emenda visível.',
   'Novo cabeçalho só em «Comparar turmas»: duas fichas de papel com um pequeno gráfico, e sombra suave sobre o fundo. Apoios e Sala de estudo mantêm a fotografia dos livros.',
