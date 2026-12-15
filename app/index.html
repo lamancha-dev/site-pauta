@@ -1654,7 +1654,7 @@ function estudoKeyName(key, est, classes) {
 }
 function estudoHTML() {
   const est = estudoOf(); const date = view.estudoDate || todayISO();
-  const classes = APP.state.classes.filter(c => c.level !== 'basico');
+  const classes = APP.state.classes;
   const presentSet = new Set((est.sessoes[date] && est.sessoes[date].presentes) || []);
   const dates = Object.keys(est.sessoes).sort();
   const datesByKey = {};
@@ -2776,13 +2776,19 @@ function openOralRubric(sid, did, max) {
   const log = [...(m.oralLogs?.[sid]?.[did2] || [])];
   const errParams = R.params.filter(p => Number(p.discount) > 0);
   if (errParams.length) for (const p of R.params) if (!isNum(v[p.id])) v[p.id] = ns;
-  const draw = box => {
+  const drawTotal = box => {
     const sc = oralRubricScore(R, v, ns);
+    const auto = (!sc || sc.value === null) ? null : oralToPoints(sc.value, ns, max);
+    const overridden = isNum(v._finalOverride);
+    const shown = overridden ? v._finalOverride : auto;
+    box.querySelector('#orTotal').innerHTML = `<label class="f" style="flex:1 1 auto"><span><b>Nota final</b><small>de ${esc(D.name)} · 0 a ${fmtMax(max)} pontos${overridden ? ' · editada à mão' : auto === null ? '' : ' · calculada'}</small></span>
+        <input type="number" class="noSpin" min="0" max="${max}" step="0.1" id="orFinal" value="${isNum(shown) ? shown : ''}" placeholder="${auto === null ? '0 a ' + fmtMax(max) : fmt(auto, 1)}"></label>
+      ${auto !== null ? `<div class="hint" style="flex:1 1 100%">${overridden ? `Cálculo automático a partir dos parâmetros: <b>${fmt(auto, 1)}</b>.` : `Vem do cálculo automático dos parâmetros (${fmt(sc.value, 1)} de 0 a ${ns}).`}${overridden ? ` <button type="button" class="btn xs" id="orFinalReset">${ic('reset')}Usar o cálculo automático</button>` : ''}</div>` : ''}`;
+  };
+  const draw = box => {
     box.querySelector('#orBody').innerHTML = R.params.map(p => `<label class="f"><span><b>${esc(p.name)}</b><small>peso ${fmtMax(p.weight)}%</small></span>
         <input type="number" class="noSpin" min="0" max="${ns}" step="0.5" data-orv="${p.id}" value="${isNum(v[p.id]) ? v[p.id] : ''}" placeholder="0 a ${ns}"></label>`).join('');
-    box.querySelector('#orTotal').innerHTML = !sc || sc.value === null
-      ? `<span class="mut">Introduza o valor de cada parâmetro (0 a ${ns}).</span>`
-      : `<b>${fmt(sc.value, 1)}</b><span>de 0 a ${ns} · = <b>${fmt(oralToPoints(sc.value, ns, max), 1)}</b> de ${fmtMax(max)} pontos em ${esc(D.name)}</span>`;
+    drawTotal(box);
     if (errParams.length) drawErr(box);
   };
   const drawErr = box => {
@@ -2794,7 +2800,9 @@ function openOralRubric(sid, did, max) {
   };
   const students = activeStudents(c).filter(x => !isAbsent(m, x.id)); const idx = students.findIndex(x => x.id === sid); const next = students[idx + 1];
   const save = () => {
-    const sc = oralRubricScore(R, v, ns); m.oralScores ||= {}; m.oralScores[sid] ||= {}; m.oralScores[sid][did2] = { ...v }; m.scores[sid] ||= {}; if (!sc || sc.value === null) delete m.scores[sid][did2]; else m.scores[sid][did2] = oralToPoints(sc.value, ns, max);
+    const sc = oralRubricScore(R, v, ns); m.oralScores ||= {}; m.oralScores[sid] ||= {}; m.oralScores[sid][did2] = { ...v }; m.scores[sid] ||= {};
+    if (isNum(v._finalOverride)) m.scores[sid][did2] = Math.max(0, Math.min(max, v._finalOverride));
+    else if (!sc || sc.value === null) delete m.scores[sid][did2]; else m.scores[sid][did2] = oralToPoints(sc.value, ns, max);
     m.oralLogs ||= {}; m.oralLogs[sid] ||= {}; if (log.length) m.oralLogs[sid][did2] = log; else delete m.oralLogs[sid][did2];
     changed();
   };
@@ -2828,11 +2836,12 @@ function openOralRubric(sid, did, max) {
           log.push({ sec: CRON ? CRON.sec : 0, pid: p.id, delta: -p.discount });
           draw(box); save(); return; }
         if (e.target.closest('#errUndo')) { const last = log.pop(); if (last && isNum(v[last.pid])) v[last.pid] = Math.min(ns, round(v[last.pid] - last.delta, 2)); draw(box); save(); return; }
+        if (e.target.closest('#orFinalReset')) { delete v._finalOverride; drawTotal(box); save(); return; }
       });
       box.addEventListener('input', e => {
+        if (e.target.id === 'orFinal') { const n = parseNum(e.target.value); if (n === null) delete v._finalOverride; else if (Number.isFinite(n) && n >= 0 && n <= max) v._finalOverride = n; save(); return; }
         const k = e.target.dataset.orv; if (!k) return; const n = parseNum(e.target.value); if (n === null) delete v[k]; else if (Number.isFinite(n) && n >= 0 && n <= ns) v[k] = n;
-        const sc = oralRubricScore(R, v, ns);
-        box.querySelector('#orTotal').innerHTML = !sc || sc.value === null ? `<span class="mut">Introduza o valor de cada parâmetro (0 a ${ns}).</span>` : `<b>${fmt(sc.value, 1)}</b><span>de 0 a ${ns} · = <b>${fmt(oralToPoints(sc.value, ns, max), 1)}</b> de ${fmtMax(max)} pontos em ${esc(D.name)}</span>`;
+        drawTotal(box);
         if (errParams.length) drawErr(box);
         save(); });
     },
@@ -3470,8 +3479,8 @@ function configHTML(c) {
         <div class="dlist">${(d.subParams || []).map(p => `<div class="drow"><input data-dsubname="${d.id}|${p.id}" value="${esc(p.name)}" aria-label="Critério"><span class="wbox"><input data-dsubweight="${d.id}|${p.id}" value="${fmtMax(p.weight)}" inputmode="decimal" aria-label="Peso"><span>%</span></span><button class="btn xs icon" data-del-subparam="${d.id}|${p.id}" aria-label="Apagar critério">${ic('trash')}</button></div>`).join('')}</div>` : ''}
         <div class="btnrow left"><button class="btn sm" data-add-subparam="${d.id}">${ic('plus')}Acrescentar critério</button></div></div>` : ''}
       </div>`; }).join('')}</div>
-    <div class="btnrow left"><button class="btn sm" data-add-domain>${ic('plus')}Acrescentar domínio</button><button class="btn sm primary" data-import-grelha title="Lê os domínios e as ponderações de um ficheiro Excel, Word ou PDF da escola">${ic('upload')}Importar grelha da escola</button><button class="btn sm" data-export-grelha title="Guarda estes domínios e pesos num Excel, para partilhar com colegas">${ic('excel')}Exportar esta grelha</button></div>
-    <p class="hint">A escola tem critérios próprios? Use <b>Importar grelha da escola</b>: a PAUTA lê o ficheiro (Excel, Word ou PDF), mostra os domínios e as percentagens que encontrou e só aplica depois de confirmar. As notas já lançadas não se perdem.</p></section>
+    <div class="btnrow left"><button class="btn sm" data-add-domain>${ic('plus')}Acrescentar domínio</button><button class="btn sm" data-export-grelha title="Guarda estes domínios e pesos num Excel, para partilhar com colegas">${ic('excel')}Exportar esta grelha</button><button class="btn sm primary" data-preencher-grelha title="Carrega a grelha em branco da escola (Excel) e devolve-a preenchida com as notas desta turma">${ic('upload')}Preencher grelha da escola</button></div>
+    <p class="hint">A escola tem uma grelha própria onde tem de copiar as notas? Use <b>Preencher grelha da escola</b>: carregue o ficheiro em branco (Excel) e a PAUTA devolve-o já preenchido com as notas de cada aluno, pronto a entregar.</p></section>
   <section><h2>Conteúdos <small style="font-weight:500;color:var(--graph)">(opcional)</small></h2><p class="hint">Só para escolas em que os domínios são gerais (por exemplo Conhecimento, Comunicação…) e os conteúdos da disciplina entram dentro deles. Escreva os conteúdos separados por vírgulas, por exemplo: <i>Educação Literária, Gramática, Leitura, Escrita, Oralidade</i>. Em cada teste, cada pergunta passa a ter o seu domínio e o seu conteúdo, e o mesmo conteúdo pode contar para domínios diferentes. Se deixar em branco, nada muda.</p>
     <div class="f"><input data-conteudos value="${esc(conteudosOf(c).join(', '))}" placeholder="Educação Literária, Gramática, Leitura, Escrita, Oralidade"></div></section>
   <section><h2>Grelhas de oralidade</h2><p class="hint">Crie uma grelha com os parâmetros que usa para avaliar uma apresentação oral (cada um com o seu peso; têm de somar 100%). Ao criar um momento de avaliação pode escolher uma destas grelhas para um domínio — a PAUTA calcula a nota a partir dos parâmetros e também a pode imprimir em papel para preencher à mão.</p>
@@ -3562,7 +3571,7 @@ function helpHTML() {
     ['Quero o balanço da turma para o conselho de turma', '#passo-balanco'],
     ['Quero a grelha final do ano (3.º ciclo)', '#passo-grelhafinal'],
     ['Dou aulas no ensino profissional (módulos/UFCD)', '#passo-profissional'],
-    ['Quero usar a grelha de critérios da minha escola', '#passo-grelhaescola'],
+    ['Quero preencher a grelha de registo da minha escola', '#passo-grelhaescola'],
     ['Enganei-me — quero desfazer uma alteração', '#passo-anular'],
     ['Quero usar a PAUTA noutro computador ou numa pen', '#passo-pen'],
     ['Quero marcar presenças num apoio (aula de apoio obrigatória)', '#passo-apoios'],
@@ -3670,8 +3679,8 @@ function helpHTML() {
   <details class="helpacc" id="passo-profissional"><summary><b class="accnum">17</b><span class="acctitle">Ensino profissional (módulos/UFCD)</span></summary><div class="accbody">
   <p>Em «Editar turma» indique os módulos/UFCD da disciplina; cada momento de avaliação pertence a um módulo. A <b>Grelha final · Profissional</b> calcula a classificação de cada módulo (0 a 20) com os domínios e pesos da turma, mostra os módulos concluídos, não concluídos e em avaliação, o percurso de cada aluno e a grelha global da turma. Exporta para Excel e PDF.</p>
   </div></details>
-  <details class="helpacc" id="passo-grelhaescola"><summary><b class="accnum">18</b><span class="acctitle">Usar a grelha de critérios da escola</span></summary><div class="accbody">
-  <p>Em «Editar turma», «Importar grelha da escola» lê os domínios e as percentagens de um Excel, Word ou PDF. Num Excel, encontra também os testes e trabalhos (as perguntas, as cotações e o domínio de cada pergunta) e cria-os na turma, prontos a corrigir. Confirma tudo antes de aplicar e pode usar a mesma grelha noutras turmas.</p>
+  <details class="helpacc" id="passo-grelhaescola"><summary><b class="accnum">18</b><span class="acctitle">Preencher a grelha de registo da escola</span></summary><div class="accbody">
+  <p>Algumas escolas têm uma grelha própria (em Excel) onde os professores têm de copiar as notas à mão. Em «Editar turma», «Preencher grelha da escola» carrega o ficheiro em branco dessa grelha: a PAUTA identifica os alunos, os domínios e as colunas (classificação final, nível) e devolve o mesmo ficheiro já preenchido, sem alterar o resto (logótipos, cores, etc.). Confirme a correspondência dos domínios antes de descarregar. A autoavaliação fica sempre em branco, para o aluno preencher.</p>
   </div></details>
   <details class="helpacc" id="passo-comparar"><summary><b class="accnum">19</b><span class="acctitle">Comparar turmas</span></summary><div class="accbody">
   <p>Em «Comparar turmas» (precisa de, pelo menos, duas turmas, sem ser de ensino profissional), escolha o período e veja lado a lado a % de positivas e o domínio mais forte/mais fraco de cada turma e, mais abaixo, a comparação domínio a domínio entre todas as turmas — os domínios com o mesmo nome ficam juntos na mesma linha, ordenados do mais fraco para o mais forte.</p>
@@ -4288,7 +4297,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.47';
+const PAUTA_VERSAO = '4.51';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4500,6 +4509,10 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Retirada a antiga «Importar grelha da escola» (domínios/pesos e testes a partir de Excel, Word ou PDF): já não fazia falta, porque os domínios editam-se diretamente em «Editar turma». No lugar, entra «Preencher grelha da escola»: carregue o ficheiro em branco da grelha de registo da sua escola (Excel) e a PAUTA devolve-o já preenchido com o nome de cada aluno, as notas de cada domínio, a classificação final e o nível — sem tocar em mais nada do ficheiro (logótipos, cores, tabelas). A autoavaliação fica sempre em branco, para o aluno escrever.',
+  'Grelha de oralidade: a nota final de cada domínio passa a ter um campo editável — continua a vir do cálculo automático a partir dos parâmetros, mas agora pode escrever diretamente o valor que quiser, sem ter de ajustar parâmetro a parâmetro. Um botão «Usar o cálculo automático» repõe o valor calculado.',
+  '«Passar para o Inovar» (notas): cada linha passa a ter um botão «Copiar» só com a nota desse aluno, tal como já acontecia nas sínteses — o botão que copiava todas as notas de uma vez não funciona para colar no Inovar, que só aceita uma nota de cada vez.',
+  'Sala de estudo: voltam a aparecer automaticamente as turmas do 2.º/3.º ciclo (básico), tal como já acontecia com o secundário e o profissional.',
   'Nova imagem no cabeçalho das turmas (canto do livro verde com o logótipo PAUTA e a fita), substituindo a dos três livros empilhados.',
   'A base do terceiro livro, no cabeçalho das turmas, fica agora exatamente na linha da faixa verde — só a fita continua a cair sobre o fundo claro.',
   'Corrigido: a nova imagem do cabeçalho das turmas afetava, por engano, também o Início, as Definições e a Ajuda. Essas páginas voltam a ter a fotografia de sempre; só as turmas têm a nova imagem, agora reduzida para caber dentro da faixa verde do cabeçalho.',
@@ -4834,14 +4847,21 @@ function passarInovar() {
   const linhas = st.map(s => ({ s, ...notaALancar(c, s, t) }));
   const porDecidir = linhas.filter(l => l.v && !l.decidida).length;
   modal({ wide: true, title: `Passar para o Inovar — ${esc(c.name)}, ${esc(terms(c)[t])}`,
-    intro: 'O Inovar não deixa importar ficheiros: as notas escrevem-se à mão. Escreva-as pela ordem desta lista (por número de aluno, como no Inovar) e vá marcando as que já passou.' + (porDecidir ? ` <b>${porDecidir} nota(s) ainda são só a proposta</b> (a cinzento): confirme-as na pauta antes de lançar.` : ''),
+    intro: 'O Inovar não deixa importar ficheiros: as notas lançam-se uma a uma. Clique em «Copiar» na linha do aluno, cole (Ctrl+V) na célula do Inovar e marque «Já passei» antes de passar ao seguinte.' + (porDecidir ? ` <b>${porDecidir} nota(s) ainda são só a proposta</b> (a cinzento): confirme-as na pauta antes de lançar.` : ''),
     body: `<div style="max-height:56vh;overflow:auto;border:1px solid #d9e4e0;border-radius:10px">
       <table style="width:100%;border-collapse:collapse;font-size:1.05rem">
-      <thead><tr style="position:sticky;top:0;background:var(--ink);color:#fff"><th style="padding:8px 10px;text-align:left">N.º</th><th style="padding:8px 10px;text-align:left">Aluno</th><th style="padding:8px 10px">${c.level === 'basico' ? 'Nível' : 'Classificação'}</th><th style="padding:8px 10px">Já passei</th></tr></thead>
+      <thead><tr style="position:sticky;top:0;background:var(--ink);color:#fff"><th style="padding:8px 10px;text-align:left">N.º</th><th style="padding:8px 10px;text-align:left">Aluno</th><th style="padding:8px 10px">${c.level === 'basico' ? 'Nível' : 'Classificação'}</th><th style="padding:8px 10px"></th><th style="padding:8px 10px">Já passei</th></tr></thead>
       <tbody>${linhas.map((l, i) => `<tr style="border-top:1px solid #e3ebe8" data-inv-row="${i}"><td style="padding:7px 10px;font-variant-numeric:tabular-nums">${esc(l.s.n || '')}</td><td style="padding:7px 10px">${esc(l.s.name)}</td>
         <td style="padding:7px 10px;text-align:center;font:700 1.35rem/1 ui-monospace,Consolas,monospace;color:${l.decidida ? 'var(--ink)' : '#8a9a95'}">${esc(l.v || '—')}</td>
+        <td style="padding:7px 10px;text-align:center"><button type="button" class="btn xs" data-inv-copy="${i}" ${l.v ? '' : 'disabled'}>${ic('copy')}Copiar</button></td>
         <td style="padding:7px 10px;text-align:center"><input type="checkbox" aria-label="Já passei a nota de ${esc(l.s.name)}" onchange="this.closest('tr').style.opacity=this.checked?'.35':'1'"></td></tr>`).join('')}</tbody></table></div>`,
-    actions: [{ label: 'Copiar as notas (uma por linha)', keepOpen: true, run: async () => { const txt = linhas.map(l => l.v).join('\n'); try { await navigator.clipboard.writeText(txt); toast('Notas copiadas, pela ordem dos números.'); } catch (e) { toast('Não foi possível copiar neste computador.'); } return false; } },
+    onOpen: box => box.addEventListener('click', async e => {
+      const el = e.target.closest('[data-inv-copy]'); if (!el) return;
+      const i = Number(el.dataset.invCopy); const l = linhas[i]; if (!l.v) return;
+      await copiar(l.v);
+      const row = box.querySelector(`[data-inv-row="${i}"]`); const chk = row?.querySelector('input[type="checkbox"]'); if (chk) { chk.checked = true; row.style.opacity = '.35'; }
+    }),
+    actions: [{ label: 'Copiar todas (uma por linha, para colar de uma vez)', keepOpen: true, run: async () => { const txt = linhas.map(l => l.v).join('\n'); try { await navigator.clipboard.writeText(txt); toast('Notas copiadas, pela ordem dos números. Só funciona se o Inovar aceitar colar várias linhas de uma vez; se não, use o botão «Copiar» de cada linha.'); } catch (e) { toast('Não foi possível copiar neste computador.'); } return false; } },
       { label: 'Fechar', kind: 'primary' }] });
 }
 /** Mesma mecânica de "Passar para o Inovar" das notas, mas para o texto das sínteses descritivas. */
@@ -4896,11 +4916,10 @@ function copyClassSetup(src, dest, { moments = false, students = false } = {}) {
   });
   if (students) dest.students = activeStudents(src).map(x => ({ id: uid(), n: x.n, name: x.name, ...(x.medidas ? { medidas: true, medidasNota: x.medidasNota || '' } : {}) }));
 }
-const NC_IMPORT_HINT = 'Depois de criar a turma, escolhe o ficheiro com os critérios e as ponderações da sua escola: a PAUTA lê os domínios e as percentagens e mostra-os para confirmar. Se preferir, escolha o exemplo da disciplina e altere-o depois em «Editar turma».';
 function newClassDialog(fromId = '') {
   if (!APP.state) return;
   const askTeacher = !APP.state.teacher.name; const cls = APP.state.classes;
-  const fromSel = `<div class="sep"></div><div class="fgrid"><label class="f wide">Domínios, pesos e critérios<select id="ncFrom"><option value="">Exemplo da disciplina (preenchido pela PAUTA)</option><option value="__import" ${fromId || cls.length ? '' : 'selected'}>Importar a grelha da minha escola (Excel, Word ou PDF)</option>${cls.map(c => `<option value="${c.id}" ${c.id === fromId ? 'selected' : ''}>Copiar da turma ${esc(c.name)} · ${esc(c.subject)} · ${esc(c.year)}</option>`).join('')}</select></label></div>
+  const fromSel = `<div class="sep"></div><div class="fgrid"><label class="f wide">Domínios, pesos e critérios<select id="ncFrom"><option value="">Exemplo da disciplina (preenchido pela PAUTA)</option>${cls.map(c => `<option value="${c.id}" ${c.id === fromId ? 'selected' : ''}>Copiar da turma ${esc(c.name)} · ${esc(c.subject)} · ${esc(c.year)}</option>`).join('')}</select></label></div>
       <div class="copyopts" id="ncCopyOpts" hidden><label class="f check"><input type="checkbox" id="ncCopyMoments"><span>Copiar também os testes e trabalhos<small>Perguntas e cotações, sem notas</small></span></label>
       <label class="f check"><input type="checkbox" id="ncCopyStudents"><span>Copiar também a lista de alunos<small>Por exemplo, a mesma turma no ano letivo seguinte</small></span></label></div>`;
   modal({ title: fromId ? 'Nova turma a partir de outra' : 'Nova turma', body: `${askTeacher ? `<div class="fgrid"><label class="f">O seu nome<input id="ncTeacher" placeholder="Aparece nas pautas impressas"></label><label class="f">Escola / agrupamento<input id="ncSchool" placeholder="Opcional"></label></div><div class="sep"></div>` : ''}<div class="fgrid">
@@ -4910,14 +4929,13 @@ function newClassDialog(fromId = '') {
       <label class="f">Organização do ano<select id="ncRegime"><option value="periodos">3 períodos</option><option value="semestres">2 semestres</option></select></label>
       <label class="f">Ano letivo<input id="ncYear" value="${esc(anoLetivo())}"></label></div>
       ${fromSel}
-      <p class="hint" id="ncHint">${fromId ? '' : NC_IMPORT_HINT}</p>`,
+      <p class="hint" id="ncHint">${fromId ? '' : 'Os domínios e pesos aparecem preenchidos com um exemplo da disciplina. Pode alterá-los depois em «Editar turma».'}</p>`,
     onOpen: () => {
       if (askTeacher) setTimeout(() => $('#ncTeacher')?.focus(), 40);
       const last = cls.at(-1); if (last) { $('#ncSubject').value = last.subject; $('#ncLevel').value = levelKey(last); $('#ncRegime').value = last.regime; } else { $('#ncLevel').value = 'basico'; }
       $('#ncName').addEventListener('input', e => { if ($('#ncLevel').value === 'profissional') return; if (/1[012]\.?º?/.test(e.target.value)) $('#ncLevel').value = 'secundario'; else if (/[789]\.?º?/.test(e.target.value)) $('#ncLevel').value = 'basico'; else if (/[56]\.?º?/.test(e.target.value)) $('#ncLevel').value = 'basico2'; });
       const fromChange = () => {
         const src = cls.find(c => c.id === $('#ncFrom')?.value); $('#ncCopyOpts') && ($('#ncCopyOpts').hidden = !src);
-        if ($('#ncFrom')?.value === '__import') { $('#ncHint').textContent = NC_IMPORT_HINT; return; }
         if (src) { $('#ncSubject').value = src.subject; $('#ncLevel').value = levelKey(src); $('#ncRegime').value = src.regime; $('#ncHint').textContent = `Fica com os mesmos domínios, pesos, limiares dos níveis e critérios da escrita da turma ${src.name}. Pode alterá-los depois em «Editar turma».`; }
         else $('#ncHint').textContent = 'Os domínios e pesos aparecem preenchidos com um exemplo da disciplina. Pode alterá-los depois em «Editar turma».';
       };
@@ -4932,7 +4950,6 @@ function newClassDialog(fromId = '') {
       c.ciclo = lvSel === 'basico2' ? '2' : '3';
       if (src) copyClassSetup(src, c, { moments: !!$('#ncCopyMoments')?.checked, students: !!$('#ncCopyStudents')?.checked });
       APP.state.classes.push(c); changed();
-      if ($('#ncFrom')?.value === '__import') { go('class', { classId: c.id, tab: 'config', term: 0 }); setTimeout(() => importGrelhaDialog(c, () => { go('class', { classId: c.id, tab: 'alunos', term: 0 }); setTimeout(() => addStudentsDialog(c), 150); }), 150); return; }
       if (c.students.length) { go('class', { classId: c.id, tab: 'momentos', term: 0 }); toast(`Turma ${c.name} criada a partir de ${src.name}.`, 4500); }
       else { go('class', { classId: c.id, tab: 'alunos', term: 0 }); setTimeout(() => addStudentsDialog(c), 150); }
     } }] });
@@ -6280,440 +6297,159 @@ document.addEventListener('click', e => { if (!e.target.closest('[data-versao]')
 document.addEventListener('change', e => { const el = e.target; if (el.dataset?.conteudos === undefined) return; const c = cur(); if (!c) return; c.conteudos = [...new Set(el.value.split(/[,;\n]+/).map(x => x.trim()).filter(Boolean))]; changed(); toast(c.conteudos.length ? `Conteúdos guardados: ${c.conteudos.join(', ')}.` : 'Conteúdos apagados.'); });
 
 // =====================================================================================
-// PAUTA 3.2 — importar a grelha de critérios da escola (domínios e pesos).
-// Lê Excel (.xlsx, .xls, .ods, .csv), Word (.docx), PDF com texto ou texto colado.
-// Procura percentagens e o nome do domínio a que pertencem (à esquerda ou por cima),
-// reconhece grelhas com subdomínios (ex.: Atitudes 20% = Responsabilidade 10% + …)
-// e os limiares dos níveis do 3.º ciclo. O professor confirma tudo antes de aplicar.
+// PAUTA 4.48 — preencher a grelha de registo da escola (lê a grelha em branco da escola,
+// identifica alunos e domínios e devolve o mesmo ficheiro já preenchido com as notas).
+// Ao contrário da antiga «Importar grelha da escola» (retirada: já não fazia falta, porque
+// os domínios e critérios editam-se diretamente em «Editar turma»), esta funcionalidade
+// NÃO toca nos domínios da turma — só lê a estrutura do ficheiro da escola para saber onde
+// escrever cada valor, e edita apenas essas células, sem tocar em mais nada (logótipos,
+// cores, tabelas do Excel, etc.).
 // =====================================================================================
-const GI_STOP = /^(m[eé]dia|total|sub-?total|soma|nota|classifica|pondera|peso|percent|%|av\.?\s*\d*$|teste|valor(es)?$|n\.?\s*º|nome|cota[cç]|itens?$|pontos?$|autoavalia|n[ií]vel$|turma|data|observa)/i;
-const GI_LEVEL = /\bn[ií]vel\s*([1-5])\b/i;
-function giClean(s) {
-  let t = String(s ?? '').replace(/\s+/g, ' ').trim();
-  t = t.replace(/^([-•·*▪–]|\d{1,2}[.)]|[a-z][.)])\s+/i, '').replace(/[\s:.\-–—…_(]+$/, '').replace(/\.{3,}.*$/, '').trim();
-  if (t.length > 60) { const cut = t.search(/\s[-–:(]\s?|:\s/); t = (cut > 3 && cut < 60 ? t.slice(0, cut) : t.slice(0, 60).replace(/\s\S*$/, '')).trim(); }
-  return t;
-}
-const giHasLetters = s => /\p{L}{2,}/u.test(String(s || ''));
-const giNum = s => Number(String(s).replace(',', '.'));
-
-// ---------------------------------------------------------------- folhas de cálculo
-function giCellPct(cell) {
-  if (!cell) return null;
-  if (cell.t === 'n' && /%/.test(cell.w || cell.z || '')) { const v = cell.v <= 1.5 ? cell.v * 100 : cell.v; return v > 0 && v <= 100 ? round(v, 2) : null; }
-  if (cell.t === 's') { const m = /^\s*(\d{1,3}(?:[.,]\d{1,2})?)\s*%\s*$/.exec(cell.v); if (m) { const v = giNum(m[1]); return v > 0 && v <= 100 ? v : null; } }
-  return null;
-}
-function giSheetEntries(X, ws) {
-  if (!ws || !ws['!ref']) return { entries: [], plain: [] };
-  const R = X.utils.decode_range(ws['!ref']); const maxR = Math.min(R.e.r, R.s.r + 250), maxC = Math.min(R.e.c, R.s.c + 60);
-  const merges = ws['!merges'] || [];
-  const at = (r, c) => ws[X.utils.encode_cell({ r, c })];
-  const text = (r, c) => {
-    if (r < 0 || c < 0) return '';
-    let cell = at(r, c);
-    if (!cell || cell.v === undefined || cell.v === '') { const m = merges.find(m => r >= m.s.r && r <= m.e.r && c >= m.s.c && c <= m.e.c); if (m) { if (m.e.c - m.s.c > 8) return ''; cell = at(m.s.r, m.s.c); } }
-    else { const m = merges.find(m => m.s.r === r && m.s.c === c); if (m && m.e.c - m.s.c > 8) return ''; }
-    if (!cell || cell.t !== 's') return '';
-    return String(cell.v).trim();
-  };
-  const labelFor = (r, c) => {
-    for (let cc = c - 1; cc >= Math.max(0, c - 3); cc--) { const s = text(r, cc); if (!s) continue; if (GI_LEVEL.test(s)) return s; if (!giHasLetters(s)) continue; if (GI_STOP.test(giClean(s))) break; return s; }
-    for (let rr = r - 1; rr >= Math.max(0, r - 3); rr--) {
-      let s = text(rr, c);
-      if (!s) for (let cc = c - 1; cc >= Math.max(0, c - 4); cc--) { const x = text(rr, cc); if (x) { s = x; break; } }
-      if (!s || !giHasLetters(s)) continue; if (GI_STOP.test(giClean(s))) continue; return s;
-    }
-    const s = text(r, c + 1); if (s && giHasLetters(s) && !GI_STOP.test(giClean(s))) return s;
-    return '';
-  };
-  const entries = [];
-  for (let r = R.s.r; r <= maxR; r++) for (let c = R.s.c; c <= maxC; c++) {
-    const w = giCellPct(at(r, c)); if (w === null) continue;
-    const lab = labelFor(r, c); if (!lab) continue;
-    entries.push({ r, c, name: lab, w });
+const PG_COLNUM = /^n\.?\s*º$/i;
+const PG_COLNOME = /^nome$/i;
+const PG_COLAUTO = /autoavalia/i;
+const PG_COLNIVEL = /n[ií]vel/i;
+const PG_COLFINAL = /classifica[cç][aã]o final|nota final|classifica[cç][aã]o/i;
+function pgColLetter(i) { let s = ''; i++; while (i > 0) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); } return s; }
+/** Lê a estrutura de uma folha: onde está o cabeçalho (N.º/Nome), que colunas existem e onde começam e acabam as linhas dos alunos. */
+function pgDetectSheet(X, ws) {
+  if (!ws || !ws['!ref']) return null;
+  const R = X.utils.decode_range(ws['!ref']);
+  const txt = (r, c) => { const cell = ws[X.utils.encode_cell({ r, c })]; return cell ? String(cell.w ?? cell.v ?? '').replace(/\s+/g, ' ').trim() : ''; };
+  let headerRow = -1, numCol = -1, nameCol = -1;
+  outer: for (let r = R.s.r; r <= R.e.r; r++) for (let c = R.s.c; c <= R.e.c; c++) {
+    if (PG_COLNUM.test(txt(r, c))) { for (let c2 = c; c2 <= Math.min(R.e.c, c + 3); c2++) if (PG_COLNOME.test(txt(r, c2))) { headerRow = r; numCol = c; nameCol = c2; break outer; } }
   }
-  // colunas/linhas «Peso» com números sem o símbolo %
-  const plain = [];
-  for (let r = R.s.r; r <= maxR; r++) for (let c = R.s.c; c <= maxC; c++) {
-    const s = text(r, c); if (!/^(peso|pondera[cç][aã]o|percentagem)\b/i.test(s)) continue;
-    const down = [], right = [];
-    for (let rr = r + 1; rr <= Math.min(maxR, r + 60); rr++) { const cell = at(rr, c); if (!cell || cell.t !== 'n') continue; let lab = ''; for (let cc = c - 1; cc >= 0; cc--) { const x = text(rr, cc); if (x && giHasLetters(x)) { lab = x; break; } } if (lab) down.push({ r: rr, c, name: lab, w: cell.v }); }
-    for (let cc = c + 1; cc <= Math.min(maxC, c + 40); cc++) { const cell = at(r, cc); if (!cell || cell.t !== 'n') continue; let lab = ''; for (let rr = r - 1; rr >= Math.max(0, r - 3); rr--) { const x = text(rr, cc); if (x && giHasLetters(x)) { lab = x; break; } } if (lab) right.push({ r, c: cc, name: lab, w: cell.v }); }
-    for (const g of [down, right]) if (g.length >= 2) { const tot = sum(g.map(x => x.w)); plain.push(g.map(x => ({ ...x, w: tot <= 1.5 ? round(x.w * 100, 2) : x.w }))); }
+  if (headerRow < 0) return null;
+  // legenda dos códigos de domínio (ex.: «D1: Domínio do conhecimento»), onde quer que apareça na folha
+  const legend = {};
+  for (let r = R.s.r; r <= R.e.r; r++) for (let c = R.s.c; c <= R.e.c; c++) {
+    const t = txt(r, c); const m = t.match(/^([A-Za-zÀ-ÿ0-9]{1,8})\s*[:\-–]\s*(.{3,80})$/);
+    if (m && !/^\d+$/.test(m[1])) legend[m[1].toUpperCase()] = m[2].trim();
   }
-  return { entries, plain };
-}
-
-// ---------------------------------------------------------------- texto (Word, PDF, colado)
-function giTextEntries(text) {
-  const entries = []; const levels = []; let pending = ''; let row = 0;
-  for (const raw of String(text || '').split(/\r?\n|;\s+(?=n[ií]vel)/i)) {
-    const line = raw.replace(/ /g, ' ').trim(); row++;
-    if (!line) continue;
-    const range = /(\d{1,3}(?:[.,]\d+)?)\s*%?\s*(?:a|-|–|—|até|ao?)\s*(\d{1,3}(?:[.,]\d+)?)\s*%/i.exec(line.replace(/\bn[ií]vel\s*[1-5]\b/gi, ' '));
-    if (range) { const lv = GI_LEVEL.exec(line) || GI_LEVEL.exec(pending); if (lv) levels.push({ name: 'Nível ' + lv[1], w: giNum(range[1]) }); continue; }
-    const re = /(\d{1,3}(?:[.,]\d{1,2})?)\s*%/g; let m, last = 0, found = false;
-    while ((m = re.exec(line))) {
-      const w = giNum(m[1]); const seg = line.slice(last, m.index); last = m.index + m[0].length;
-      let lab = seg.includes('\t') ? (seg.split('\t').map(x => x.trim()).find(x => giHasLetters(x) && !GI_STOP.test(giClean(x))) || seg.replace(/\t+/g, ' ')) : seg;
-      let cl = giClean(lab);
-      if (!giHasLetters(cl) || GI_STOP.test(cl)) cl = GI_LEVEL.test(lab) ? lab : pending;
-      if (cl && w > 0 && w <= 100) { entries.push({ r: row, c: m.index, name: cl, w }); found = true; }
-    }
-    if (!found) { const cl = giClean(line.split('\t')[0]); if (giHasLetters(cl) && line.length <= 120 && !GI_STOP.test(cl)) pending = cl; }
-    else pending = '';
+  const cols = [];
+  for (let c = R.s.c; c <= R.e.c; c++) {
+    const label = txt(headerRow, c); if (!label) continue;
+    if (c === numCol) { cols.push({ c, label, kind: 'num' }); continue; }
+    if (c === nameCol) { cols.push({ c, label, kind: 'name' }); continue; }
+    if (PG_COLAUTO.test(label)) { cols.push({ c, label, kind: 'self' }); continue; }
+    if (PG_COLNIVEL.test(label)) { cols.push({ c, label, kind: 'level' }); continue; }
+    if (PG_COLFINAL.test(label)) { cols.push({ c, label, kind: 'final' }); continue; }
+    cols.push({ c, label, kind: 'domain', resolved: legend[label.toUpperCase()] || label });
   }
-  return { entries, levels };
+  const dataRows = [];
+  for (let r = headerRow + 1; r <= R.e.r; r++) { const cell = ws[X.utils.encode_cell({ r, c: numCol })]; if (cell && cell.t === 'n' && Number.isInteger(cell.v) && cell.v > 0) dataRows.push(r); }
+  return { headerRow, numCol, nameCol, cols, dataRows };
 }
-
-// ---------------------------------------------------------------- estrutura (domínios e subdomínios)
-function giResolve(list) {
-  const E = list.filter(e => e.name && e.w > 0 && e.w <= 100);
-  if (E.length < 2) return null;
-  const tol = 0.6; const n = E.length; let steps = 0;
-  const flatSum = sum(E.map(e => e.w));
-  if (Math.abs(flatSum - 100) <= tol) return { leaves: E.map(e => ({ name: e.name, w: e.w, grupo: '' })), ok: true };
-  function* seq(i, target, depth) {
-    if (++steps > 40000) return;
-    if (Math.abs(target) <= tol) { yield [[], i]; return; }
-    if (i >= n || target < -tol) return;
-    for (const [nd, j] of node(i, depth)) {
-      if (nd.w > target + tol) continue;
-      for (const [rest, k] of seq(j, target - nd.w, depth)) yield [[nd, ...rest], k];
-    }
-  }
-  function* node(i, depth) {
-    const e = E[i];
-    if (depth < 3) {
-      for (const [kids, j] of seq(i + 1, e.w, depth + 1)) if (kids.length >= 2) yield [{ ...e, kids, rel: false }, j];
-      if (e.w < 99.5) for (const [kids, j] of seq(i + 1, 100, depth + 1)) if (kids.length >= 2) yield [{ ...e, kids, rel: true }, j];
-    }
-    yield [{ ...e }, i + 1];
-  }
-  for (const [nodes, k] of seq(0, 100, 0)) {
-    if (k !== n) continue;
-    if (!nodes.some(x => x.kids)) continue;
-    const leaves = [];
-    const flat = (arr, factor, grupo) => { for (const x of arr) { const abs = x.w * factor; if (x.kids) flat(x.kids, x.rel ? abs / 100 : factor, grupo ? grupo + ' › ' + x.name : x.name); else leaves.push({ name: x.name, w: round(abs, 2), grupo }); } };
-    flat(nodes, 1, '');
-    return { leaves, ok: true };
-  }
-  return { leaves: E.map(e => ({ name: e.name, w: e.w, grupo: '' })), ok: false };
-}
-function giLevelCuts(levels) {
-  const cuts = [null, null, null, null];
-  for (const l of levels) { const m = GI_LEVEL.exec(l.name); if (!m) continue; const lv = Number(m[1]); if (lv >= 2 && lv <= 5) cuts[lv - 2] = l.w; }
-  return cuts.every((x, i) => isNum(x) && x > 0 && x <= 100 && (i === 0 || x > cuts[i - 1])) ? cuts : null;
-}
-function giFinish(leaves) {
-  const out = leaves.map(l => ({ name: giClean(l.name) || l.name, w: round(l.w, 2), grupo: l.grupo ? giClean(l.grupo) : '' }));
-  const tot = sum(out.map(x => x.w)); if (Math.abs(tot - 100) > 0.001 && Math.abs(tot - 100) <= 0.6 && out.length) out[out.length - 1].w = round(out[out.length - 1].w + 100 - tot, 2);
-  // nomes repetidos em grupos diferentes: junta o nome do grupo
-  const cnt = {}; out.forEach(x => cnt[normalize(x.name)] = (cnt[normalize(x.name)] || 0) + 1);
-  out.forEach(x => { if (cnt[normalize(x.name)] > 1 && x.grupo) x.name = x.grupo.split(' › ').pop() + ' — ' + x.name; });
-  return out;
-}
-function giCandidates(groups, fonte, levels) {
-  const out = [];
-  for (const g of groups) {
-    const lv = g.filter(e => GI_LEVEL.test(e.name)); const rest = g.filter(e => !GI_LEVEL.test(e.name));
-    levels.push(...lv.map(e => ({ name: e.name, w: e.w })));
-    const r = giResolve(rest); if (!r) continue;
-    out.push({ fonte, ok: r.ok, rows: giFinish(r.leaves) });
-  }
-  return out;
-}
-async function giReadFile(f) {
-  const ext = f.name.split('.').pop().toLowerCase(); let cands = []; const levels = []; const insts = [];
-  if (['xlsx', 'xlsm', 'xls', 'ods', 'csv'].includes(ext)) {
-    const X = await loadXLSX(); const wb = X.read(await f.arrayBuffer(), { type: 'array' });
-    for (const name of wb.SheetNames) {
-      const ws = wb.Sheets[name]; const { entries, plain } = giSheetEntries(X, ws);
-      try { insts.push(...giSheetInstruments(X, ws, name)); } catch (e) { }
-      try { levels.push(...giTextEntries(X.utils.sheet_to_csv(ws, { FS: '\t' })).levels); } catch (e) { }
-      const byRow = {}, byCol = {}; entries.forEach(e => { (byRow[e.r] ||= []).push(e); (byCol[e.c] ||= []).push(e); });
-      const groups = [...Object.values(byRow), ...Object.values(byCol), entries.slice(), ...plain].filter(g => g.length >= 2).map(g => g.slice().sort((a, b) => a.r - b.r || a.c - b.c));
-      cands.push(...giCandidates(groups, name, levels));
-    }
-  } else {
-    let text = '';
-    if (ext === 'docx') {
-      const mam = await loadScriptLib('mammoth', 'mammoth'); const html = (await mam.convertToHtml({ arrayBuffer: await f.arrayBuffer() })).value;
-      const doc = new DOMParser().parseFromString(html, 'text/html'); const lines = [];
-      const walk = el => { for (const ch of el.children) { if (ch.tagName === 'TABLE') { for (const tr of ch.querySelectorAll('tr')) lines.push([...tr.children].map(td => td.textContent.replace(/\s+/g, ' ').trim()).join('\t')); } else if (/^(UL|OL|DIV)$/.test(ch.tagName)) walk(ch); else lines.push(ch.textContent); } };
-      walk(doc.body); text = lines.join('\n');
-    } else if (ext === 'pdf') {
-      const pdfjs = await loadScriptLib('pdf', 'pdfjsLib'); pdfjs.GlobalWorkerOptions.workerSrc = await pautaLib('pdfworker');
-      const doc = await pdfjs.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise; const lines = [];
-      for (let i = 1; i <= Math.min(doc.numPages, 15); i++) {
-        const tc = await (await doc.getPage(i)).getTextContent(); const byY = new Map();
-        for (const it of tc.items) { const y = Math.round(it.transform[5]); const k = [...byY.keys()].find(k => Math.abs(k - y) < 3) ?? y; if (!byY.has(k)) byY.set(k, []); byY.get(k).push({ x: it.transform[4], s: it.str }); }
-        [...byY.entries()].sort((a, b) => b[0] - a[0]).forEach(([, arr]) => lines.push(arr.sort((a, b) => a.x - b.x).map(x => x.s).join('\t')));
-      }
-      text = lines.join('\n');
-    } else text = await f.text();
-    cands = giFromText(text, f.name, levels);
-  }
-  const fontes = new Set(cands.map(c => c.fonte)); const r = giSummarize(cands, levels); r.insts = insts.filter(x => !fontes.has(x.sheet)); return r;
-}
-function giFromText(text, fonte, levels) {
-  const { entries, levels: lv } = giTextEntries(text); levels.push(...lv);
-  return giCandidates([entries], fonte, levels);
-}
-function giSummarize(cands, levels) {
-  const seen = new Map();
-  for (const c of cands) { const k = c.rows.map(r => normalize(r.name) + ':' + r.w).join('|'); if (seen.has(k)) { const o = seen.get(k); if (!o.fontes.includes(c.fonte)) o.fontes.push(c.fonte); } else seen.set(k, { ...c, fontes: [c.fonte] }); }
-  const list = [...seen.values()].sort((a, b) => (b.ok - a.ok) || (b.rows.length - a.rows.length));
-  return { cands: list.filter(c => c.ok).length ? list.filter(c => c.ok) : list, cuts: giLevelCuts(levels) };
-}
-
-// ---------------------------------------------------------------- testes e trabalhos (instrumentos) numa folha de cálculo
-// Procura, em cada folha, uma linha (ou coluna) de cotações: números de cada pergunta, com o rótulo
-// «Cotação», «Pontos», «Valores»… ou logo por baixo da linha das perguntas. Para cada pergunta guarda
-// os textos que estão por cima (ou na mesma linha, no formato vertical): servem para descobrir o
-// número da pergunta e o domínio a que pertence, comparando com os domínios da grelha.
-const GI_COT = /^(cota[cç][aã]o|cota[cç][oõ]es|pontos|pontua[cç][aã]o|pts|points|valores|m[aá]x|pontos m[aá]x)/i;
-const GI_TOT = /^(total|sub-?total|soma|m[eé]dia|nota|classifica|%|percent|resultado)/i;
-const GI_ITEMWORD = /^(itens?|quest[oõ]es|quest[aã]o|perguntas?|exerc[ií]cios?|n\.?\s*º|nome|grupo|parte|dom[ií]nio)s?$/i;
-function giSheetInstruments(X, ws, sheetName) {
-  if (!ws || !ws['!ref']) return [];
-  const R = X.utils.decode_range(ws['!ref']); const maxR = Math.min(R.e.r, R.s.r + 150), maxC = Math.min(R.e.c, R.s.c + 60);
-  const merges = ws['!merges'] || [];
-  const at = (r, c) => ws[X.utils.encode_cell({ r, c })];
-  const txt = (r, c) => {
-    if (r < 0 || c < 0) return '';
-    let cell = at(r, c);
-    if (!cell || cell.v === undefined || cell.v === '') { const m = merges.find(m => r >= m.s.r && r <= m.e.r && c >= m.s.c && c <= m.e.c); if (m) { if (m.e.c - m.s.c > 12) return ''; cell = at(m.s.r, m.s.c); } }
-    if (!cell || cell.v === undefined || cell.v === null) return '';
-    if (cell.t === 'n' && /%/.test(cell.w || '')) return '';
-    return String(cell.w ?? cell.v).replace(/\s+/g, ' ').trim();
-  };
-  const num = (r, c) => { const cell = at(r, c); if (!cell || cell.t !== 'n' || cell.f || /%/.test(cell.w || '')) return null; const v = Number(cell.v); return v > 0 && v <= 200 ? v : null; };
-  const out = [];
-  // --- formato horizontal: uma linha com as cotações
-  const rowNums = r => { const a = []; for (let c = R.s.c; c <= maxC; c++) { const v = num(r, c); if (v !== null) a.push({ c, v }); } return a; };
-  const rowLabel = r => { for (let c = R.s.c; c <= Math.min(maxC, R.s.c + 3); c++) { const t = txt(r, c); if (t && !/^\d+([.,]\d+)?$/.test(t)) return t; } return ''; };
-  const firstIsNum = r => { const cell = at(r, R.s.c); return !!cell && cell.t === 'n'; };
-  let rows = [];
-  for (let r = R.s.r; r <= maxR; r++) { const lab = rowLabel(r); if (lab && GI_COT.test(lab) && rowNums(r).length >= 2) rows.push(r); }
-  if (!rows.length) {
-    let pick = -1;
-    for (let r = R.s.r + 1; r <= maxR; r++) {
-      if (firstIsNum(r)) { if (pick >= 0) break; continue; }
-      const n = rowNums(r); if (n.length < 2 || sum(n.map(x => x.v)) < 10) continue;
-      if (n.filter(x => txt(r - 1, x.c)).length >= Math.ceil(n.length * 0.6)) pick = r;
-    }
-    if (pick >= 0) rows.push(pick);
-  }
-  rows.forEach((r, k) => {
-    const items = []; const nums = rowNums(r); const isItemCol = new Set(nums.map(x => x.c)); const firstItem = nums.length ? nums[0].c : 0;
-    for (const { c, v } of nums) {
-      const labels = [], hdrs = [];
-      for (let rr = r - 1; rr >= Math.max(R.s.r, r - 7); rr--) {
-        const t = txt(rr, c); if (t) { labels.push(t); hdrs.push(t); continue; }
-        for (let cc = c - 1; cc >= Math.max(R.s.c, c - 12); cc--) { if (!isItemCol.has(cc) && cc > firstItem) break; const x = txt(rr, cc); if (x) { hdrs.push(x); break; } }
-      }
-      if (labels.length && GI_TOT.test(labels[0])) continue;
-      // cabeçalho do bloco escrito à esquerda da primeira pergunta (ex.: «Conhecimento» na coluna dos nomes)
-      for (let rr = r - 1; rr >= Math.max(R.s.r, r - 7); rr--) for (let cc = firstItem - 1; cc >= R.s.c; cc--) { const x = txt(rr, cc); if (x) { hdrs.push(x); break; } }
-      items.push({ labels, hdrs, max: v });
-    }
-    if (items.length >= 2) out.push({ name: sheetName + (rows.length > 1 ? ` (${k + 1})` : ''), sheet: sheetName, items });
+/** Faz corresponder cada coluna de domínio da grelha da escola a um domínio da turma, pelo nome (aproximado). */
+function pgMatchDomains(c, cols) {
+  const norm = s => normalize(s).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return cols.map(col => {
+    if (col.kind !== 'domain') return col;
+    const target = norm(col.resolved);
+    let best = c.domains.findIndex(d => norm(d.name) === target);
+    if (best < 0) best = c.domains.findIndex(d => { const n = norm(d.name); return n && (n.includes(target) || target.includes(n)); });
+    return { ...col, domainId: best >= 0 ? c.domains[best].id : '' };
   });
-  if (out.length) return out;
-  // --- formato vertical: uma coluna «Cotação» com uma pergunta por linha
-  for (let r = R.s.r; r <= maxR && !out.length; r++) for (let c = R.s.c; c <= maxC; c++) {
-    const h = txt(r, c); if (!h || !GI_COT.test(h)) continue;
-    let labCol = -1, domCol = -1;
-    for (let cc = R.s.c; cc <= maxC; cc++) { if (cc === c) continue; const x = txt(r, cc); if (/^(dom[ií]nio|compet|[aá]rea|skill|crit[eé]rio)/i.test(x)) domCol = cc; else if (/^(item|quest|pergunta|exerc|n\.?\s*º|exercise|question)/i.test(x)) labCol = cc; }
-    const items = []; let section = '', empties = 0;
-    for (let rr = r + 1; rr <= maxR && empties < 3; rr++) {
-      const v = num(rr, c);
-      const left = []; for (let cc = R.s.c; cc < c; cc++) { const x = txt(rr, cc); if (x) left.push({ cc, x }); }
-      if (v === null) { if (left.length) { const x = left[0].x; if (GI_TOT.test(x) || left.some(l => GI_TOT.test(l.x))) break; section = x; empties = 0; } else empties++; continue; }
-      empties = 0;
-      if (left.some(l => GI_TOT.test(l.x))) break;
-      const lab = labCol >= 0 ? txt(rr, labCol) : (left.filter(l => l.cc !== domCol).map(l => l.x).pop() || '');
-      const hdrs = [domCol >= 0 ? txt(rr, domCol) : '', ...left.map(l => l.x), section].filter(Boolean);
-      items.push({ labels: [lab].filter(Boolean), hdrs, max: v, part: left[0]?.x || '' });
-    }
-    if (items.length >= 2) { out.push({ name: sheetName, sheet: sheetName, items }); break; }
-  }
-  return out;
 }
-// semelhança entre um texto da folha e o nome de um domínio
-function giDomMatch(text, name) {
-  const words = s => normalize(s).replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w.length >= 3 && !['dos', 'das', 'com', 'para', 'grupo', 'grelha', 'ficha', 'teste'].includes(w)).map(w => w.replace(/s$/, ''));
-  const a = normalize(text).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(), b = normalize(name).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
-  if (!a || !b) return false; if (a === b) return true;
-  if (b.length >= 4 && a.includes(b)) return true; if (a.length >= 5 && b.includes(a)) return true;
-  const wa = words(text), wb = words(name); if (!wa.length || !wb.length) return false;
-  const [sh, lg] = wa.length <= wb.length ? [wa, wb] : [wb, wa];
-  if (sh.length === 1) return sh[0].length >= 6 && lg.includes(sh[0]);
-  return sh.every(w => lg.includes(w));
-}
-// escolhe o domínio e o número de cada pergunta, a partir dos domínios atuais da grelha
-function giInstPlan(inst, rows) {
-  const dom = it => { for (const h of it.hdrs) { const i = rows.findIndex(r => giDomMatch(h, r.name)); if (i >= 0) return i; } const i = rows.findIndex(r => giDomMatch(inst.sheet, r.name)); return i; };
-  const items = inst.items.map(it => ({ ...it, d: dom(it) }));
-  const cnt = {};
-  items.forEach(it => {
-    cnt[it.d] = (cnt[it.d] || 0) + 1;
-    const lab = it.labels.find(l => l.length <= 24 && !GI_ITEMWORD.test(l) && !rows.some(r => giDomMatch(l, r.name)) && !GI_COT.test(l));
-    it.label = lab ? (it.part && it.labels.length === 1 && /^\d+$/.test(lab) ? it.part.slice(0, 6) + '.' + lab : lab) : String(cnt[it.d]);
-  });
-  // grupos de perguntas seguidas com o mesmo domínio
-  const groups = [];
-  items.forEach((it, i) => { const g = groups[groups.length - 1]; if (g && g.d === it.d) g.items.push(it); else groups.push({ key: i, d: it.d, items: [it] }); });
-  // um grupo sem domínio cuja soma é igual à cotação de outra pergunta é o detalhe dessa pergunta (ex.: grelha da escrita)
-  groups.forEach(g => { if (g.d >= 0) return; const tot = round(sum(g.items.map(x => x.max)), 2); g.detail = items.some(x => x.d >= 0 && Math.abs(x.max - tot) < 0.01); });
-  return groups;
-}
-// ---------------------------------------------------------------- janela de importação
-function importGrelhaDialog(c, then = null) {
-  const after = () => { if (then) setTimeout(then, 60); };
-  const S = { cands: [], pick: 0, rows: [], cuts: null, useCuts: true, map: {}, also: {}, file: '', insts: [], term: isProf(c) ? 0 : view.term };
-  const eff = (inst, g) => inst.ov[g.key] !== undefined ? inst.ov[g.key] : g.d >= 0 ? g.d : -2;
-  const initInsts = list => { S.insts = (list || []).map(x => ({ ...x, name: String(x.name).replace(/_+/g, ' ').replace(/\s+/g, ' ').trim(), ov: {}, on: giInstPlan(x, S.rows).some(g => g.d >= 0) })); };
-  const instsHTML = () => {
-    if (!S.insts.length) return '';
-    const opts = (sel, detail) => S.rows.map((r, i) => `<option value="${i}" ${sel === i ? 'selected' : ''}>${esc(r.name)}</option>`).join('') + `<option value="-2" ${sel === -2 ? 'selected' : ''}>${detail ? 'Não importar (é o detalhe de outra pergunta)' : 'Não importar'}</option>`;
-    const nOn = S.insts.filter(x => x.on).length;
-    return `<h3 class="gih">Testes e trabalhos encontrados no ficheiro <span class="wsum ok">${nOn} de ${S.insts.length}</span></h3>
-      <p class="hint">Cada folha com perguntas e cotações pode entrar na turma como um momento de avaliação, já com as perguntas e as cotações, pronto a corrigir. Marque os que quer trazer e confirme o domínio de cada grupo de perguntas. As notas dos alunos não são importadas.</p>
-      ${isProf(c) ? '' : `<div class="fgrid" style="margin:6px 0 10px;max-width:320px"><label class="f">Pôr os testes no<select data-giterm>${terms(c).map((t, i) => `<option value="${i}" ${i === S.term ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>`}
-      <div class="giinsts">${S.insts.map((x, i) => { const gs = giInstPlan(x, S.rows); return `<div class="giinst ${x.on ? 'on' : ''}">
-        <label class="giihead"><input type="checkbox" data-gion="${i}" ${x.on ? 'checked' : ''}><input class="giname" data-giname="${i}" value="${esc(x.name)}" aria-label="Nome do momento"><small>folha «${esc(x.sheet)}»</small></label>
-        ${x.on ? `<div class="gigroups">${gs.map(g => { const e = eff(x, g); return `<div class="gigroup ${e < 0 ? 'off' : ''}"><select data-gigrp="${i}|${g.key}">${opts(e, g.detail)}</select><span>${g.items.length} pergunta${g.items.length === 1 ? '' : 's'} (${g.items.slice(0, 8).map(it => esc(it.label)).join(', ')}${g.items.length > 8 ? '…' : ''}) · <b>${fmtMax(sum(g.items.map(it => it.max)))} pontos</b>${g.d < 0 && !g.detail ? ' · <i>domínio não reconhecido</i>' : ''}</span></div>`; }).join('')}</div>` : ''}</div>`; }).join('')}</div>`;
-  };
-  const used = c.domains.filter(d => c.moments.some(m => momentDomainIds(c, m).includes(d.id)));
-  const guess = d => { const n = normalize(d.name); let i = S.rows.findIndex(r => normalize(r.name) === n); if (i >= 0) return i; i = S.rows.findIndex(r => { const m = normalize(r.name); return m && (m.includes(n) || n.includes(m) || m.split(' ')[0] === n.split(' ')[0]); }); return i; };
-  const setPick = i => { S.pick = i; S.rows = (S.cands[i]?.rows || []).map(r => ({ ...r, writing: isWritingName(r.name) })); S.map = {}; used.forEach(d => { const g = guess(d); S.map[d.id] = g >= 0 ? g : -1; }); };
-  const tot = () => round(sum(S.rows.map(r => Number(r.w) || 0)), 2);
-  const giMergeNote = () => {
-    const by = {}; used.forEach(d => { const i = S.map[d.id]; if (i >= 0) (by[i] ||= []).push(d.name); });
-    const j = Object.entries(by).filter(([, a]) => a.length > 1);
-    return j.length ? `<p class="gimerge">${ic('help')}<span>${j.map(([i, a]) => `<b>${a.map(esc).join(' + ')}</b> vão ficar juntos em <b>${esc(S.rows[i]?.name || '')}</b>`).join('; ')}. As notas não se perdem: nos testes corrigidos pergunta a pergunta, as perguntas passam a contar para o domínio novo; nos registos com uma nota por domínio, fica a média das notas antigas.</span></p>` : '';
-  };
+function preencherGrelhaDialog(c) {
+  const S = { file: '', det: null, cols: null, t: isProf(c) ? 0 : view.term, buf: null };
   const out = box => {
-    const o = box.querySelector('#giOut'); if (!S.cands.length) { o.innerHTML = ''; return; }
-    const t = tot(); const others = APP.state.classes.filter(x => x.id !== c.id);
-    o.innerHTML = `${S.cands.length > 1 ? `<div class="gipick"><b>Encontrei ${S.cands.length} grelhas diferentes. Qual quer usar?</b>${S.cands.map((k, i) => `<label class="copyrow"><input type="radio" name="giPick" value="${i}" ${i === S.pick ? 'checked' : ''}><span><b>${esc(k.fontes.join(', '))}</b><small>${k.rows.map(r => `${esc(r.name)} ${fmtMax(r.w)}%`).join(' · ')}</small></span></label>`).join('')}</div>` : ''}
-      <h3 class="gih">Domínios e pesos lidos${S.file ? ' de «' + esc(S.file) + '»' : ''} <span class="wsum ${Math.abs(t - 100) < 0.01 ? 'ok' : 'bad'}" id="giSum">${fmtMax(t)}%</span></h3>
-      <p class="hint">Confirme e corrija o que for preciso antes de aplicar. ${S.cands[S.pick]?.ok ? '' : '<b>Atenção:</b> os pesos lidos não somam 100%; corrija-os.'}</p>
-      <div class="dlist">${S.rows.map((r, i) => `<div class="drow"><input data-gin="${i}" value="${esc(r.name)}" aria-label="Domínio"><span class="wbox"><input data-giw="${i}" value="${fmtMax(r.w)}" inputmode="decimal" aria-label="Peso"><span>%</span></span>
-        ${isPortuguese(c) ? `<label class="rubchk"><input type="checkbox" data-giwr="${i}" ${r.writing ? 'checked' : ''}>Escrita (rubrica)</label>` : ''}${r.grupo ? `<small class="gigrp">em ${esc(r.grupo)}</small>` : ''}<button type="button" class="btn xs icon" data-gidel="${i}" aria-label="Apagar">${ic('trash')}</button></div>`).join('')}</div>
-      <button type="button" class="btn sm" data-giadd>${ic('plus')}Acrescentar domínio</button>
-      ${S.cuts ? `<label class="copyrow" style="margin-top:12px"><input type="checkbox" data-gicuts ${S.useCuts ? 'checked' : ''}><span><b>Níveis (2.º e 3.º ciclos) encontrados na grelha</b><small>Nível 2 ≥ ${S.cuts[0]}% · 3 ≥ ${S.cuts[1]}% · 4 ≥ ${S.cuts[2]}% · 5 ≥ ${S.cuts[3]}% (aplica-se só às turmas do 2.º e do 3.º ciclo)</small></span></label>` : ''}
-      ${instsHTML()}
-      ${used.length ? `<h3 class="gih">Notas já lançadas</h3><p class="hint">Estes domínios da turma já têm notas. Diga a que domínio novo correspondem, para não perder nada. Pode juntar vários domínios antigos no mesmo domínio novo.</p>
-        ${giMergeNote()}
-        <div class="gimap">${used.map(d => `<div class="gimrow"><span><b>${esc(d.name)}</b></span><span>→</span><select data-gimap="${d.id}">${S.rows.map((r, i) => `<option value="${i}" ${S.map[d.id] === i ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}<option value="-1" ${S.map[d.id] === -1 ? 'selected' : ''}>Não corresponde: manter com peso 0%</option></select></div>`).join('')}</div>` : ''}
-      ${others.length ? `<h3 class="gih">Usar a mesma grelha noutras turmas</h3><div class="copylist">${others.map(x => `<label class="copyrow"><input type="checkbox" data-gialso="${x.id}" ${S.also[x.id] ? 'checked' : ''}><span><b>${esc(x.name)}</b><small>${esc(x.subject)} · ${esc(levelTag(x))}. As notas mantêm-se nos domínios com o mesmo nome.</small></span></label>`).join('')}</div>` : ''}`;
+    const o = box.querySelector('#pgOut'); if (!S.det) { o.innerHTML = ''; return; }
+    const domCols = S.cols.filter(x => x.kind === 'domain');
+    const hasFinal = S.cols.some(x => x.kind === 'final'), hasLevel = S.cols.some(x => x.kind === 'level'), hasSelf = S.cols.some(x => x.kind === 'self');
+    o.innerHTML = `<h3 class="gih">Lido de «${esc(S.file)}»<span class="wsum ok">${S.det.dataRows.length} linha${S.det.dataRows.length === 1 ? '' : 's'} de alunos</span></h3>
+      ${!isProf(c) ? `<div class="fgrid" style="margin:6px 0 10px;max-width:320px"><label class="f">Usar as notas do<select data-pgterm>${terms(c).map((tt, i) => `<option value="${i}" ${i === S.t ? 'selected' : ''}>${esc(tt)}</option>`).join('')}</select></label></div>` : ''}
+      ${domCols.length ? `<p class="hint">Domínios encontrados na grelha da escola. Corrija a correspondência se alguma não estiver certa.</p>
+      <div class="gimap">${domCols.map(d => `<div class="gimrow"><span><b>${esc(d.label)}</b>${d.resolved && d.resolved !== d.label ? ` <small>(${esc(d.resolved)})</small>` : ''}</span><span>→</span><select data-pgdom="${d.c}"><option value="">— não preencher —</option>${c.domains.map(x => `<option value="${x.id}" ${x.id === d.domainId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>`).join('')}</div>` : '<p class="hint">Não encontrei colunas de domínio nesta grelha — só a classificação final e/ou o nível, se existirem, serão preenchidos.</p>'}
+      <p class="hint">${hasFinal ? 'A <b>Classificação final</b> é preenchida com a nota do período. ' : ''}${hasLevel ? 'O <b>Nível</b> é preenchido com o valor atual na PAUTA (já com qualquer correção manual que tenha feito). ' : ''}${hasSelf ? '<b>Autoavaliação</b> fica sempre em branco — é a aluna ou o aluno quem a escreve.' : ''}</p>`;
   };
-  const load = async (box, promise, label) => {
-    const info = box.querySelector('#giInfo'); info.textContent = 'A ler ' + label + '…';
+  const load = async (box, f) => {
+    const info = box.querySelector('#pgInfo'); info.textContent = 'A ler ' + f.name + '…';
     try {
-      const r = await promise; S.cands = r.cands; S.cuts = r.cuts; S.file = label;
-      if (!S.cands.length && r.insts?.length) { S.cands = [{ fontes: ['domínios atuais da turma'], rows: c.domains.filter(d => Number(d.weight) > 0).map(d => ({ name: d.name, w: d.weight, grupo: '' })), ok: true }]; setPick(0); initInsts(r.insts); info.textContent = `${label}: não tem critérios com percentagens, mas encontrei ${S.insts.length} teste(s) ou trabalho(s). A turma mantém os domínios e os pesos atuais.`; out(box); return; }
-      if (!S.cands.length) { info.textContent = r.cuts ? 'Encontrei os níveis, mas não encontrei domínios com percentagens.' : 'Não encontrei domínios com percentagens. Experimente colar o texto da grelha (por exemplo: «Leitura 20%», uma linha por domínio).'; if (r.cuts) { S.rows = c.domains.map(d => ({ name: d.name, w: d.weight, writing: d.writing })); S.cands = [{ fontes: ['grelha atual'], rows: S.rows, ok: true }]; setPick(0); } out(box); return; }
-      setPick(0); initInsts(r.insts); info.textContent = `${label}: ${S.cands[0].rows.length} domínios encontrados${S.insts.length ? ` e ${S.insts.length} teste(s) ou trabalho(s)` : ''}.`; out(box);
+      const buf = await f.arrayBuffer(); S.buf = buf; const X = await loadXLSX();
+      const wb = X.read(buf, { type: 'array' });
+      let det = null, sheetIdx = -1;
+      for (let i = 0; i < wb.SheetNames.length; i++) { const d = pgDetectSheet(X, wb.Sheets[wb.SheetNames[i]]); if (d) { det = d; sheetIdx = i; break; } }
+      if (!det) { info.textContent = 'Não encontrei as colunas «N.º» e «Nome» nesta grelha — confirme que é a grelha da escola, em branco.'; S.det = null; return out(box); }
+      S.det = det; S.file = f.name; S.sheetIdx = sheetIdx; S.cols = pgMatchDomains(c, det.cols);
+      info.textContent = `${f.name}: ${det.dataRows.length} linha${det.dataRows.length === 1 ? '' : 's'} de alunos encontradas.`;
+      out(box);
     } catch (err) { info.textContent = 'Não foi possível ler: ' + (err.message || err); }
   };
-  modal({ title: 'Importar a grelha', wide: true,
-    intro: 'Escolha o ficheiro com os critérios e as ponderações da escola (Excel, Word ou PDF) ou a sua grelha de testes em Excel. A PAUTA procura os domínios e as percentagens e, num Excel, também os testes e trabalhos com as perguntas e as cotações. Mostra tudo o que encontrou e só aplica depois de confirmar. As notas já lançadas não se perdem.',
-    body: `<div class="importbox"><label class="btn primary">${ic('upload')}Escolher ficheiro<input type="file" id="giFile" accept=".xlsx,.xlsm,.xls,.ods,.csv,.docx,.pdf,.txt" hidden></label><span class="hint" id="giInfo">Excel, Word (.docx), PDF com texto ou .txt</span></div>
-      <details class="gipaste"><summary>Ou cole aqui o texto da grelha</summary><textarea id="giText" rows="6" placeholder="Leitura 20%&#10;Escrita 25%&#10;Oralidade 15%&#10;…&#10;&#10;Também funciona com subdomínios:&#10;Atitudes 20%&#10;   Responsabilidade 10%&#10;   Participação 10%"></textarea><button type="button" class="btn sm" data-giread>Ler o texto</button></details>
-      <div id="giOut"></div>`,
+  modal({ title: 'Preencher a grelha da escola', wide: true,
+    intro: 'Escolha o ficheiro em branco da grelha de registo da escola (Excel). A PAUTA escreve o nome de cada aluno (pela ordem dos números da grelha) e as notas, e devolve o mesmo ficheiro — sem tocar em mais nada.',
+    body: `<div class="importbox"><label class="btn primary">${ic('upload')}Escolher ficheiro<input type="file" id="pgFile" accept=".xlsx,.xlsm,.xls" hidden></label><span class="hint" id="pgInfo">Ficheiro Excel da grelha da escola, em branco</span></div><div id="pgOut"></div>`,
     onOpen: box => {
-      box.querySelector('#giFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) load(box, giReadFile(f), f.name); });
-      box.addEventListener('click', e => {
-        let el;
-        if (e.target.closest('[data-giread]')) { const txt = box.querySelector('#giText').value; const lv = []; const cands = giFromText(txt, 'texto colado', lv); return load(box, Promise.resolve(giSummarize(cands, lv)), 'texto colado'); }
-        if ((el = e.target.closest('[data-gidel]'))) { const i = Number(el.dataset.gidel); S.rows.splice(i, 1); for (const k in S.map) { if (S.map[k] === i) S.map[k] = -1; else if (S.map[k] > i) S.map[k]--; } S.insts.forEach(x => { for (const k in x.ov) { if (x.ov[k] === i) x.ov[k] = -2; else if (x.ov[k] > i) x.ov[k]--; } }); return out(box); }
-        if (e.target.closest('[data-giadd]')) { S.rows.push({ name: 'Novo domínio', w: 0, grupo: '', writing: false }); out(box); return box.querySelector(`[data-gin="${S.rows.length - 1}"]`)?.select(); }
-      });
-      box.addEventListener('input', e => {
-        const el = e.target;
-        if (el.dataset.giname !== undefined) { S.insts[Number(el.dataset.giname)].name = el.value; return; }
-        if (el.dataset.gin !== undefined) { S.rows[Number(el.dataset.gin)].name = el.value; box.querySelectorAll('[data-gimap] option').forEach(o => { if (o.value === el.dataset.gin) o.textContent = el.value; }); return; }
-        if (el.dataset.giw !== undefined) { const v = parseNum(el.value); S.rows[Number(el.dataset.giw)].w = Number.isFinite(v) ? v : 0; const t = tot(); const s = box.querySelector('#giSum'); s.textContent = fmtMax(t) + '%'; s.className = 'wsum ' + (Math.abs(t - 100) < 0.01 ? 'ok' : 'bad'); }
-      });
+      box.querySelector('#pgFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) load(box, f); });
       box.addEventListener('change', e => {
         const el = e.target;
-        if (el.name === 'giPick') { setPick(Number(el.value)); S.insts.forEach(x => { x.ov = {}; }); return out(box); }
-        if (el.dataset.gion !== undefined) { S.insts[Number(el.dataset.gion)].on = el.checked; return out(box); }
-        if (el.dataset.gigrp) { const [i, k] = el.dataset.gigrp.split('|'); S.insts[Number(i)].ov[k] = Number(el.value); return out(box); }
-        if (el.dataset.giterm !== undefined) { S.term = Number(el.value); return; }
-        if (el.dataset.gimap) { S.map[el.dataset.gimap] = Number(el.value); return out(box); }
-        if (el.dataset.gialso) { S.also[el.dataset.gialso] = el.checked; return; }
-        if (el.dataset.giwr !== undefined) { S.rows[Number(el.dataset.giwr)].writing = el.checked; return; }
-        if (el.dataset.gicuts !== undefined) { S.useCuts = el.checked; return; }
+        if (el.dataset.pgdom !== undefined) { const cc = Number(el.dataset.pgdom); const col = S.cols.find(x => x.c === cc); if (col) col.domainId = el.value; return; }
+        if (el.dataset.pgterm !== undefined) { S.t = Number(el.value); return; }
       });
     },
-    actions: [{ label: then ? 'Agora não (fica o exemplo da disciplina)' : 'Cancelar', run: () => after() }, { label: 'Aplicar a grelha', kind: 'primary', run: () => {
-      if (!S.rows.length) return mErr('Escolha primeiro um ficheiro ou cole o texto da grelha.');
-      if (S.rows.some(r => !String(r.name).trim())) return mErr('Há um domínio sem nome.');
-      const t = tot(); if (Math.abs(t - 100) > 0.01) return mErr(`Os pesos somam ${fmtMax(t)}%. Têm de somar 100%.`);
-      const done = [];
-      applyGrelha(c, S.rows, S.map, S.useCuts ? S.cuts : null); done.push(c.name);
-      let nMom = 0; const today = new Date().toISOString().slice(0, 10);
-      S.insts.filter(x => x.on).forEach((x, k) => {
-        const qs = [];
-        for (const g of giInstPlan(x, S.rows)) { const e = eff(x, g); if (e < 0) continue; const d = c.domains.find(dd => normalize(dd.name) === normalize(S.rows[e].name)); if (!d) continue; g.items.forEach(it => qs.push({ id: uid(), label: String(it.label), domainId: d.id, max: it.max, rubric: false })); }
-        if (!qs.length) return;
-        const order = c.domains.map(d => d.id); qs.sort((a, b) => order.indexOf(a.domainId) - order.indexOf(b.domainId));
-        const name = String(x.name || x.sheet).trim() || 'Teste importado';
-        c.moments.push({ id: uid(), name: c.moments.some(m => normalize(m.name) === normalize(name)) ? name + ' (importado)' : name, short: '', term: Math.min(S.term, terms(c).length - 1), date: today, weight: 1, mode: 'perguntas', numbering: 'dominio', questions: qs, domainIds: [], scale: ptsScale(c), scores: {}, rubrics: {}, absent: {}, created: Date.now() + k, ...(isProf(c) ? { moduleId: '' } : {}) });
-        nMom++;
-      });
-      if (nMom) done.push(`${nMom} teste(s) ou trabalho(s) criados`);
-      for (const id of Object.keys(S.also).filter(k => S.also[k])) { const x = APP.state.classes.find(k => k.id === id); if (x) { applyGrelha(x, S.rows, null, S.useCuts ? S.cuts : null); done.push(x.name); } }
-      changed(); if (nMom && !then) view.tab = 'momentos'; render(); toast(`Grelha aplicada: ${done.join(' · ')}.`, 5000); after();
+    actions: [{ label: 'Cancelar' }, { label: 'Preencher e descarregar', kind: 'primary', run: async () => {
+      if (!S.det) return mErr('Escolha primeiro o ficheiro da grelha da escola.');
+      try { await aplicarGrelhaPreenchida(c, S); toast('Grelha preenchida e guardada nas Transferências.', 5000); }
+      catch (err) { return mErr('Não foi possível preencher a grelha: ' + (err.message || err)); }
     } }] });
 }
-function applyGrelha(cls, rows, map, cuts) {
-  const used = cls.domains.filter(d => cls.moments.some(m => momentDomainIds(cls, m).includes(d.id)));
-  if (!map) { map = {}; const taken = new Set(); for (const d of cls.domains) { const i = rows.findIndex((r, k) => !taken.has(k) && normalize(r.name) === normalize(d.name)); if (i >= 0) { map[d.id] = i; taken.add(i); } } }
-  else { map = { ...map }; const taken = new Set(Object.values(map)); for (const d of cls.domains) { if (map[d.id] !== undefined) continue; const i = rows.findIndex((r, k) => !taken.has(k) && normalize(r.name) === normalize(d.name)); if (i >= 0) { map[d.id] = i; taken.add(i); } } }
-  // domínios antigos agrupados pelo domínio novo a que correspondem (pode haver vários: juntam-se)
-  const groups = {}; for (const d of cls.domains) { const i = map[d.id]; if (i !== undefined && i >= 0) (groups[i] ||= []).push(d); }
-  for (const olds of Object.values(groups)) if (olds.length > 1) giMergeDomains(cls, olds[0].id, olds.slice(1).map(d => d.id));
-  const doms = rows.map((r, i) => { const olds = groups[i] || []; return { id: olds[0] ? olds[0].id : uid(), name: String(r.name).trim(), weight: round(Number(r.w) || 0, 2), writing: !!(r.writing || olds.some(o => o.writing)) }; });
-  for (const d of used) if (!doms.some(x => x.id === d.id) && !(map[d.id] >= 0)) doms.push({ ...d, weight: 0 });
-  cls.domains = doms;
-  if (cuts && isBasic(cls)) cls.levelCuts = cuts.slice();
-}
-// Junta vários domínios num só (keep): nas perguntas muda o domínio; nas notas por domínio faz a média.
-function giMergeDomains(cls, keep, others) {
-  const all = [keep, ...others];
-  for (const m of cls.moments) {
-    if (m.mode === 'perguntas') { (m.questions || []).forEach(q => { if (others.includes(q.domainId)) q.domainId = keep; }); continue; }
-    const ids = m.domainIds || []; const present = all.filter(id => ids.includes(id)); if (!present.length) continue;
-    if (present.length > 1 || present[0] !== keep) {
-      for (const sid of Object.keys(m.scores || {})) {
-        const row = m.scores[sid]; const vals = present.map(id => row[id]).filter(v => isNum(v)).map(Number);
-        present.forEach(id => { if (id !== keep) delete row[id]; });
-        if (vals.length) row[keep] = round(sum(vals) / vals.length, 2); else delete row[keep];
+/** Edita, dentro do próprio ficheiro .xlsx (ao nível do zip), só as células dos alunos e das notas — o resto do ficheiro (logótipos, cores, tabelas) fica intacto. */
+async function aplicarGrelhaPreenchida(c, S) {
+  const X = await loadXLSX(); const t = S.t, det = S.det;
+  const students = activeStudents(c).slice().sort((a, b) => (Number(a.n) || 999) - (Number(b.n) || 999));
+  const setCell = (holder, ref, value, isText) => {
+    const re = new RegExp(`<c r="${ref}"([^>]*?)(/>|>([\\s\\S]*?)</c>)`);
+    const m = holder.xml.match(re); if (!m) return;
+    const attrs = (m[1] || '').replace(/\st="[^"]*"/, '');
+    let cellXml;
+    if (value === '' || value === null || value === undefined) cellXml = `<c r="${ref}"${attrs}/>`;
+    else if (isText) cellXml = `<c r="${ref}"${attrs} t="inlineStr"><is><t xml:space="preserve">${esc(String(value))}</t></is></c>`;
+    else cellXml = `<c r="${ref}"${attrs}><v>${value}</v></c>`;
+    holder.xml = holder.xml.slice(0, m.index) + cellXml + holder.xml.slice(m.index + m[0].length);
+  };
+  const cfb = X.CFB.read(new Uint8Array(S.buf), { type: 'array' });
+  const sheetFile = `xl/worksheets/sheet${(S.sheetIdx || 0) + 1}.xml`;
+  const idx = cfb.FullPaths.findIndex(p => p.endsWith('/' + sheetFile));
+  if (idx < 0) throw new Error('Não encontrei a folha de cálculo dentro do ficheiro.');
+  const entry = cfb.FileIndex[idx];
+  const holder = { xml: typeof entry.content === 'string' ? entry.content : new TextDecoder('utf-8').decode(entry.content) };
+  det.dataRows.forEach((r, i) => {
+    const s = students[i]; const rowNum = r + 1; if (!s) return;
+    setCell(holder, pgColLetter(det.nameCol) + rowNum, s.name, true);
+    for (const col of S.cols) {
+      if (col.kind === 'domain') {
+        if (!col.domainId) continue;
+        const d = c.domains.find(x => x.id === col.domainId); if (!d) continue;
+        const g = domainTermGrade(c, s, d.id, t);
+        setCell(holder, pgColLetter(col.c) + rowNum, g === null ? '' : round(gShow(c, g), 0), false);
+      } else if (col.kind === 'final') {
+        const fg = finalGrade(c, s, t);
+        setCell(holder, pgColLetter(col.c) + rowNum, fg ? round(isBasic(c) ? fg.pct : fg.v20, 1) : '', false);
+      } else if (col.kind === 'level') {
+        const na = notaALancar(c, s, t);
+        setCell(holder, pgColLetter(col.c) + rowNum, na.v || '', false);
       }
-      m.domainIds = [...new Set(ids.map(id => all.includes(id) ? keep : id))];
+      // 'self' (autoavaliação) fica sempre em branco — é o aluno quem a escreve
     }
-  }
+  });
+  entry.content = new TextEncoder().encode(holder.xml);
+  const out = X.CFB.write(cfb, { type: 'array', fileType: 'zip', compression: true });
+  download(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `PAUTA_${safeName(c.name)}_grelha_preenchida.xlsx`);
 }
 async function exportGrelha(c) {
   const rows = [[`Grelha de critérios — ${c.subject} — ${c.level === 'basico' ? cic(c) + ' (níveis 1 a 5)' : (LEVEL_LABEL[c.level] || '')}`], [], ['Domínio', 'Peso']];
   c.domains.filter(d => Number(d.weight) > 0).forEach(d => rows.push([d.name, fmtMax(d.weight) + '%']));
   rows.push(['Total', '100%']);
   if (isBasic(c)) { rows.push([], [`Níveis (${cic(c)})`, 'A partir de']); c.levelCuts.forEach((x, i) => rows.push(['Nível ' + (i + 2), x + '%'])); }
-  rows.push([], ['Ficheiro criado pela PAUTA. Pode alterá-lo e voltar a importá-lo em «Editar turma › Importar grelha».']);
+  rows.push([], ['Ficheiro criado pela PAUTA.']);
   await saveSheet(rows, 'Grelha', `PAUTA_grelha_${safeName(c.subject)}.xlsx`, { widths: [40, 14] });
   toast('Grelha guardada nas Transferências. Pode partilhá-la com colegas.');
 }
 document.addEventListener('click', e => {
   const c = cur(); if (!c || !APP.state) return;
-  if (e.target.closest('[data-import-grelha]')) return importGrelhaDialog(c);
   if (e.target.closest('[data-export-grelha]')) return exportGrelha(c).catch(err => toast('Não foi possível criar o Excel: ' + err.message));
+  if (e.target.closest('[data-preencher-grelha]')) return preencherGrelhaDialog(c);
 });
 
 // =====================================================================================
