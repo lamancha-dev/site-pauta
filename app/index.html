@@ -4286,7 +4286,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.43';
+const PAUTA_VERSAO = '4.44';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4338,10 +4338,13 @@ if (location.protocol === 'file:' || LOCAL) {
   // não devolve cabeçalhos CORS nesse endereço — por isso o fetch falha sempre aqui. Uma tag <script> não
   // está sujeita a CORS, por isso usamos essa via para ler a versão e o HTML mais recentes (ficheiro latest.js).
   const carregarLatest = () => new Promise((resolve, reject) => {
-    if (window.PAUTA_LATEST) return resolve(window.PAUTA_LATEST);
+    // Importante: não reaproveitar window.PAUTA_LATEST de uma verificação anterior — tem de ir sempre
+    // buscar o ficheiro mais recente, senão a PAUTA fica presa na versão que detetou da primeira vez
+    // e nunca mais vê versões seguintes enquanto a página não for fechada e reaberta.
+    delete window.PAUTA_LATEST;
     const s = document.createElement('script'); s.src = PAUTA_ONLINE + 'latest.js?t=' + Date.now();
-    s.onload = () => window.PAUTA_LATEST ? resolve(window.PAUTA_LATEST) : reject(new Error('sem dados'));
-    s.onerror = () => reject(new Error('falhou'));
+    s.onload = () => { window.PAUTA_LATEST ? resolve(window.PAUTA_LATEST) : reject(new Error('sem dados')); s.remove(); };
+    s.onerror = () => { reject(new Error('falhou')); s.remove(); };
     document.head.appendChild(s);
   });
   const avisoPen = async () => {
@@ -4400,11 +4403,11 @@ async function verificarAtualizacaoAgora() {
       v = (await r.json()).versao;
     } else {
       v = await new Promise((resolve, reject) => {
-        if (window.PAUTA_LATEST) return resolve(window.PAUTA_LATEST.versao);
+        delete window.PAUTA_LATEST;
         const s = document.createElement('script'); s.src = PAUTA_ONLINE + 'latest.js?t=' + Date.now();
         const to = setTimeout(() => reject(new Error('demorou mais de 10 segundos a responder — provavelmente bloqueado pela rede, firewall ou antivírus deste computador')), 10000);
-        s.onload = () => { clearTimeout(to); window.PAUTA_LATEST ? resolve(window.PAUTA_LATEST.versao) : reject(new Error('o ficheiro chegou, mas veio vazio')); };
-        s.onerror = () => { clearTimeout(to); reject(new Error('não consegui sequer ligar a ' + PAUTA_ONLINE + ' — provavelmente bloqueado pela rede, firewall ou antivírus deste computador')); };
+        s.onload = () => { clearTimeout(to); window.PAUTA_LATEST ? resolve(window.PAUTA_LATEST.versao) : reject(new Error('o ficheiro chegou, mas veio vazio')); s.remove(); };
+        s.onerror = () => { clearTimeout(to); reject(new Error('não consegui sequer ligar a ' + PAUTA_ONLINE + ' — provavelmente bloqueado pela rede, firewall ou antivírus deste computador')); s.remove(); };
         document.head.appendChild(s);
       });
     }
@@ -4495,6 +4498,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Corrigido um erro em que a PAUTA (pen e computador) deixava de detetar versões novas depois da primeira verificação, ficando presa numa versão antiga até se fechar e abrir de novo.',
   'Nova imagem no cabeçalho dos separadores das turmas, alinhada à direita.',
   'Nova imagem no cabeçalho de Comparar turmas, alinhada à direita.',
   'Imagem de Apoios e Sala de estudo deixa de ser cortada à esquerda: fica completa, tal como foi enviada.',
