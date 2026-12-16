@@ -542,10 +542,10 @@ textarea#licKey{font:13px/1.4 ui-monospace,Consolas,monospace;word-break:break-a
   .pdoc,.pdoc *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .pdoc{font:var(--fs,9pt)/1.2 Arial,Helvetica,sans-serif;color:#111;padding:0 .8mm 0 .3mm}
   .ph{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-bottom:3mm;padding-bottom:1.5mm;border-bottom:1.5pt solid #163a32}
-  .phl{display:flex;gap:8px;align-items:center}.phl img{height:11mm;max-width:35mm;object-fit:contain}.phl b{display:block;font-size:10pt}.phl span{font-size:8.5pt;color:#444}
+  .phl{display:flex;gap:8px;align-items:center}.phl img{height:15mm;max-width:42mm;object-fit:contain}.phl b{display:block;font-size:10pt}.phl span{font-size:8.5pt;color:#444}
   .phc{text-align:center}.phc h1{margin:0;font:600 14pt 'Lora PAUTA',Georgia,serif;color:#163a32}.phc span{font-size:8.5pt;color:#444}
-  .phr{display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:8.5pt;color:#333;text-align:right}.phr>div{display:flex;flex-direction:column;align-items:flex-end}.phr b{font-size:11pt;color:#000}.phr img{height:11mm;max-width:30mm;object-fit:contain}
-  .pmark{display:inline-flex;align-items:center;gap:1.5mm;white-space:nowrap}.pmark svg{width:4.2mm;height:4.2mm}.pmark b{font:600 9pt 'Lora PAUTA',Georgia,serif;color:#163a32}.pmark i{font-style:normal;color:#ff6a1a}
+  .phr{display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:8.5pt;color:#333;text-align:right}.phr>div{display:flex;flex-direction:column;align-items:flex-end}.phr b{font-size:11pt;color:#000}.phr img{height:15mm;max-width:36mm;object-fit:contain}
+  .pmark{display:inline-flex;align-items:center;gap:1.5mm;white-space:nowrap}.pmark svg{width:5.6mm;height:5.6mm}.pmark b{font:600 10.5pt 'Lora PAUTA',Georgia,serif;color:#163a32}.pmark i{font-style:normal;color:#ff6a1a}
   .cardh .pmark{float:right}.cardh .pmark svg{width:3.6mm;height:3.6mm}.cardh .pmark b{font-size:8pt}
   .pf .sign .pmark{margin-top:1.5mm;float:right}.pf .plic{font-size:7pt;color:#444;margin-right:3mm}
   table.pt{width:100%;border-collapse:collapse;table-layout:fixed}
@@ -4297,7 +4297,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.52';
+const PAUTA_VERSAO = '4.53';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4509,6 +4509,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Logótipos maiores nas impressões (A4): o do professor, o da escola e o da PAUTA deixam de ficar tão pequenos no cabeçalho e no rodapé das folhas.',
   'Pauta do período: a grelha de impressão passa a ser dinâmica — em vez de imprimir sempre 30 linhas, imprime o número de alunos da turma mais 2 linhas em branco (até ao máximo de 30), para turmas pequenas não terem muitas linhas vazias.',
   'Retirada a antiga «Importar grelha da escola» (domínios/pesos e testes a partir de Excel, Word ou PDF): já não fazia falta, porque os domínios editam-se diretamente em «Editar turma». No lugar, entra «Preencher grelha da escola»: carregue o ficheiro em branco da grelha de registo da sua escola (Excel) e a PAUTA devolve-o já preenchido com o nome de cada aluno, as notas de cada domínio, a classificação final e o nível — sem tocar em mais nada do ficheiro (logótipos, cores, tabelas). A autoavaliação fica sempre em branco, para o aluno escrever.',
   'Grelha de oralidade: a nota final de cada domínio passa a ter um campo editável — continua a vir do cálculo automático a partir dos parâmetros, mas agora pode escrever diretamente o valor que quiser, sem ter de ajustar parâmetro a parâmetro. Um botão «Usar o cálculo automático» repõe o valor calculado.',
