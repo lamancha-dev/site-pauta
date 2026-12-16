@@ -3385,8 +3385,9 @@ function pautaScreenHTML(c) {
   }).join('');
   const missing = new Map(); students.forEach(s => { const fg = finalGrade(c, s, t); (fg ? fg.missing : c.domains.filter(d => Number(d.weight) > 0).map(d => d.name)).forEach(x => { if (!missing.has(x)) missing.set(x, []); missing.get(x).push(s.name); }); });
   const poucaEvidencia = cols.filter(({ d, ms }) => !d.direct && Number(d.weight) > 0 && ms.length < 2).map(({ d, ms }) => ({ d, n: ms.length }));
+  const nSemDecisao = students.filter(s => !isNum(tn(s.id).final) && finalGrade(c, s, t)).length;
   return `<div class="phead"><div><h2>Pauta do ${esc(T)}</h2><p>Por domínio: a nota de cada momento (${basic ? 'em %' : '0–20'}), a média e o valor ponderado pelo peso. A PAUTA calcula a proposta; à direita regista a autoavaliação, a classificação final que decide e observações.${c.cumulative && t > 0 ? ' Inclui os momentos dos períodos anteriores (avaliação contínua).' : ''}</p></div>
-    <div class="btnrow"><button class="btn ${compact ? 'primary' : ''}" data-toggle-compact title="Esconde as notas de cada teste e mostra só a nota de cada domínio, para não ter de andar para os lados">${ic('grid')}${compact ? 'Ver todos os momentos' : 'Ver só as notas de domínio'}</button><button class="btn primary" data-print-pauta>${ic('print')}Imprimir pauta (A4)</button><button class="btn" data-excel-pauta>${ic('excel')}Excel</button><button class="btn" data-inovar>${ic('check')}Passar para o Inovar</button><button class="btn" data-check-inovar>${ic('search')}Conferir com o Inovar</button>${locked ? `<button class="btn" data-reabrir-periodo>${ic('lock')}Reabrir período</button>` : `<button class="btn" data-fechar-periodo>${ic('lock')}Fechar período</button>`}<button class="btn" data-historico>${ic('help')}Histórico</button><button class="btn" data-period-ranking="${t}">${ic('chart')}Top 3</button></div></div>
+    <div class="btnrow"><button class="btn ${compact ? 'primary' : ''}" data-toggle-compact title="Esconde as notas de cada teste e mostra só a nota de cada domínio, para não ter de andar para os lados">${ic('grid')}${compact ? 'Ver todos os momentos' : 'Ver só as notas de domínio'}</button><button class="btn" data-validate-pauta ${locked || !nSemDecisao ? 'disabled' : ''} title="Define a classificação final de cada aluno sem decisão igual à proposta da PAUTA — continua a poder alterar depois, um a um">${ic('check')}Validar propostas${nSemDecisao ? ` (${nSemDecisao})` : ''}</button><button class="btn primary" data-print-pauta>${ic('print')}Imprimir pauta (A4)</button><button class="btn" data-excel-pauta>${ic('excel')}Excel</button><button class="btn" data-inovar>${ic('check')}Passar para o Inovar</button><button class="btn" data-check-inovar>${ic('search')}Conferir com o Inovar</button>${locked ? `<button class="btn" data-reabrir-periodo>${ic('lock')}Reabrir período</button>` : `<button class="btn" data-fechar-periodo>${ic('lock')}Fechar período</button>`}<button class="btn" data-historico>${ic('help')}Histórico</button><button class="btn" data-period-ranking="${t}">${ic('chart')}Top 3</button></div></div>
     ${locked ? `<div class="alert soft">${ic('lock')}<span><b>Período fechado</b> em ${esc(whenTxt(lockInfo.at))}. As notas e decisões ficam bloqueadas para não serem alteradas por engano. Se precisar de corrigir algo, use «Reabrir período» — fica registado no histórico.</span></div>` : ''}
     ${distributionHTML(c, t)}
     ${negativeNamesHTML(c, t)}
@@ -4297,7 +4298,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.53';
+const PAUTA_VERSAO = '4.54';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4509,6 +4510,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Pauta do período: novo botão «Validar propostas» — define de uma vez a classificação final de todos os alunos ainda sem decisão, igual à proposta da PAUTA (continua a poder alterar cada aluno à mão, um a um, a qualquer momento).',
   'Logótipos maiores nas impressões (A4): o do professor, o da escola e o da PAUTA deixam de ficar tão pequenos no cabeçalho e no rodapé das folhas.',
   'Pauta do período: a grelha de impressão passa a ser dinâmica — em vez de imprimir sempre 30 linhas, imprime o número de alunos da turma mais 2 linhas em branco (até ao máximo de 30), para turmas pequenas não terem muitas linhas vazias.',
   'Retirada a antiga «Importar grelha da escola» (domínios/pesos e testes a partir de Excel, Word ou PDF): já não fazia falta, porque os domínios editam-se diretamente em «Editar turma». No lugar, entra «Preencher grelha da escola»: carregue o ficheiro em branco da grelha de registo da sua escola (Excel) e a PAUTA devolve-o já preenchido com o nome de cada aluno, as notas de cada domínio, a classificação final e o nível — sem tocar em mais nada do ficheiro (logótipos, cores, tabelas). A autoavaliação fica sempre em branco, para o aluno escrever.',
@@ -5423,6 +5425,17 @@ function gridBasicHTML(c) {
     ${students.length ? `<div class="tablewrap"><table class="grade pauta gfinal"><thead><tr>${head1}</tr><tr>${head2}</tr></thead><tbody>${body}</tbody></table></div>` : '<div class="empty sm"><p>Adicione alunos para ver a grelha.</p></div>'}
     <p class="legend">* falta a nota de algum domínio (pesos redistribuídos pelos restantes). Na evolução, a cinzento: proposta ainda não decidida. ▲▼ subida/descida em relação ao período anterior. Passe o rato sobre «Ajustado» para ver o registo da alteração.</p>`;
 }
+function validateAllPauta(c, t) {
+  let n = 0;
+  for (const s of activeStudents(c)) {
+    if (isNum(c.termNotes?.[t]?.[s.id]?.final)) continue;
+    const fg = finalGrade(c, s, t); if (!fg) continue;
+    c.termNotes ||= {}; c.termNotes[t] ||= {}; const row = (c.termNotes[t][s.id] ||= {});
+    const v = c.level === 'basico' ? basicLevel(c, fg.pct) : Math.round(fg.v20);
+    row.final = v; logFinal(row, null, v, v, 'validar'); n++;
+  }
+  if (n) changed(); render(); toast(`${n} proposta(s) validada(s). Pode sempre ajustar a classificação final de qualquer aluno no menu.`, 4500);
+}
 function validateAllBasic(c, t) {
   let n = 0;
   for (const s of activeStudents(c)) {
@@ -5704,6 +5717,7 @@ document.addEventListener('click', async e => {
   if ((el = t.closest('[data-mod]'))) { view.mod = el.dataset.mod; return render(); }
   if ((el = t.closest('[data-gmode]'))) { view.gmode = el.dataset.gmode; return render(); }
   if (t.closest('[data-ginst]')) { view.gInst = !view.gInst; return render(); }
+  if (t.closest('[data-validate-pauta]')) return validateAllPauta(c, view.term);
   if (t.closest('[data-validate-all]')) return isProf(c) ? validateAllProf(c) : validateAllBasic(c, view.term);
   if ((el = t.closest('[data-tnok]'))) return validateOneBasic(c, view.term, el.dataset.tnok);
   if ((el = t.closest('[data-mfok]'))) { const s = c.students.find(x => x.id === el.dataset.mfok); const r = modStatus(c, s, view.gmod); if (r.prop === null) return; if (r.g.pending && !(await confirmBox('Há avaliações por corrigir', `${esc(s.name)} ainda tem avaliações deste módulo por corrigir. Validar mesmo assim a proposta (${r.prop})?`, 'Validar'))) return; setModFinal(c, view.gmod, s.id, r.prop, 'validar'); changed(); return render(); }
