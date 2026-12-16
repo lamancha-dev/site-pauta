@@ -1195,7 +1195,7 @@ async function persist() {
       try { await writePen(env); APP.folderVersion = v; }
       catch (e) { penOff(APP.folder, 'absent'); setTimeout(() => syncPen(), 50); }   // pen retirada ou alterada noutro computador: volta a sincronizar sozinha
     }
-  } catch (e) { APP.error = 'local'; console.error(e); }
+  } catch (e) { APP.error = (e && (e.name === 'QuotaExceededError' || /quota/i.test(e.message || ''))) ? 'quota' : 'local'; console.error(e); }
   finally { APP.saving = false; refreshSaveStatus(); if (APP.version !== v) { clearTimeout(saveTimer); saveTimer = setTimeout(persist, 300); } }
 }
 async function writeFolderFile(dir, name, env) {
@@ -1442,7 +1442,8 @@ function refreshSaveStatus() {
   $('#dataMenu').hidden = false;
   $('#btnSync').hidden = false;
   const pending = APP.version !== APP.savedVersion || APP.saving;
-  if (APP.error === 'local') set('bad', 'Erro ao guardar', 'Guarde uma cópia de segurança');
+  if (APP.error === 'quota') set('bad', 'Sem espaço para guardar', 'Liberte espaço no computador e guarde uma cópia de segurança');
+  else if (APP.error === 'local') set('bad', 'Erro ao guardar', 'Guarde uma cópia de segurança');
   else if (pending) set('busy', 'A guardar…', APP.folder ? 'neste computador e na pen' : 'neste computador');
   else if (APP.folder) set('ok', 'Tudo guardado', `neste computador e na pen «${penName(APP.folder)}»`);
   else if (APP.remembered) {
@@ -2381,7 +2382,7 @@ function processarDitado(texto) {
       const st = sn !== null ? activeStudents(c).find(s => Number(s.n) === sn) : null;
       if (!st) { toast(sn === null ? 'Diga primeiro o número do aluno, antes das cotações.' : `Não há aluno n.º ${sn}.`, 3200); return; }
       DICT.sn = sn; DICT.qChanged = false;
-      const cells = m.questions.map(q => ({ qid: q.id, label: q.label, el: document.querySelector(`#gradeTable tr[data-row="${st.id}"] input[data-s="${st.id}"][data-k="${q.id}"]`) }));
+      const cells = m.questions.map(q => { const key = q.splitCL ? q.id + '__c' : q.id; return { qid: key, label: q.label + (q.splitCL ? ' (C)' : ''), el: document.querySelector(`#gradeTable tr[data-row="${st.id}"] input[data-s="${st.id}"][data-k="${key}"]`) }; });
       const n = Math.min(cells.length, parsed.values.length);
       const applied = [];
       for (let i = 0; i < n; i++) {
@@ -2434,7 +2435,9 @@ function processarDitado(texto) {
         const st = activeStudents(c).find(s => Number(s.n) === DICT.sn);
         if (st) {
           const tr = document.querySelector(`#gradeTable tr[data-row="${st.id}"]`);
-          const input = (tr && tr.querySelector(`input[data-s="${st.id}"][data-k="${DICT.qid}"]`)) || (tr && tr.querySelector('input[data-s]'));
+          const qq = m.questions && m.questions.find(x => x.id === DICT.qid);
+          const key = qq && qq.splitCL ? DICT.qid + '__c' : DICT.qid;
+          const input = (tr && tr.querySelector(`input[data-s="${st.id}"][data-k="${key}"]`)) || (tr && tr.querySelector('input[data-s]'));
           if (input && !input.disabled) {
             input.value = String(n); onGradeInput(input);
             input.classList.add('jumpflash'); setTimeout(() => input.classList.remove('jumpflash'), 1800);
@@ -2461,7 +2464,7 @@ function questionModeHTML(c, m, students) {
     const cell = q.rubric ? `<button class="rubbtn ${scoreOf(m, s.id, q.id) !== null ? 'has' : ''}" data-rubric="${s.id}|${q.id}|${q.max}" title="Corrigir com a rubrica de exame">${scoreOf(m, s.id, q.id) !== null ? fmt(scoreOf(m, s.id, q.id), 1) : 'Rubrica'}</button>`
       : q.splitCL ? `<span class="splitin">${splitPart('c', q.c)}<small>C</small>${splitPart('cl', q.cl)}<small>CL</small></span>`
       : `<input data-s="${s.id}" data-k="${q.id}" data-max="${q.max}" value="${isNA(m, s.id, q.id) ? 'x' : isNF(m, s.id, q.id) ? 'NF' : scoreOf(m, s.id, q.id) ?? ''}" class="${isNA(m, s.id, q.id) ? 'na' : isNF(m, s.id, q.id) ? 'nf' : ''}" ${s.medidas ? '' : 'inputmode="decimal"'} ${ab ? 'disabled' : ''} aria-label="${esc(s.name)} pergunta ${esc(q.label)}">`;
-    return `<tr class="${ab ? 'absent' : ''}" data-row="${s.id}"><td class="n">${s.n || ''}</td><td class="nm">${esc(s.name)}${medBadge(s)}<button type="button" class="link msbtn" data-move-scores="${s.id}" title="Mover ou trocar as classificações deste aluno neste momento com as de outro aluno">${ic('sync')}</button><button type="button" class="link msbtn" data-realign-down="${s.id}" title="A partir daqui, os valores desta coluna ficaram uma linha acima da conta — descer uma linha">↓</button></td><td class="in wide">${cell}</td><td class="dt" data-dt="${s.id}|${q.domainId}"></td><td class="res" data-res="${s.id}"></td></tr>`;
+    return `<tr class="${ab ? 'absent' : ''}" data-row="${s.id}"><td class="n">${s.n || ''}</td><td class="nm">${esc(s.name)}${medBadge(s)}<button type="button" class="link msbtn" data-move-scores="${s.id}" title="Mover ou trocar as classificações deste aluno neste momento com as de outro aluno">${ic('sync')}</button>${q.splitCL ? '' : `<button type="button" class="link msbtn" data-realign-down="${s.id}" title="A partir daqui, os valores desta coluna ficaram uma linha acima da conta — descer uma linha">↓</button>`}</td><td class="in wide">${cell}</td><td class="dt" data-dt="${s.id}|${q.domainId}"></td><td class="res" data-res="${s.id}"></td></tr>`;
   }).join('');
   return `<div class="panel" style="margin-bottom:14px">
     <div class="phead"><h2>${esc(D(q.domainId).name)}${q.sub ? ' · ' + esc(q.sub) : ''} · pergunta ${esc(q.label)}<small style="font-weight:500;color:var(--graph)"> (${fmtMax(q.max)} pontos)</small></h2>
@@ -2531,7 +2534,7 @@ function afterMomentRender() {
       if (jf.value.trim() === '' || n === null || Number.isNaN(n)) { if (info) { info.textContent = 'Escreva o número do aluno.'; info.className = ''; } return; }
       const st = activeStudents(c).find(s => Number(s.n) === n);
       if (!st) { if (info) { info.textContent = `Não há aluno n.º ${n}.`; info.className = 'has'; } return; }
-      const qid = view.qid; const el = $(`#gradeTable input[data-s="${st.id}"][data-k="${qid}"]`);
+      const qid = view.qid; const qq = m.questions && m.questions.find(x => x.id === qid); const key = qq && qq.splitCL ? qid + '__c' : qid; const el = $(`#gradeTable input[data-s="${st.id}"][data-k="${key}"]`);
       if (!el || el.disabled) { if (info) { info.textContent = `Há falta registada para ${esc(st.name.split(' ')[0])}.`; info.className = 'has'; } return; }
       const atual = el.value;
       if (info) { info.textContent = `${n} · ${st.name.split(' ')[0]}${atual ? ` (já tem ${atual})` : ''}`; info.className = atual ? 'has' : 'done'; }
@@ -3143,8 +3146,12 @@ function openRealignDown(fromSid) {
 function openRealignRight(sid, fromQid) {
   const c = cur(), m = curMoment(); const s = c.students.find(x => x.id === sid); if (!s || !m) return;
   const idx = m.questions.findIndex(q => q.id === fromQid); if (idx < 0) return;
-  const qs = m.questions.slice(idx);
-  if (qs.length < 2) return toast('Não há mais perguntas a seguir a esta.', 3500);
+  let qs = m.questions.slice(idx);
+  // Perguntas divididas (C/CL) têm duas notas, não uma só — não dá para as "avançar uma coluna" sem ambiguidade; o realinhamento para aqui.
+  const cortIdx = qs.findIndex((q, i) => i > 0 && q.splitCL);
+  const cortada = cortIdx >= 0;
+  if (cortada) qs = qs.slice(0, cortIdx);
+  if (qs.length < 2) return toast('Não há mais perguntas a seguir a esta que possam ser realinhadas (a pergunta seguinte está dividida em C/CL).', 4500);
   const before = qs.map(q => cellSnap(m, sid, q.id));
   const linhas = qs.map((q, i) => {
     const origem = i === 0 ? null : before[i - 1];
@@ -3152,7 +3159,7 @@ function openRealignRight(sid, fromQid) {
   }).join('');
   modal({
     title: `Avançar uma coluna — ${esc(s.name)}`, wide: true,
-    intro: `A partir da pergunta ${esc(qs[0].label)}, cada pergunta passa a ter o valor da pergunta anterior; a primeira fica em branco, pronta a corrigir.`,
+    intro: `A partir da pergunta ${esc(qs[0].label)}, cada pergunta passa a ter o valor da pergunta anterior; a primeira fica em branco, pronta a corrigir.` + (cortada ? ' A pergunta dividida em C/CL logo a seguir a estas não é tocada — corrija-a à mão, se for preciso.' : ''),
     body: `<div class="msprev" style="max-height:340px;overflow:auto">${linhas}</div>`,
     actions: [{
       label: 'Confirmar', kind: 'primary', run: () => {
@@ -4032,7 +4039,16 @@ function lockScreen(msg = '') {
     let env, data, key;
     try { env = await idbGet('vault'); ({ data, key } = await decryptEnvelope(env, pw)); }
     catch (e) { $('#gerr').textContent = 'Palavra-passe errada. Tente de novo. Confirme as maiúsculas e use «Mostrar» para ver o que escreveu.'; $('#pgo').disabled = false; $('#pw').select(); return; }
-    if (!validState(data)) { $('#gerr').textContent = 'A palavra-passe está certa, mas os dados deste computador estão num formato que a PAUTA não reconhece. Use «Abrir dados de uma pen ou ficheiro» com uma cópia de segurança.'; $('#pgo').disabled = false; return; }
+    if (!validState(data)) {
+      // Os dados mais recentes não se reconhecem (possível gravação corrompida) — tenta a cópia interna de segurança de antes da última alteração.
+      let rec = null;
+      try { const envAnt = await idbGet('vault_anterior'); if (envAnt) { const r = await decryptEnvelope(envAnt, pw); if (validState(r.data)) rec = { env: envAnt, data: r.data, key: r.key }; } } catch (e) { }
+      if (!rec) { $('#gerr').textContent = 'A palavra-passe está certa, mas os dados deste computador estão num formato que a PAUTA não reconhece. Use «Abrir dados de uma pen ou ficheiro» com uma cópia de segurança.'; $('#pgo').disabled = false; return; }
+      $('#gerr').textContent = '';
+      await idbPut('vault', rec.env); // repõe já a cópia boa, para não voltar a tentar abrir a versão danificada
+      env = rec.env; data = rec.data; key = rec.key;
+      setTimeout(() => toast('Os dados mais recentes estavam danificados — foi aberta automaticamente a cópia de segurança de momentos antes. Verifique se falta alguma nota muito recente.', 9000), 1200);
+    }
     APP.state = data; APP.key = key; APP.salt = unb64(env.salt); APP.demo = false; APP.version = APP.savedVersion = 0;
     try { closeGate(); go('home'); }
     catch (e) { console.error(e); toast('Os dados abriram, mas houve um erro a mostrar o ecrã: ' + (e.message || e) + '. Os dados não se perderam.', 9000); }
@@ -4311,7 +4327,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.56';
+const PAUTA_VERSAO = '4.57';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4523,6 +4539,8 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Reforço de fiabilidade: se os dados mais recentes deste computador ficarem danificados, a PAUTA tenta sozinha abrir a cópia de segurança de momentos antes, em vez de pedir uma cópia externa. Também passa a avisar claramente quando falta espaço no computador para guardar.',
+  'Nas perguntas de Educação Literária com cotação dividida (C / CL), o ditado por voz e a pesquisa pelo número do aluno passam a funcionar também nessas perguntas (preenchem a parte do Conteúdo); e o botão de realinhar avisa quando uma pergunta dividida fica de fora, em vez de arriscar misturar as notas.',
   'Nas perguntas de Educação Literária com cotação dividida (C / CL), a correção passa a pedir as duas notas separadamente (uma caixa para Conteúdo, outra para Correção Linguística) — a PAUTA soma as duas automaticamente para a nota da pergunta.',
   'Ao atribuir a cotação de uma pergunta, pode agora marcar «Dividir C / CL» e introduzir separadamente os pontos de Conteúdo e de Correção Linguística — a PAUTA soma os dois automaticamente e mostra a divisão junto da cotação na grelha de correção.',
   'Pauta do período: novo botão «Validar propostas» — define de uma vez a classificação final de todos os alunos ainda sem decisão, igual à proposta da PAUTA (continua a poder alterar cada aluno à mão, um a um, a qualquer momento).',
@@ -5166,7 +5184,7 @@ function openUndoFill() {
 async function closeApp() {
   if (!APP.demo && APP.key) {
     toast('A guardar…'); await persist();
-    if (APP.version !== APP.savedVersion || APP.error === 'local') return modal({ title: 'Ainda não foi possível guardar', intro: 'Espere uns segundos e tente fechar de novo. Se o problema continuar, use «Os meus dados → Guardar cópia de segurança».', actions: [{ label: 'Compreendi', kind: 'primary' }] });
+    if (APP.version !== APP.savedVersion || APP.error === 'local' || APP.error === 'quota') return modal({ title: 'Ainda não foi possível guardar', intro: APP.error === 'quota' ? 'Falta espaço neste computador para guardar as alterações. Liberte espaço e tente fechar de novo. Enquanto isso, use «Os meus dados → Guardar cópia de segurança» para não arriscar perder nada.' : 'Espere uns segundos e tente fechar de novo. Se o problema continuar, use «Os meus dados → Guardar cópia de segurança».', actions: [{ label: 'Compreendi', kind: 'primary' }] });
   }
   APP.state = null; APP.key = null; APP.folder = null; APP.remembered = null; APP.penIssue = ''; APP.keys = {}; APP.penMtime = null; $('#main').innerHTML = '';
   gate(`<h1>A PAUTA foi fechada.</h1><p>${APP.demo ? 'O modo de experiência terminou.' : 'Está tudo guardado.'} Já pode fechar esta janela ou retirar a pen.</p><button class="btn primary lg" id="reopen">Voltar a abrir</button>`);
