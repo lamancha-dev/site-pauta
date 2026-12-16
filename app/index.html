@@ -652,6 +652,7 @@ textarea#licKey{font:13px/1.4 ui-monospace,Consolas,monospace;word-break:break-a
 .grade input[data-s].na{color:#2d4fa8;background:#eef2fd;border-bottom-color:#a9bbe8}
 .grade input[data-s].nf{color:var(--bad);background:#fdeeee;border-bottom-color:#e8a9a9;font-weight:700}
 .grade input[data-s].suspect{background:#fff6e0;border-bottom-color:var(--warn)}
+.splitin{display:inline-flex;align-items:center;gap:2px}.splitin input[data-s]{width:34px}.splitin small{color:var(--graph);font-size:10.5px;margin-right:4px}
 /* PAUTA 3.1 — escalas por nível, ensino profissional e grelhas finais */
 .qtot.over{color:var(--bad);font-weight:700}
 .seg.modseg{flex-wrap:wrap;max-width:100%}
@@ -885,7 +886,11 @@ const domainSubs = (m, did) => [...new Set((m.questions || []).filter(q => q.dom
 const subWeight = (m, did, sub) => { const w = Number(m.subw?.[did]?.[sub]); return Number.isFinite(w) && w >= 0 ? w : 1; };
 const domainQuestions0 = (m, did) => m.mode === 'perguntas' ? m.questions.filter(q => q.domainId === did) : [];
 function domainMaxIn(m, did) { return m.mode === 'perguntas' ? sum(domainQuestions(m, did).map(q => Number(q.max) || 0)) : (Number(m.scale) || 200); }
-const scoreOf = (m, sid, key) => { const v = m.scores?.[sid]?.[key]; return isNum(v) ? Number(v) : null; };
+const scoreOf = (m, sid, key) => {
+  const q = m.mode === 'perguntas' ? m.questions?.find(x => x.id === key) : null;
+  if (q?.splitCL) { const vc = m.scores?.[sid]?.[key + '__c'], vcl = m.scores?.[sid]?.[key + '__cl']; if (!isNum(vc) || !isNum(vcl)) return null; return Number(vc) + Number(vcl); }
+  const v = m.scores?.[sid]?.[key]; return isNum(v) ? Number(v) : null;
+};
 const isAbsent = (m, sid) => !!m.absent?.[sid];
 // Alunos com medidas de suporte: uma pergunta pode «não se aplicar» (x); a cotação do domínio ajusta-se.
 const isNA = (m, sid, qid) => !!m.na?.[sid]?.[qid];
@@ -2038,10 +2043,10 @@ function momentForm(c, existing = null) {
         ${subRow}${qs.length ? '<div class="qrow qhead"><span class="ql">Pergunta</span><span class="qm">Cotação</span></div>' : ''}${qs.map(q => `<div class="qrow"><input class="ql" data-ql="${q.id}" value="${esc(q.label)}" aria-label="Pergunta" placeholder="N.º">
           ${q.splitCL ? `<span class="qsplit"><input class="qm" data-qc="${q.id}" value="${esc(isNum(q.c) ? q.c : '')}" inputmode="decimal" aria-label="Cotação de Conteúdo (C)" placeholder="C" style="width:44px"><span class="unit">C</span><input class="qm" data-qcl="${q.id}" value="${esc(isNum(q.cl) ? q.cl : '')}" inputmode="decimal" aria-label="Cotação de Correção Linguística (CL)" placeholder="CL" style="width:44px"><span class="unit">CL</span><b class="qsum" title="Cotação total (C + CL), calculada automaticamente">= ${fmtMax(q.max)} pts</b></span>`
             : `<input class="qm" data-qm="${q.id}" value="${esc(q.max)}" inputmode="decimal" aria-label="Cotação"><span class="unit">pontos</span>`}
-          <label class="rubchk" title="Divide a cotação desta pergunta entre Conteúdo (C) e Correção Linguística (CL) — a PAUTA soma as duas partes"><input type="checkbox" data-qsplit="${q.id}" ${q.splitCL ? 'checked' : ''}>Dividir C / CL</label>
+          ${!q.rubric && (/litera/i.test(d.name) || /litera/i.test(q.sub || '')) ? `<label class="rubchk" title="Divide a cotação desta pergunta entre Conteúdo (C) e Correção Linguística (CL) — a PAUTA soma as duas partes e pede as duas notas separadamente ao corrigir"><input type="checkbox" data-qsplit="${q.id}" ${q.splitCL ? 'checked' : ''}>Dividir C / CL</label>` : ''}
           ${(conteudosOf(c).length || m.questions.some(x => x.sub)) ? `<select class="qmv qsub" data-qsub="${q.id}" title="Conteúdo desta pergunta" aria-label="Conteúdo desta pergunta"><option value="">Conteúdo: —</option>${[...new Set([...conteudosOf(c), ...m.questions.map(x => x.sub).filter(Boolean)])].map(x => `<option value="${esc(x)}" ${x === q.sub ? 'selected' : ''}>Conteúdo: ${esc(x)}</option>`).join('')}</select>` : ''}
           ${c.domains.length > 1 ? `<select class="qmv" data-qmv="${q.id}" title="Mudar esta pergunta para outro domínio (as notas já lançadas mantêm-se)" aria-label="Domínio desta pergunta">${c.domains.map(x => `<option value="${x.id}" ${x.id === q.domainId ? 'selected' : ''}>Conta para: ${esc(x.name)}</option>`).join('')}</select>` : ''}
-          ${writingOK(d) ? `<label class="rubchk"><input type="checkbox" data-qr="${q.id}" ${q.rubric ? 'checked' : ''}>Texto corrigido com a rubrica de exame</label>` : ''}
+          ${writingOK(d) && !q.splitCL ? `<label class="rubchk"><input type="checkbox" data-qr="${q.id}" ${q.rubric ? 'checked' : ''}>Texto corrigido com a rubrica de exame</label>` : ''}
           <button type="button" class="btn xs icon" data-delq="${q.id}" aria-label="Apagar pergunta">${ic('x')}</button></div>`).join('')}
         </div>`;
     }).join('') + `<p class="hint">Use «+ Pergunta» para acrescentar perguntas e «Dividir ${S}» para repartir a cotação igualmente. ${isBasic(c) ? cic(c) + ': cada domínio tem no máximo 100 pontos; o resultado é a percentagem obtida.' : 'Cada domínio tem no máximo 200 pontos (20 valores).'} Se cotar o domínio com menos pontos, a PAUTA calcula a percentagem sobre a cotação que definiu.</p>`;
@@ -2129,12 +2134,13 @@ function momentHTML() {
   const D = id => c.domains.find(d => d.id === id);
   const rubricCell = (sid, key, max) => { const v = scoreOf(m, sid, key); return `<button class="rubbtn ${v !== null ? 'has' : ''}" data-rubric="${sid}|${key}|${max}" title="Corrigir com a rubrica de exame">${v !== null ? fmt(v, 1) : 'Rubrica'}</button>`; };
   const oralCell = (sid, did, max) => { const v = scoreOf(m, sid, did); return `<button class="rubbtn ${v !== null ? 'has' : ''}" data-oral="${sid}|${did}|${max}" title="Classificar com a grelha de oralidade">${v !== null ? fmt(v, 1) : 'Grelha'}</button>`; };
+  const splitTd = (s, q, ab) => { const part = (p, mx) => { const key = q.id + '__' + p; const v = scoreOf(m, s.id, key); return `<input data-s="${s.id}" data-k="${key}" data-max="${mx}" value="${isNA(m, s.id, key) ? 'x' : isNF(m, s.id, key) ? 'NF' : v ?? ''}" class="split ${isNA(m, s.id, key) ? 'na' : isNF(m, s.id, key) ? 'nf' : ''}${v === null && !isNA(m, s.id, key) ? ' unfilled' : ''}" inputmode="decimal" ${ab ? 'disabled' : ''} aria-label="${esc(s.name)} pergunta ${esc(q.label)} ${p === 'c' ? 'Conteúdo' : 'Correção Linguística'}">`; }; return `<td class="in split" data-col="${q.id}"><span class="splitin">${part('c', q.c)}<small>C</small>${part('cl', q.cl)}<small>CL</small></span></td>`; };
   const hasSub = momentHasSub(m); const RS = hasSub ? 3 : 2; let headS = '';
   let head1 = `<th rowspan="${RS}" class="n">N.º</th><th rowspan="${RS}" class="nm">Aluno</th>`, head2 = '';
   if (m.mode === 'perguntas') {
     for (const id of ids) { const qs = domainQuestions(m, id); const sc = subCols(m, id); head1 += `<th colspan="${qs.length + 1 + (sc ? sc.length : 0)}" class="dg">${esc(D(id).name)}</th>`;
       if (hasSub) headS += subGroups(qs).map(g => `<th colspan="${g.n + (sc ? 1 : 0)}" class="sub">${esc(g.sub || '—')}</th>`).join('') + `<th rowspan="2" class="dt">Domínio<small>${isBasic(c) ? '/100 · %' : '/200 · /20'}</small></th>`;
-      head2 += subJoin(m, id, qs.map(q => `<th class="q" data-col="${q.id}">${esc(q.label)}<small>${fmtMax(q.max)}${q.splitCL ? ` (C ${fmtMax(q.c)} + CL ${fmtMax(q.cl)})` : ''}</small>${q.rubric ? '' : `<button class="fillbtn" data-fill="${q.id}|${q.max}|${esc(D(id).name + ' · ' + q.label)}" title="Dar a mesma pontuação a todos">Preencher</button>`}</th>`), g => `<th class="st">Nota<small>${esc(g.sub || '—')}</small></th>`) + (hasSub ? '' : `<th class="dt">Domínio<small>${isBasic(c) ? '/100 · %' : '/200 · /20'}</small></th>`); }
+      head2 += subJoin(m, id, qs.map(q => `<th class="q" data-col="${q.id}">${esc(q.label)}<small>${fmtMax(q.max)}${q.splitCL ? ` (C ${fmtMax(q.c)} + CL ${fmtMax(q.cl)})` : ''}</small>${q.rubric || q.splitCL ? '' : `<button class="fillbtn" data-fill="${q.id}|${q.max}|${esc(D(id).name + ' · ' + q.label)}" title="Dar a mesma pontuação a todos">Preencher</button>`}</th>`), g => `<th class="st">Nota<small>${esc(g.sub || '—')}</small></th>`) + (hasSub ? '' : `<th class="dt">Domínio<small>${isBasic(c) ? '/100 · %' : '/200 · /20'}</small></th>`); }
   } else {
     for (const id of ids) head1 += `<th rowspan="2" class="dg one" data-col="${id}">${esc(D(id).name)}<small>0 a ${m.scale || 200}${Number(m.scale) === 20 ? ' valores' : ' pontos'}</small>${m.oralRubric?.[id] ? `<button class="fillbtn" data-group-oral="${id}|${m.scale || 200}" title="Avaliar vários alunos juntos (apresentação em grupo), com um só cronómetro">${ic('users')}Grupo</button>` : `<button class="fillbtn" data-fill="${id}|${m.scale || 200}|${esc(D(id).name)}" title="Dar a mesma nota a todos">Preencher</button>`}</th>`;
   }
@@ -2144,7 +2150,7 @@ function momentHTML() {
     const ab = isAbsent(m, s.id); let cells = '';
     if (m.mode === 'perguntas') {
       for (const id of ids) {
-        cells += subJoin(m, id, domainQuestions(m, id).map(q => q.rubric ? `<td class="in" data-col="${q.id}">${rubricCell(s.id, q.id, q.max)}</td>` : `<td class="in" data-col="${q.id}"><input data-s="${s.id}" data-k="${q.id}" data-max="${q.max}" value="${isNA(m, s.id, q.id) ? 'x' : isNF(m, s.id, q.id) ? 'NF' : scoreOf(m, s.id, q.id) ?? ''}" class="${isNA(m, s.id, q.id) ? 'na' : isNF(m, s.id, q.id) ? 'nf' : ''}${scoreOf(m, s.id, q.id) === null && !isNA(m, s.id, q.id) ? ' unfilled' : ''}" ${s.medidas ? '' : 'inputmode="decimal"'} ${ab ? 'disabled' : ''} aria-label="${esc(s.name)} pergunta ${esc(q.label)}">${ab ? '' : `<button type="button" class="realignr" data-realign-right="${s.id}|${q.id}" title="A partir daqui, as perguntas seguintes deste aluno ficaram uma coluna à frente da conta — avançar uma coluna">→</button>`}</td>`), (g, gi) => `<td class="st" data-st="${s.id}|${id}|${gi}"></td>`);
+        cells += subJoin(m, id, domainQuestions(m, id).map(q => q.rubric ? `<td class="in" data-col="${q.id}">${rubricCell(s.id, q.id, q.max)}</td>` : q.splitCL ? splitTd(s, q, ab) : `<td class="in" data-col="${q.id}"><input data-s="${s.id}" data-k="${q.id}" data-max="${q.max}" value="${isNA(m, s.id, q.id) ? 'x' : isNF(m, s.id, q.id) ? 'NF' : scoreOf(m, s.id, q.id) ?? ''}" class="${isNA(m, s.id, q.id) ? 'na' : isNF(m, s.id, q.id) ? 'nf' : ''}${scoreOf(m, s.id, q.id) === null && !isNA(m, s.id, q.id) ? ' unfilled' : ''}" ${s.medidas ? '' : 'inputmode="decimal"'} ${ab ? 'disabled' : ''} aria-label="${esc(s.name)} pergunta ${esc(q.label)}">${ab ? '' : `<button type="button" class="realignr" data-realign-right="${s.id}|${q.id}" title="A partir daqui, as perguntas seguintes deste aluno ficaram uma coluna à frente da conta — avançar uma coluna">→</button>`}</td>`), (g, gi) => `<td class="st" data-st="${s.id}|${id}|${gi}"></td>`);
         cells += `<td class="dt" data-dt="${s.id}|${id}"></td>`;
       }
     } else {
@@ -2451,13 +2457,15 @@ function questionModeHTML(c, m, students) {
   const chips = qs.map((qq, i) => `<button class="qchip ${qq.id === qid ? 'on' : ''}" data-qjump="${qq.id}" title="${esc(D(qq.domainId).name)}${qq.sub ? ' · ' + esc(qq.sub) : ''}">${esc(qq.label)}</button>`).join('');
   const rows = students.map(s => {
     const ab = isAbsent(m, s.id);
+    const splitPart = (p, mx) => { const key = q.id + '__' + p; const v = scoreOf(m, s.id, key); return `<input data-s="${s.id}" data-k="${key}" data-max="${mx}" value="${isNA(m, s.id, key) ? 'x' : isNF(m, s.id, key) ? 'NF' : v ?? ''}" class="split ${isNA(m, s.id, key) ? 'na' : isNF(m, s.id, key) ? 'nf' : ''}${v === null && !isNA(m, s.id, key) ? ' unfilled' : ''}" inputmode="decimal" ${ab ? 'disabled' : ''} aria-label="${esc(s.name)} pergunta ${esc(q.label)} ${p === 'c' ? 'Conteúdo' : 'Correção Linguística'}">`; };
     const cell = q.rubric ? `<button class="rubbtn ${scoreOf(m, s.id, q.id) !== null ? 'has' : ''}" data-rubric="${s.id}|${q.id}|${q.max}" title="Corrigir com a rubrica de exame">${scoreOf(m, s.id, q.id) !== null ? fmt(scoreOf(m, s.id, q.id), 1) : 'Rubrica'}</button>`
+      : q.splitCL ? `<span class="splitin">${splitPart('c', q.c)}<small>C</small>${splitPart('cl', q.cl)}<small>CL</small></span>`
       : `<input data-s="${s.id}" data-k="${q.id}" data-max="${q.max}" value="${isNA(m, s.id, q.id) ? 'x' : isNF(m, s.id, q.id) ? 'NF' : scoreOf(m, s.id, q.id) ?? ''}" class="${isNA(m, s.id, q.id) ? 'na' : isNF(m, s.id, q.id) ? 'nf' : ''}" ${s.medidas ? '' : 'inputmode="decimal"'} ${ab ? 'disabled' : ''} aria-label="${esc(s.name)} pergunta ${esc(q.label)}">`;
     return `<tr class="${ab ? 'absent' : ''}" data-row="${s.id}"><td class="n">${s.n || ''}</td><td class="nm">${esc(s.name)}${medBadge(s)}<button type="button" class="link msbtn" data-move-scores="${s.id}" title="Mover ou trocar as classificações deste aluno neste momento com as de outro aluno">${ic('sync')}</button><button type="button" class="link msbtn" data-realign-down="${s.id}" title="A partir daqui, os valores desta coluna ficaram uma linha acima da conta — descer uma linha">↓</button></td><td class="in wide">${cell}</td><td class="dt" data-dt="${s.id}|${q.domainId}"></td><td class="res" data-res="${s.id}"></td></tr>`;
   }).join('');
   return `<div class="panel" style="margin-bottom:14px">
     <div class="phead"><h2>${esc(D(q.domainId).name)}${q.sub ? ' · ' + esc(q.sub) : ''} · pergunta ${esc(q.label)}<small style="font-weight:500;color:var(--graph)"> (${fmtMax(q.max)} pontos)</small></h2>
-    <div class="btnrow"><button class="btn sm" data-qnav="prev" ${idx === 0 ? 'disabled' : ''}>${ic('back')}Anterior</button><button class="btn sm" data-fill="${q.id}|${q.max}|${esc(D(q.domainId).name + ' · ' + q.label)}">${ic('pen')}Preencher todos</button><button class="btn sm" data-qnav="next" ${idx === qs.length - 1 ? 'disabled' : ''}>Seguinte${ic('chev')}</button></div></div>
+    <div class="btnrow"><button class="btn sm" data-qnav="prev" ${idx === 0 ? 'disabled' : ''}>${ic('back')}Anterior</button>${q.splitCL ? '' : `<button class="btn sm" data-fill="${q.id}|${q.max}|${esc(D(q.domainId).name + ' · ' + q.label)}">${ic('pen')}Preencher todos</button>`}<button class="btn sm" data-qnav="next" ${idx === qs.length - 1 ? 'disabled' : ''}>Seguinte${ic('chev')}</button></div></div>
     <p class="hint">Pergunta ${idx + 1} de ${qs.length} · ${done} de ${activeN} alunos corrigidos nesta questão.</p>
     <div class="qchips">${chips}</div>
     <label class="f qjumpf" style="margin-top:10px">${ic('search')}<input type="text" id="qJumpNum" inputmode="numeric" placeholder="Escreva o n.º do teste/aluno e Enter" autocomplete="off" aria-label="Ir para o aluno pelo número"><span id="qJumpInfo"></span></label>
@@ -4303,7 +4311,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.55';
+const PAUTA_VERSAO = '4.56';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4515,6 +4523,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Nas perguntas de Educação Literária com cotação dividida (C / CL), a correção passa a pedir as duas notas separadamente (uma caixa para Conteúdo, outra para Correção Linguística) — a PAUTA soma as duas automaticamente para a nota da pergunta.',
   'Ao atribuir a cotação de uma pergunta, pode agora marcar «Dividir C / CL» e introduzir separadamente os pontos de Conteúdo e de Correção Linguística — a PAUTA soma os dois automaticamente e mostra a divisão junto da cotação na grelha de correção.',
   'Pauta do período: novo botão «Validar propostas» — define de uma vez a classificação final de todos os alunos ainda sem decisão, igual à proposta da PAUTA (continua a poder alterar cada aluno à mão, um a um, a qualquer momento).',
   'Logótipos maiores nas impressões (A4): o do professor, o da escola e o da PAUTA deixam de ficar tão pequenos no cabeçalho e no rodapé das folhas.',
