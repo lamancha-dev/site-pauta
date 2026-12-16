@@ -1,0 +1,36 @@
+name: Verificar versão da PAUTA
+
+on:
+  push:
+    paths:
+      - "app/version.json"
+  schedule:
+    # Todos os dias às 06:00 UTC
+    - cron: "0 6 * * *"
+  workflow_dispatch: {}
+
+jobs:
+  comparar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obter versão publicada (aminhapauta.pt)
+        run: |
+          curl -fsSL "https://aminhapauta.pt/app/version.json?cache=$(date +%s)" -o site.json
+          cat site.json
+
+      - name: Obter versão do repositório "pauta"
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/lamancha-dev/pauta/main/version.json?cache=$(date +%s)" -o pauta.json
+          cat pauta.json
+
+      - name: Comparar
+        run: |
+          V_SITE=$(node -e "console.log(require('./site.json').versao)")
+          V_PAUTA=$(node -e "console.log(require('./pauta.json').versao)")
+          echo "Versão em aminhapauta.pt/app: $V_SITE"
+          echo "Versão no repositório pauta: $V_PAUTA"
+          if [ "$V_SITE" != "$V_PAUTA" ]; then
+            echo "::error::As duas cópias da PAUTA estão com versões diferentes (site: $V_SITE, repositório pauta: $V_PAUTA). Volte a publicar a mesma alteração nos dois repositórios."
+            exit 1
+          fi
+          echo "Tudo igual — as duas cópias estão sincronizadas."
