@@ -4333,7 +4333,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.60';
+const PAUTA_VERSAO = '4.61';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4545,6 +4545,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Corrigido: ao ratificar a nota de um aluno (ou validar propostas) na pauta do período, a página já não salta de posição — mantém-se exatamente onde estava, incluindo o deslocamento lateral da tabela.',
   'Nas Atitudes (critérios por domínio), os botõezinhos rápidos passam a mostrar todos os números de 1 a 20 (nas turmas do básico, os valores típicos em %), em vez de só alguns.',
   'Nas Atitudes (critérios por domínio), cada campo passa a ter botõezinhos rápidos com valores típicos, por baixo da caixa de escrever — um clique escolhe, sem ter de digitar o número.',
   'Pauta do período: novo botãozinho junto da classificação final de cada aluno (quando ainda não decidida) para ratificar a proposta com um clique, sem precisar de abrir o menu — continua sempre a poder alterar depois.',
@@ -5476,7 +5477,7 @@ function validateOnePauta(c, t, sid) {
   c.termNotes ||= {}; c.termNotes[t] ||= {}; const row = (c.termNotes[t][s.id] ||= {});
   const v = c.level === 'basico' ? basicLevel(c, fg.pct) : Math.round(fg.v20);
   row.final = v; logFinal(row, null, v, v, 'validar');
-  changed(); render(); toast(`Nota ratificada: ${esc(s.name)} fica com ${v}.`, 2500);
+  changed(); renderKeepScroll(); toast(`Nota ratificada: ${esc(s.name)} fica com ${v}.`, 2500);
 }
 function validateAllPauta(c, t) {
   let n = 0;
@@ -5487,7 +5488,7 @@ function validateAllPauta(c, t) {
     const v = c.level === 'basico' ? basicLevel(c, fg.pct) : Math.round(fg.v20);
     row.final = v; logFinal(row, null, v, v, 'validar'); n++;
   }
-  if (n) changed(); render(); toast(`${n} proposta(s) validada(s). Pode sempre ajustar a classificação final de qualquer aluno no menu.`, 4500);
+  if (n) changed(); renderKeepScroll(); toast(`${n} proposta(s) validada(s). Pode sempre ajustar a classificação final de qualquer aluno no menu.`, 4500);
 }
 function validateAllBasic(c, t) {
   let n = 0;
