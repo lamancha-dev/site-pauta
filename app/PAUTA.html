@@ -1963,6 +1963,7 @@ function aulasContagemPorDia(a) {
   if (!a.inicio || !a.fim) return out;
   const ini = new Date(a.inicio + 'T12:00'), fim = new Date(a.fim + 'T12:00');
   if (isNaN(ini) || isNaN(fim) || ini > fim) return out;
+  if ((fim - ini) / 86400000 > 1830) return out; // mais de ~5 anos: data inválida, não calcula
   const d = new Date(ini);
   while (d <= fim) { const ds = d.toISOString().slice(0, 10); if (!feriadoNome(ds)) out[d.getDay()]++; d.setDate(d.getDate() + 1); }
   return out;
@@ -1974,12 +1975,13 @@ function aulasCounts(a) {
   Object.entries(a.marcas || {}).forEach(([ds, m]) => { const dw = new Date(ds + 'T12:00').getDay(); if (!dias.has(dw)) return; if (m === 'greve') greves++; else if (m === 'atividade') atividades++; });
   return { previstas, greves, atividades, dadas: Math.max(0, previstas - greves - atividades), porDia };
 }
-function diaPT(ds) { const d = new Date(ds + 'T12:00'); return `${esc(d.toLocaleDateString('pt-PT'))} (${DIA_LABEL[d.getDay()]}-feira)`; }
+function diaFeiraLabel(d) { return d === 0 ? 'domingo' : d === 6 ? 'sábado' : DIA_LABEL[d] + '-feira'; }
+function diaPT(ds) { const d = new Date(ds + 'T12:00'); return `${esc(d.toLocaleDateString('pt-PT'))} (${diaFeiraLabel(d.getDay())})`; }
 function aulasHTML(c) {
   const a = aulasOf(c); const cnt = aulasCounts(a); const diasSel = new Set(a.dias);
   const weekBtns = [1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="${diasSel.has(d) ? 'on' : ''}" data-aula-dia-toggle="${d}">${DIA_LABEL[d]}</button>`).join('');
-  const temIntervalo = a.inicio && a.fim && new Date(a.inicio + 'T12:00') <= new Date(a.fim + 'T12:00');
-  const tabela = temIntervalo ? `<table class="aulatabela"><thead><tr><th>Dia da semana</th><th>Quantos há</th></tr></thead><tbody>${[1, 2, 3, 4, 5, 6, 0].filter(d => diasSel.has(d)).map(d => `<tr><td>${DIA_LABEL[d]}-feira</td><td><b>${cnt.porDia[d]}</b></td></tr>`).join('')}${diasSel.size > 1 ? `<tr class="tot"><td>Total previstas</td><td><b>${cnt.previstas}</b></td></tr>` : ''}</tbody></table>` : '';
+  const temIntervalo = a.inicio && a.fim && new Date(a.inicio + 'T12:00') <= new Date(a.fim + 'T12:00') && (new Date(a.fim + 'T12:00') - new Date(a.inicio + 'T12:00')) / 86400000 <= 1830;
+  const tabela = temIntervalo ? `<table class="aulatabela"><thead><tr><th>Dia da semana</th><th>Quantos há</th></tr></thead><tbody>${[1, 2, 3, 4, 5, 6, 0].filter(d => diasSel.has(d)).map(d => `<tr><td>${diaFeiraLabel(d)}</td><td><b>${cnt.porDia[d]}</b></td></tr>`).join('')}${diasSel.size > 1 ? `<tr class="tot"><td>Total previstas</td><td><b>${cnt.previstas}</b></td></tr>` : ''}</tbody></table>` : '';
   const resumo = temIntervalo ? `<div class="qchips"><span class="chip mut">Previstas <b>${cnt.previstas}</b></span><span class="chip good">Dadas <b>${cnt.dadas}</b></span><span class="chip bad">Greves <b>${cnt.greves}</b></span><span class="chip" style="background:var(--pen3);color:var(--pen2)">Atividades/contratempos <b>${cnt.atividades}</b></span></div>` : '';
   const excRows = Object.entries(a.marcas || {}).sort(([x], [y]) => x < y ? -1 : 1)
     .map(([ds, m]) => `<div class="aulaexc"><span>${diaPT(ds)}</span><span class="chip ${m === 'greve' ? 'bad' : ''}" style="${m === 'atividade' ? 'background:var(--pen3);color:var(--pen2)' : ''}">${m === 'greve' ? 'Greve' : 'Atividade/contratempo'}</span><button type="button" class="btn xs icon" data-aula-rm-exc="${ds}" aria-label="Remover">${ic('trash')}</button></div>`).join('');
@@ -4416,7 +4418,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.68';
+const PAUTA_VERSAO = '4.69';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4628,6 +4630,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Corrige a PDA: datas com ano escrito incompleto (ex. "0026") já não ficam presas num cálculo gigante e lento — agora o ano inválido é recusado logo. Também corrige o sábado e o domingo, que apareciam incorretamente como "sábado-feira" e "domingo-feira".',
   'PDA fica muito mais simples: desapareceu o calendário visual. Agora é só indicar o início e o fim do intervalo (o ano letivo todo ou um período) e a PAUTA diz logo quantas 2ªs, 3ªs, 4ªs, etc. há (sem feriados). As greves e atividades pontuais marcam-se numa lista simples, sem calendário nenhum.',
   'PDA passa a descontar sozinho os feriados nacionais (incluindo a Páscoa, a Sexta-feira Santa e o Carnaval, que mudam de data todos os anos) do cálculo das aulas previstas — não aparecem no calendário nem é preciso marcá-los. O calendário também ficou mais compacto.',
   'PDA (antes «Aulas dadas») fica mais rápido: já não é preciso marcar aula a aula — todas contam como dadas automaticamente, e só marca no calendário as exceções (greve ou atividade/contratempo).',
@@ -5348,7 +5351,7 @@ document.addEventListener('change', async e => {
   if (t.dataset.orpshared) { const [rid, pid] = t.dataset.orpshared.split('|'); const r = (c.oralRubrics || []).find(x => x.id === rid); const p = r?.params.find(x => x.id === pid); if (p) { if (t.checked) p.shared = true; else delete p.shared; changed(); } return; }
   if (t.dataset.aulaInicio !== undefined || t.dataset.aulaFim !== undefined) {
     const v = t.value || ''; const ano = Number(v.slice(0, 4));
-    if (v && (ano < 2015 || ano > 2100)) { toast('Ano pouco provável (' + ano + ') — confirme a data.'); }
+    if (v && (ano < 2015 || ano > 2100)) { toast('Ano inválido (' + ano + ') — escreva o ano com 4 algarismos, ex.: 2026.'); t.value = ''; return; }
     const a2 = aulasOf(c); if (t.dataset.aulaInicio !== undefined) a2.inicio = v; else a2.fim = v;
     changed(); return render();
   }
