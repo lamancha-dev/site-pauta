@@ -275,6 +275,20 @@ table.cl639grid td{padding:2px;text-align:center}
 .momchevbtn{all:unset;flex:none;cursor:pointer;color:var(--ink3);display:flex;padding:6px}.momchevbtn:hover{color:var(--ink)}.momchevbtn .ic{width:18px;height:18px;transform:rotate(-90deg)}
 .momaction{flex:none;width:158px;display:flex;justify-content:flex-end}
 .chips{display:flex;flex-wrap:wrap;gap:5px}.chip{font-size:12px;padding:2px 9px;border-radius:99px;background:var(--mark2);color:var(--ink3)}
+.faltalist{display:flex;flex-direction:column;gap:8px}
+.faltarow{border:1px solid var(--line2);border-radius:12px;overflow:hidden}
+.faltasummary{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;cursor:pointer}
+.faltasummary:hover{background:var(--mark2)}
+.faltaname{flex:1;font:600 14.5px var(--serif);color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.faltabadge{display:inline-flex;align-items:center;font:700 12px var(--sans);padding:4px 11px;border-radius:20px;white-space:nowrap;flex:none}
+.faltabadge.ok{background:#e3f3ea;color:var(--ok)}
+.faltabadge.warn{background:#fdecd2;color:var(--warn)}
+.faltabadge.bad{background:#fde3e1;color:var(--bad)}
+.faltabadge.mut{background:var(--line2);color:var(--graph)}
+.faltachev{width:16px;height:16px;flex:none;color:var(--ink3);transition:transform .15s}
+.faltarow.open .faltachev{transform:rotate(180deg)}
+.faltadet{padding:0 14px 14px}
+
 
 /* tabelas de notas */
 .tiphint{display:block;color:var(--graph);font-size:13px;margin:0 0 10px;line-height:1.9}.tiphint .ic{color:var(--ok);vertical-align:-4px;margin-right:6px}.tiphint kbd{margin:0 1px}
@@ -1928,6 +1942,34 @@ function termTabs(c) {
 const DIA_LABEL = { 0: 'Dom', 1: '2ª', 2: '3ª', 3: '4ª', 4: '5ª', 5: '6ª', 6: 'Sáb' };
 const MESES_PT = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 /** Um único calendário por turma, para o ano letivo todo — não depende do período/semestre, porque a escola pode ter 2 ou 3. Migra automaticamente um formato antigo (por período) que tenha ficado de uma versão anterior. */
+function faltasOf(c, sid) { c.faltas ||= {}; return (c.faltas[sid] ||= {}); }
+function faltaCounts(f) { let inj = 0, just = 0; Object.values(f).forEach(v => v === 'justificada' ? just++ : inj++); return { inj, just }; }
+function faltaCor(inj) { return inj === 0 ? 'ok' : inj <= 2 ? 'warn' : 'bad'; }
+function faltasHTML(c) {
+  const alunos = activeStudents(c).slice().sort((x, y) => x.name.localeCompare(y.name, 'pt'));
+  const rows = alunos.map(s => {
+    const f = faltasOf(c, s.id); const { inj, just } = faltaCounts(f); const cor = faltaCor(inj);
+    const corLbl = inj === 0 ? 'Sem faltas' : `${inj} falta${inj === 1 ? '' : 's'}`;
+    const aberto = view.faltaOpen === s.id;
+    const entries = Object.entries(f).sort(([x], [y]) => x < y ? -1 : 1);
+    const list = entries.map(([ds, tipo]) => `<div class="aulaexc"><span>${diaPT(ds)}</span><span class="chip ${tipo === 'justificada' ? 'mut' : 'bad'}">${tipo === 'justificada' ? 'Justificada' : 'Falta'}</span><button type="button" class="btn xs icon" data-falta-rm="${s.id}|${ds}" aria-label="Remover">${ic('trash')}</button></div>`).join('');
+    const det = aberto ? `<div class="faltadet">
+      <div class="aulaexcadd"><input type="date" id="faltaData_${s.id}"><select id="faltaTipo_${s.id}"><option value="falta">Falta</option><option value="justificada">Falta justificada</option></select><button type="button" class="btn" data-falta-add="${s.id}">${ic('plus')}Marcar</button></div>
+      ${list ? `<div class="aulaexclist">${list}</div>` : '<p class="mut sm">Ainda não tem faltas marcadas.</p>'}
+    </div>` : '';
+    return `<div class="faltarow ${aberto ? 'open' : ''}">
+      <button type="button" class="faltasummary" data-falta-toggle="${s.id}">
+        <span class="faltaname">${esc(s.name)}</span>
+        <span class="faltabadge ${cor}">${corLbl}</span>
+        ${just ? `<span class="faltabadge mut">${just} justificada${just === 1 ? '' : 's'}</span>` : ''}
+        ${ic('chev', 'faltachev')}
+      </button>
+      ${det}
+    </div>`;
+  }).join('');
+  return `<div class="phead"><div><h2 style="margin:0">Faltas</h2><p>Um panorama rápido, por cores: verde é sem faltas, laranja é uma ou duas, vermelho é três ou mais. Clique num aluno para marcar uma falta ou ver as datas.</p></div></div>
+    ${alunos.length ? `<div class="faltalist">${rows}</div>` : '<div class="empty sm"><p>Ainda não há alunos nesta turma.</p></div>'}`;
+}
 function testesOf(c) { c.testes ||= []; return c.testes; }
 function diasAte(ds) { const hoje = new Date(); hoje.setHours(12, 0, 0, 0); const d = new Date(ds + 'T12:00'); return Math.round((d - hoje) / 86400000); }
 function testesHTML(c) {
@@ -2016,6 +2058,7 @@ function classHTML() {
     ...(prof ? [['grelha', 'Grelha final · Profissional', 'excel']] : isBasic(c) ? [['grelha', 'Grelha final · ' + cic(c), 'excel']] : []),
     ['sinteses', 'Sínteses', 'text'], ['balanco', 'Balanço', 'chart'], ['evolucao', 'Evolução', 'spark'],
     ['aulas', 'PDA', 'calendar'],
+    ['faltas', 'Faltas', 'x'],
     ['alunos', 'Alunos', 'users']];
   if ((view.tab === 'pauta' && prof) || (view.tab === 'grelha' && !prof && !isBasic(c))) view.tab = 'momentos';
   const n = activeStudents(c).length; const ws = weightSum(c);
@@ -2029,6 +2072,7 @@ function classHTML() {
   else if (view.tab === 'balanco') body = balancoHTML(c);
   else if (view.tab === 'evolucao') body = evolucaoHTML(c);
   else if (view.tab === 'aulas') body = aulasHTML(c);
+  else if (view.tab === 'faltas') body = faltasHTML(c);
   else if (view.tab === 'alunos') body = studentsHTML(c);
   else body = configHTML(c);
   const modWarn = prof && n && !(c.modules || []).length ? `<div class="alert">${ic('sliders')}<span><b>Falta indicar os módulos/UFCD da disciplina.</b> Cada momento de avaliação pertence a um módulo ou UFCD.</span><button class="btn primary sm" data-tab="config">Indicar módulos/UFCD</button></div>` : '';
@@ -4435,7 +4479,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.70';
+const PAUTA_VERSAO = '4.71';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4647,6 +4691,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Nova funcionalidade: Faltas. Em cada turma há agora um separador "Faltas" com um panorama rápido, por cores, de todos os alunos (verde sem faltas, laranja uma ou duas, vermelho três ou mais) — clique num aluno para marcar uma falta (ou falta justificada) e ver as datas.',
   'Nova funcionalidade: marcação de testes. Em "Momentos de avaliação" pode marcar a data de cada teste da turma — a PAUTA diz sempre quantos dias faltam, e o próximo teste aparece logo no cabeçalho da turma, visível em qualquer separador.',
   'Na PDA, o motivo dos dias sem aula passa a ser de texto livre (greve, visita de estudo, faltei, ou o que preferir), em vez de uma lista fixa.',
   'Corrige a PDA: datas com ano escrito incompleto (ex. "0026") já não ficam presas num cálculo gigante e lento — agora o ano inválido é recusado logo. Também corrige o sábado e o domingo, que apareciam incorretamente como "sábado-feira" e "domingo-feira".',
@@ -5172,6 +5217,15 @@ document.addEventListener('click', async e => {
     testesOf(c2).push({ id: uid(), data: ds, nome }); changed(); return render();
   }
   if ((el = a('[data-teste-rm]'))) { const c2 = cur(); const arr = testesOf(c2); const i = arr.findIndex(x => x.id === el.dataset.testeRm); if (i >= 0) arr.splice(i, 1); changed(); return render(); }
+  if ((el = a('[data-falta-toggle]'))) { view.faltaOpen = view.faltaOpen === el.dataset.faltaToggle ? null : el.dataset.faltaToggle; return render(); }
+  if ((el = a('[data-falta-add]'))) {
+    const c2 = cur(); const sid = el.dataset.faltaAdd;
+    const dsEl = document.getElementById('faltaData_' + sid); const tipoEl = document.getElementById('faltaTipo_' + sid);
+    const ds = dsEl ? dsEl.value : ''; const tipo = tipoEl ? tipoEl.value : 'falta';
+    if (!ds) { toast('Indique a data.'); return; }
+    faltasOf(c2, sid)[ds] = tipo; changed(); return render();
+  }
+  if ((el = a('[data-falta-rm]'))) { const c2 = cur(); const [sid, ds] = el.dataset.faltaRm.split('|'); delete faltasOf(c2, sid)[ds]; changed(); return render(); }
   if (a('[data-back-class]')) return go('class', { tab: 'momentos' });
   if (a('[data-new-moment]')) { const c = cur(); if (!activeStudents(c).length) { toast('Adicione primeiro os alunos.'); return go('class', { tab: 'alunos' }); } return momentForm(c); }
   if ((el = a('[data-open-moment]'))) return go('moment', { momentId: el.dataset.openMoment });
