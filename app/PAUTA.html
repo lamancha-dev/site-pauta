@@ -104,6 +104,12 @@ body.is-demo #main{padding-top:calc(var(--top) + 70px)}
 .nav .dot{width:7px;height:7px;border-radius:50%;background:#ffffff40;flex:none}.nav.cls.on .dot{background:var(--pen)}
 .nav.add{color:#fff;opacity:.85}.nav.add:hover{opacity:1}
 .navlabel{font-size:12px;font-weight:600;color:#8fb3a5;padding:18px 12px 6px}
+.navsearch{position:relative;padding:4px 2px 14px}.navsearch label{display:flex;align-items:center;gap:8px;background:#ffffff14;border:1px solid #ffffff26;border-radius:10px;padding:8px 11px}.navsearch label .ic{width:16px;height:16px;stroke:#c9ddd4;flex:none}.navsearch input{all:unset;flex:1;min-width:0;color:#fff;font:600 13.5px var(--sans)}.navsearch input::placeholder{color:#9fc0b3}
+.buscaResults{position:absolute;top:calc(100% + 4px);left:2px;right:2px;background:#fff;border-radius:10px;box-shadow:0 10px 28px #00000040;overflow:hidden;z-index:40;max-height:300px;overflow-y:auto}
+.buscaItem{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:1px;width:100%;padding:9px 13px;cursor:pointer;border-bottom:1px solid var(--line)}.buscaItem:last-child{border-bottom:none}.buscaItem:hover{background:var(--leaf)}.buscaItem b{font:600 13.5px var(--sans);color:var(--ink)}.buscaItem small{font:500 12px var(--sans);color:var(--graph)}
+@media (max-width:1100px){.navsearch{display:none}}
+.evrow.destaque{animation:destaquePisca 2.5s ease}
+@keyframes destaquePisca{0%,100%{box-shadow:var(--shadow-sm)}20%,60%{box-shadow:0 0 0 3px var(--pen)}}
 .navfoot{margin-top:auto;padding-top:12px;border-top:1px solid #ffffff1a;display:flex;flex-direction:column;gap:2px}
 #main{margin-left:var(--side);padding:calc(var(--top) + 28px) 34px 64px}
 
@@ -1507,10 +1513,19 @@ function avisoPen() {
 }
 
 // ---------------------------------------------------------------- navegação lateral
+function buscaAlunoLista(q) {
+  const nq = normalize(q); if (nq.length < 2) return [];
+  const out = [];
+  APP.state.classes.filter(c => !c.archived).forEach(c => {
+    activeStudents(c).forEach(s => { if (normalize(s.name).includes(nq)) out.push({ s, c }); });
+  });
+  return out.slice(0, 8);
+}
 function renderSide() {
   const cls = APP.state.classes.filter(c => !c.archived);
   const archN = APP.state.classes.filter(c => c.archived).length;
   $('#sideNav').innerHTML = `
+    <div class="navsearch"><label>${ic('search')}<input type="text" id="buscaAluno" placeholder="Procurar aluno..." autocomplete="off" aria-label="Procurar aluno em todas as turmas"></label><div id="buscaAlunoResults" class="buscaResults" hidden></div></div>
     <button class="nav ${view.name === 'home' ? 'on' : ''}" data-go="home">${ic('home')}<span>Início</span></button>
     ${cls.length > 1 ? `<button class="nav ${view.name === 'compare' ? 'on' : ''}" data-go="compare">${ic('chart')}<span>Comparar turmas</span></button>` : ''}
     <div class="navlabel">As minhas turmas</div>
@@ -3667,7 +3682,7 @@ function evolucaoHTML(c) {
   const trendIcon = t => t === null ? '' : t > 4 ? `<span class="evtrend up">▲ +${fmt(t, 0)}</span>` : t < -4 ? `<span class="evtrend down">▼ ${fmt(t, 0)}</span>` : `<span class="evtrend flat">≈ estável</span>`;
   return `<div class="phead"><div><h2>Evolução dos alunos</h2><p>Classificação final de cada período, para comparar um período com o outro. ${alertCount ? `<b>${alertCount} aluno${alertCount === 1 ? '' : 's'}</b> a descer de período para período — assinalados abaixo.` : 'Ainda sem alunos a descer de período para período.'}</p></div></div>
   ${rows.length ? `<div class="evolist">${rows.map(r => `
-    <div class="evrow ${r.alerta ? 'warn' : ''}">
+    <div class="evrow ${r.alerta ? 'warn' : ''}" id="aluno-${r.s.id}">
       <div class="evname"><b>${esc(r.s.name)}</b>${r.alerta ? `<span class="evalert">${ic('spark')}${esc(r.alerta)}</span>` : trendIcon(r.trend)}</div>
       <div class="evpills">${r.series.length ? r.series.map(x => `<span class="evpill ${pillClass(x.fg.pct)}" title="${esc(x.label)}"><small>${esc(termShort(c, x.t))}</small><b>${fmt(x.fg.pct, 0)}%</b></span>`).join('') : '<span class="mut">Ainda não tem classificação final em nenhum período.</span>'}</div>
     </div>`).join('')}</div>`
@@ -4556,7 +4571,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.80';
+const PAUTA_VERSAO = '4.81';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4768,6 +4783,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Nova caixa de pesquisa no menu lateral: escreva o nome de um aluno e salta logo para a ficha dele (Evolução), sem precisar de saber em que turma está.',
   'Remove o resumo de alunos a acompanhar que tinha sido acrescentado ao ecrã inicial.',
   'Corrige um erro que impedia o separador das Faltas de abrir.',
   'Corrige um fundo escuro que, em certos computadores, não aparecia nos cabeçalhos dos cartões (por exemplo, o nome da turma em "Testes" ficava invisível, texto branco sobre fundo branco).',
@@ -5271,6 +5287,15 @@ function makeDemoClass() {
 }
 
 // ---------------------------------------------------------------- eventos (delegação)
+document.addEventListener('input', e => {
+  if (e.target.id !== 'buscaAluno') return;
+  const box = $('#buscaAlunoResults'); if (!box) return;
+  const matches = buscaAlunoLista(e.target.value);
+  if (!matches.length) { box.hidden = true; box.innerHTML = ''; return; }
+  box.innerHTML = matches.map(({ s, c }) => `<button type="button" class="buscaItem" data-goto-aluno="${c.id}|${s.id}"><b>${esc(s.name)}</b><small>${esc(c.name)} · ${esc(c.subject)}</small></button>`).join('');
+  box.hidden = false;
+});
+document.addEventListener('click', e => { if (!e.target.closest('.navsearch')) { const box = $('#buscaAlunoResults'); if (box) box.hidden = true; } });
 document.addEventListener('click', async e => {
   const t = e.target;
   // menus
@@ -5282,6 +5307,13 @@ document.addEventListener('click', async e => {
   if (a('[data-new-class]')) return APP.demo ? demoBlocked() : newClassDialog();
   if ((el = a('[data-new-class-from]'))) return APP.demo ? demoBlocked() : newClassDialog(el.dataset.newClassFrom);
   if ((el = a('[data-open-class]'))) return go('class', { classId: el.dataset.openClass, tab: 'momentos', term: bestTerm(APP.state.classes.find(c => c.id === el.dataset.openClass)) });
+  if ((el = a('[data-goto-aluno]'))) {
+    const [classId, sid] = el.dataset.gotoAluno.split('|');
+    go('class', { classId, tab: 'evolucao', term: bestTerm(APP.state.classes.find(c => c.id === classId)) });
+    const bi = $('#buscaAluno'); if (bi) bi.value = ''; const br = $('#buscaAlunoResults'); if (br) { br.hidden = true; br.innerHTML = ''; }
+    setTimeout(() => { const alvo = document.getElementById('aluno-' + sid); if (alvo) { alvo.scrollIntoView({ behavior: 'smooth', block: 'center' }); alvo.classList.add('destaque'); setTimeout(() => alvo.classList.remove('destaque'), 2500); } }, 60);
+    return;
+  }
   if ((el = a('[data-tab]'))) return go('class', { tab: el.dataset.tab });
   if ((el = a('[data-tab-go]'))) return go('class', { tab: el.dataset.tabGo });
   if ((el = a('[data-term]'))) { view.term = Number(el.dataset.term); return render(); }
