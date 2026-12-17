@@ -480,6 +480,10 @@ textarea{width:100%;border:1px solid #cfdad5;border-radius:10px;padding:12px;res
 .orinput{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .chip.sug{background:var(--pen3);color:var(--pen2);border:1px solid #f3c7a3}
 .chip.sug:hover{background:var(--pen);color:#fff;border-color:var(--pen)}
+.vquick{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.vquick button{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--mark2);color:var(--ink3);border:1px solid transparent;cursor:pointer}
+.vquick button:hover{background:var(--pen3);color:var(--pen2)}
+.vquick button.on{background:var(--pen);color:#fff}
 .crostep{font:700 12.5px var(--sans);color:var(--ink2);text-transform:uppercase;letter-spacing:.02em;margin:14px 0 6px}
 .crostep:first-of-type{margin-top:0}
 .crotagct{display:inline-flex;gap:6px;margin-left:7px;font:700 11px var(--sans)}
@@ -1108,6 +1112,7 @@ function rubricToPoints(c, rub, maxPoints) {
 // da turma: 0–100 pontos no 2.º/3.º ciclo, CEF e profissional por domínio; 0–20 valores no secundário.
 // A média ponderada dos parâmetros está nessa escala e é depois convertida para a cotação do momento (m.scale).
 const oralScale = c => isBasic(c) ? 100 : 20;
+const quickVals = ns => [0, .5, .65, .75, .85, 1].map(f => Math.round(ns * f * 2) / 2);
 const oralRubrics = c => c.oralRubrics || [];
 const oralRubricWeightSum = r => round(sum((r.params || []).map(p => Number(p.weight) || 0)), 2);
 function newOralRubric(name = 'Grelha de oralidade') {
@@ -3016,7 +3021,7 @@ function openDirectSub(sid, did) {
   const v = { ...(row.directSub[did] || {}) };
   const draw = box => {
     const sc = oralRubricScore({ params }, v, ns);
-    box.querySelector('#dsBody').innerHTML = params.map(p => `<label class="f"><span><b>${esc(p.name)}</b><small>peso ${fmtMax(p.weight)}%</small></span><input type="number" min="0" max="${ns}" step="0.5" data-dsv="${p.id}" value="${isNum(v[p.id]) ? v[p.id] : ''}" placeholder="0 a ${ns}"></label>`).join('');
+    box.querySelector('#dsBody').innerHTML = params.map(p => `<label class="f"><span><b>${esc(p.name)}</b><small>peso ${fmtMax(p.weight)}%</small></span><input type="number" min="0" max="${ns}" step="0.5" data-dsv="${p.id}" value="${isNum(v[p.id]) ? v[p.id] : ''}" placeholder="0 a ${ns}"><div class="vquick">${quickVals(ns).map(qv => `<button type="button" data-dsq="${p.id}|${qv}" class="${v[p.id] === qv ? 'on' : ''}">${fmt(qv, qv % 1 ? 1 : 0)}</button>`).join('')}</div></label>`).join('');
     box.querySelector('#dsTotal').innerHTML = !sc || sc.value === null
       ? `<span class="mut">Introduza o valor de cada critério (0 a ${ns}).</span>`
       : `<b>${fmt(sc.value, 1)}</b><span>de 0 a ${ns}${ns === 20 ? ' valores' : '%'}</span>`;
@@ -3035,6 +3040,7 @@ function openDirectSub(sid, did) {
         const sc = oralRubricScore({ params }, v, ns);
         box.querySelector('#dsTotal').innerHTML = !sc || sc.value === null ? `<span class="mut">Introduza o valor de cada critério (0 a ${ns}).</span>` : `<b>${fmt(sc.value, 1)}</b><span>de 0 a ${ns}${ns === 20 ? ' valores' : '%'}</span>`;
         save(); });
+      box.addEventListener('click', e => { const q = e.target.closest('[data-dsq]'); if (!q) return; const [k, val] = q.dataset.dsq.split('|'); v[k] = Number(val); draw(box); save(); });
     },
     actions: [{ label: 'Limpar', run: () => { for (const k of Object.keys(v)) delete v[k]; save(); renderKeepScroll(); } },
       ...(next ? [{ label: `Guardar e seguinte (${esc(next.name.split(' ')[0])})`, run: () => { save(); renderKeepScroll(); setTimeout(() => openDirectSub(next.id, did), 10); } }] : []),
@@ -4327,7 +4333,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.58';
+const PAUTA_VERSAO = '4.59';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4539,6 +4545,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Nas Atitudes (critérios por domínio), cada campo passa a ter botõezinhos rápidos com valores típicos, por baixo da caixa de escrever — um clique escolhe, sem ter de digitar o número.',
   'Pauta do período: novo botãozinho junto da classificação final de cada aluno (quando ainda não decidida) para ratificar a proposta com um clique, sem precisar de abrir o menu — continua sempre a poder alterar depois.',
   'Reforço de fiabilidade: se os dados mais recentes deste computador ficarem danificados, a PAUTA tenta sozinha abrir a cópia de segurança de momentos antes, em vez de pedir uma cópia externa. Também passa a avisar claramente quando falta espaço no computador para guardar.',
   'Nas perguntas de Educação Literária com cotação dividida (C / CL), o ditado por voz e a pesquisa pelo número do aluno passam a funcionar também nessas perguntas (preenchem a parte do Conteúdo); e o botão de realinhar avisa quando uma pergunta dividida fica de fora, em vez de arriscar misturar as notas.',
