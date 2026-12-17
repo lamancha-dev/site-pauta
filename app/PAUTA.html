@@ -104,11 +104,10 @@ body.is-demo #main{padding-top:calc(var(--top) + 70px)}
 .nav .dot{width:7px;height:7px;border-radius:50%;background:#ffffff40;flex:none}.nav.cls.on .dot{background:var(--pen)}
 .nav.add{color:#fff;opacity:.85}.nav.add:hover{opacity:1}
 .navlabel{font-size:12px;font-weight:600;color:#8fb3a5;padding:18px 12px 6px}
-.topsearch{position:relative;flex:1;max-width:360px;min-width:0}.topsearch label{display:flex;align-items:center;gap:8px;background:var(--leaf);border:1px solid var(--line);border-radius:10px;padding:9px 12px}.topsearch label .ic{width:16px;height:16px;stroke:var(--graph);flex:none}.topsearch input{all:unset;flex:1;min-width:0;color:var(--ink);font:600 13.5px var(--sans)}.topsearch input::placeholder{color:var(--graph)}
+.topsearch{position:relative;flex:1;max-width:340px;min-width:0}.topsearch label{display:flex;align-items:center;gap:8px;background:var(--leaf);border:1px solid var(--line);border-radius:10px;padding:10px 13px}.topsearch label .ic{width:16px;height:16px;stroke:var(--graph);flex:none}.topsearch input{all:unset;flex:1;min-width:0;color:var(--ink);font:600 13.5px var(--sans)}.topsearch input::placeholder{color:var(--graph)}
 .buscaResults{position:absolute;top:calc(100% + 6px);left:0;right:0;background:#fff;border-radius:10px;box-shadow:0 10px 28px #00000030;overflow:hidden;z-index:70;max-height:320px;overflow-y:auto;border:1px solid var(--line)}
 .buscaItem{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:1px;width:100%;padding:9px 13px;cursor:pointer;border-bottom:1px solid var(--line)}.buscaItem:last-child{border-bottom:none}.buscaItem:hover{background:var(--leaf)}.buscaItem b{font:600 13.5px var(--sans);color:var(--ink)}.buscaItem small{font:500 12px var(--sans);color:var(--graph)}
-@media (max-width:860px){.topsearch{max-width:220px}}
-@media (max-width:640px){.topsearch{max-width:120px}.buscaResults{left:18px;right:18px}}
+@media (max-width:640px){.homenewrow{flex-wrap:wrap}.topsearch{max-width:none;width:100%;order:2}.homenewrow .btn{order:1;margin-left:auto}}
 .evrow.destaque{animation:destaquePisca 2.5s ease}
 @keyframes destaquePisca{0%,100%{box-shadow:var(--shadow-sm)}20%,60%{box-shadow:0 0 0 3px var(--pen)}}
 .navfoot{margin-top:auto;padding-top:12px;border-top:1px solid #ffffff1a;display:flex;flex-direction:column;gap:2px}
@@ -242,7 +241,7 @@ table.cl639grid td{padding:2px;text-align:center}
 .hcfoot .ic{width:14px;height:14px}
 .hcfoot .hchev{margin-left:auto}
 .hcfoot .hchev .ic{transform:rotate(-90deg);width:16px;height:16px}
-.homenewrow{display:flex;justify-content:flex-end;margin:22px 0 0}
+.homenewrow{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:22px 0 0}
 .hometitle{display:flex;align-items:center;gap:18px;margin:14px 0 20px}
 .hometitle h2{margin:0;flex:none;font:700 24px var(--serif);color:var(--ink);white-space:nowrap}
 .hometitle .hrline{flex:1;height:1px;background:var(--line)}
@@ -1451,7 +1450,6 @@ function shell() {
   $('#app').innerHTML = `
   <header class="top">
     <button class="brand" data-go="home" aria-label="Início">${LOGO}<span class="bt"><b>pauta<i>.</i></b><small>avaliação sem complicações</small></span></button>
-    <div class="topsearch"><label>${ic('search')}<input type="text" id="buscaAluno" placeholder="Procurar aluno em todas as turmas..." autocomplete="off" aria-label="Procurar aluno em todas as turmas"></label><div id="buscaAlunoResults" class="buscaResults" hidden></div></div>
     <div class="topright">
       <div class="status" id="status"><i></i><span><b id="svText"></b><small id="svWhere"></small></span></div>
       <button class="btn primary" id="stAction" hidden></button>
@@ -1838,7 +1836,7 @@ function homeHTML() {
   if (!cls.length) return `<section class="hero herohome hero-home"><div><h1>Olá${name}.</h1><p>Comece por criar uma turma. Demora menos de um minuto.</p><div class="herobar"></div></div>${HEROART}</section>
     <div class="empty">${ic('users', 'big')}<h2>Ainda não tem turmas</h2><p>Crie a turma, cole a lista de alunos e está pronta para lançar a primeira avaliação.</p><button class="btn primary lg" data-new-class>${ic('plus')}Criar a primeira turma</button>${hasFolderAPI() && !LOCAL ? `<p class="hint" style="margin-top:18px">Já tem turmas numa pen ou noutro computador?</p><button class="btn" data-data="open">${ic('usb')}Abrir as minhas turmas da pen</button>` : ''}${archN ? `<p class="hint" style="margin-top:18px">Tem ${archN} turma${archN === 1 ? '' : 's'} arquivada${archN === 1 ? '' : 's'}.</p><button class="btn" data-go="arquivadas">${ic('open')}Ver turmas arquivadas</button>` : ''}</div>`;
   return `<section class="hero herohome hero-home"><div><h1>Olá${name}.</h1><p>Escolha uma turma para corrigir testes, lançar notas ou imprimir a pauta.</p><div class="herobar"></div></div>${HEROART}</section>
-  <div class="homenewrow"><button class="btn primary" data-new-class>${ic('plus')}Nova turma</button></div>
+  <div class="homenewrow"><div class="topsearch"><label>${ic('search')}<input type="text" id="buscaAluno" placeholder="Procurar aluno em todas as turmas..." autocomplete="off" aria-label="Procurar aluno em todas as turmas"></label><div id="buscaAlunoResults" class="buscaResults" hidden></div></div><button class="btn primary" data-new-class>${ic('plus')}Nova turma</button></div>
   <div class="hometitle"><h2>As minhas turmas</h2><span class="hrline"></span><span class="homeyear">${esc(anoLetivo())}</span></div>
   <div class="cards hcards2">${cls.map(c => {
     const n = activeStudents(c).length; const moms = c.moments.length;
@@ -4572,7 +4570,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.82';
+const PAUTA_VERSAO = '4.83';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4784,7 +4782,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
-  'Move a caixa de pesquisa de alunos do menu lateral para a barra de cima, mais visível.',
+  'Move a pesquisa de alunos para a parte clara do ecrã inicial, ao lado de «Nova turma».',
   'Remove o resumo de alunos a acompanhar que tinha sido acrescentado ao ecrã inicial.',
   'Corrige um erro que impedia o separador das Faltas de abrir.',
   'Corrige um fundo escuro que, em certos computadores, não aparecia nos cabeçalhos dos cartões (por exemplo, o nome da turma em "Testes" ficava invisível, texto branco sobre fundo branco).',
