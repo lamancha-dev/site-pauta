@@ -115,7 +115,7 @@ body.is-demo #main{padding-top:calc(var(--top) + 70px)}
 
 /* cabeçalhos e secções — altura e fotografia do livro unificadas em todas as páginas */
 .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;padding:4px 2px 22px;margin-bottom:22px;border-bottom:2px solid var(--ink)}
-.herohome,.cheadhero{position:relative;z-index:2;overflow:visible;box-sizing:border-box;min-height:207px;border:0;border-radius:0;display:flex;align-items:flex-end;background-color:var(--heroback,#1b4a3f);background-image:var(--hero-img);background-size:1000px auto;background-position:right top;background-repeat:no-repeat;margin-bottom:132px}
+.herohome,.cheadhero{position:relative;z-index:2;overflow:visible;box-sizing:border-box;min-height:207px;border:0;border-radius:0;display:flex;align-items:flex-end;background-color:var(--heroback,var(--ink));background-image:var(--hero-img);background-size:1000px auto;background-position:right top;background-repeat:no-repeat;margin-bottom:132px}
 .herohome::after,.cheadhero::after{content:'';position:absolute;left:0;right:0;top:100%;height:116px;background-image:var(--hero-img);background-size:1000px auto;background-position:right -207px;background-repeat:no-repeat;pointer-events:none}
 .herohome::after{display:block}
 .cheadhero{background-image:var(--hero-img-turma);background-size:1468px auto;background-position:right top}
@@ -4572,7 +4572,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.86';
+const PAUTA_VERSAO = '4.87';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4784,7 +4784,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
-  'Nova imagem no ecrã de escolha de turma dos Testes.',
+  'Corrige o fundo dos cabeçalhos no tema padrão, que tinha um verde ligeiramente diferente do verde da barra lateral.',
   'Remove o resumo de alunos a acompanhar que tinha sido acrescentado ao ecrã inicial.',
   'Corrige um erro que impedia o separador das Faltas de abrir.',
   'Corrige um fundo escuro que, em certos computadores, não aparecia nos cabeçalhos dos cartões (por exemplo, o nome da turma em "Testes" ficava invisível, texto branco sobre fundo branco).',
