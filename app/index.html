@@ -485,15 +485,15 @@ textarea{width:100%;border:1px solid #cfdad5;border-radius:10px;padding:12px;res
 .vquick button{font-size:11px;font-weight:600;min-width:22px;padding:3px 6px;border-radius:999px;background:var(--mark2);color:var(--ink3);border:1px solid transparent;cursor:pointer}
 .vquick button:hover{background:var(--pen3);color:var(--pen2)}
 .vquick button.on{background:var(--pen);color:#fff}
-.aulascal{display:flex;flex-wrap:wrap;gap:16px;margin-top:16px}
-.aulamonth{border:1px solid var(--line2);border-radius:12px;padding:10px 12px;min-width:220px}
-.aulamonth b{text-transform:capitalize;font-size:13.5px}
-.aulagrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:8px}
-.auladow{font-size:10.5px;font-weight:700;color:var(--graph);text-align:center;padding-bottom:2px}
-.auladay{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:7px;font-size:12px;font-weight:600;border:1px solid var(--line2);background:var(--mark2);color:var(--ink3);cursor:pointer}
+.aulascal{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.aulamonth{border:1px solid var(--line2);border-radius:10px;padding:7px 8px;width:152px}
+.aulamonth b{text-transform:capitalize;font-size:11.5px}
+.aulagrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:5px}
+.auladow{font-size:9px;font-weight:700;color:var(--graph);text-align:center;padding-bottom:1px}
+.auladay{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:5px;font-size:10px;font-weight:600;border:1px solid var(--line2);background:var(--mark2);color:var(--ink3);cursor:pointer;padding:0}
 .auladay:hover{border-color:var(--pen)}
 .auladay.mut{background:none;border:none;color:var(--line);cursor:default}
-.auladay.dada{background:var(--ok);border-color:var(--ok);color:#fff}
+.auladay.mut.fer{color:var(--bad);opacity:.6;cursor:help}
 .auladay.greve{background:var(--bad);border-color:var(--bad);color:#fff}
 .auladay.atividade{background:var(--warn);border-color:var(--warn);color:#fff}
 .crostep{font:700 12.5px var(--sans);color:var(--ink2);text-transform:uppercase;letter-spacing:.02em;margin:14px 0 6px}
@@ -1940,14 +1940,32 @@ function aulasOf(c) {
   } else c.aulas = { inicio: '', fim: '', dias: [1, 2, 3, 4, 5], marcas: {} };
   return c.aulas;
 }
-/** Todas as datas do período que caem num dia da semana selecionado (independentemente de já ter sido marcada ou não). */
+// --- feriados nacionais (incluindo a Páscoa, que muda de data todos os anos) — contam sempre como não letivos, sem ser preciso marcar
+function easterDate(year) {
+  const a2 = year % 19, b = Math.floor(year / 100), c = year % 100, d2 = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a2 + b - d2 - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a2 + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(year, month - 1, day, 12);
+}
+const FERIADOS_FIXOS = [[0, 1, 'Ano Novo'], [3, 25, 'Dia da Liberdade'], [4, 1, 'Dia do Trabalhador'], [5, 10, 'Dia de Portugal'], [7, 15, 'Assunção de Nossa Senhora'], [9, 5, 'Implantação da República'], [10, 1, 'Todos os Santos'], [11, 1, 'Restauração da Independência'], [11, 8, 'Imaculada Conceição'], [11, 25, 'Natal']];
+const _feriadosCache = {};
+function feriadosDoAno(year) {
+  if (_feriadosCache[year]) return _feriadosCache[year];
+  const out = {}; FERIADOS_FIXOS.forEach(([mi, day, nome]) => { out[new Date(year, mi, day, 12).toISOString().slice(0, 10)] = nome; });
+  const pascoa = easterDate(year);
+  const add = (offset, nome) => { const d = new Date(pascoa); d.setDate(d.getDate() + offset); out[d.toISOString().slice(0, 10)] = nome; };
+  add(-47, 'Carnaval'); add(-2, 'Sexta-feira Santa');
+  return (_feriadosCache[year] = out);
+}
+function feriadoNome(ds) { return feriadosDoAno(Number(ds.slice(0, 4)))[ds] || null; }
+/** Todas as datas do período que caem num dia da semana selecionado e não são feriado (independentemente de já ter sido marcada ou não). */
 function aulasDatasPrevistas(a) {
   if (!a.inicio || !a.fim) return [];
   const ini = new Date(a.inicio + 'T12:00'), fim = new Date(a.fim + 'T12:00');
   if (isNaN(ini) || isNaN(fim) || ini > fim) return [];
   const dias = new Set(a.dias || []); const out = [];
   const d = new Date(ini);
-  while (d <= fim) { if (dias.has(d.getDay())) out.push(d.toISOString().slice(0, 10)); d.setDate(d.getDate() + 1); }
+  while (d <= fim) { const ds = d.toISOString().slice(0, 10); if (dias.has(d.getDay()) && !feriadoNome(ds)) out.push(ds); d.setDate(d.getDate() + 1); }
   return out;
 }
 function aulasCounts(a) {
@@ -1968,8 +1986,8 @@ function aulasCalendarHTML(a) {
     const cells = [];
     for (let i = 0; i < firstDow; i++) cells.push('<span class="auladay mut"></span>');
     for (let day = 1; day <= diasNoMes; day++) {
-      const d = new Date(y, mi, day, 12); const ds = d.toISOString().slice(0, 10);
-      if (!(d >= ini && d <= fim && dias.has(d.getDay()))) { cells.push(`<span class="auladay mut">${day}</span>`); continue; }
+      const d = new Date(y, mi, day, 12); const ds = d.toISOString().slice(0, 10); const fer = feriadoNome(ds);
+      if (!(d >= ini && d <= fim && dias.has(d.getDay())) || fer) { cells.push(`<span class="auladay mut${fer ? ' fer' : ''}" ${fer ? `title="Feriado: ${esc(fer)} — não conta"` : ''}>${day}</span>`); continue; }
       const mark = a.marcas[ds] || '';
       const lbl = mark === 'greve' ? 'Greve — não conta como dada. Clique para marcar como atividade/contratempo.' : mark === 'atividade' ? 'Atividade/contratempo — não conta como dada. Clique para desmarcar.' : 'Dada (por defeito). Clique se houve greve ou outro contratempo/atividade.';
       cells.push(`<button type="button" class="auladay ${mark}" data-aula-dia="${ds}" title="${esc(lbl)}">${day}</button>`);
@@ -1982,7 +2000,7 @@ function aulasHTML(c) {
   const weekBtns = [1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="${diasSel.has(d) ? 'on' : ''}" data-aula-dia-toggle="${d}">${DIA_LABEL[d]}</button>`).join('');
   const resumo = a.inicio && a.fim ? `<div class="qchips"><span class="chip mut">Previstas <b>${cnt.previstas}</b></span><span class="chip good">Dadas <b>${cnt.dadas}</b></span><span class="chip bad">Greves <b>${cnt.greves}</b></span><span class="chip" style="background:var(--pen3);color:var(--pen2)">Atividades/contratempos <b>${cnt.atividades}</b></span></div>` : '';
   const cal = a.inicio && a.fim ? aulasCalendarHTML(a) : `<div class="empty sm"><p>Indique a data de início e de fim do ano letivo (ou do 1.º e do 2.º semestre, juntos) para gerar o calendário.</p></div>`;
-  return `<div class="phead"><div><h2 style="margin:0">PDA · Previsão e Dadas das Aulas</h2><p>A PAUTA calcula sozinha o número de aulas previstas, a partir dos dias da semana e das datas do ano letivo. Todas contam como dadas, exceto as que marcar: clique num dia para marcar greve, clique outra vez para marcar atividade/contratempo, e uma terceira vez para desmarcar.</p></div></div>
+  return `<div class="phead"><div><h2 style="margin:0">PDA · Previsão e Dadas das Aulas</h2><p>A PAUTA calcula sozinha o número de aulas previstas, a partir dos dias da semana e das datas do ano letivo — já descontando os feriados (incluindo a Páscoa e o Carnaval, que mudam de data todos os anos). Todas as outras contam como dadas, exceto as que marcar: clique num dia para marcar greve, clique outra vez para marcar atividade/contratempo, e uma terceira vez para desmarcar.</p></div></div>
     <div class="fgrid"><label class="f">Início do ano letivo<input type="date" data-aula-inicio value="${esc(a.inicio)}"></label><label class="f">Fim do ano letivo<input type="date" data-aula-fim value="${esc(a.fim)}"></label><label class="f wide">Dias de aulas com esta turma<div class="seg">${weekBtns}</div></label></div>
     ${resumo}
     ${cal}`;
@@ -4410,7 +4428,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.66';
+const PAUTA_VERSAO = '4.67';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4622,6 +4640,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'PDA passa a descontar sozinho os feriados nacionais (incluindo a Páscoa, a Sexta-feira Santa e o Carnaval, que mudam de data todos os anos) do cálculo das aulas previstas — não aparecem no calendário nem é preciso marcá-los. O calendário também ficou mais compacto.',
   'PDA (antes «Aulas dadas») fica mais rápido: já não é preciso marcar aula a aula — todas contam como dadas automaticamente, e só marca no calendário as exceções (greve ou atividade/contratempo).',
   'Corrigido: «Aulas dadas» passa a ser um único calendário para o ano letivo todo (em vez de um por período) — porque há escolas com 2 semestres e outras com 3 períodos. Marca-se o início e o fim do ano letivo uma única vez.',
   'Nova funcionalidade: separador «Aulas dadas» em cada turma. Indique o início e o fim do período e os dias da semana em que dá aulas a essa turma, e a PAUTA gera um calendário — clique em cada dia para marcar a aula como dada ou como greve/interrupção (que não conta), e veja logo quantas aulas estão previstas, dadas e por dar.',
