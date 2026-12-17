@@ -495,6 +495,7 @@ textarea{width:100%;border:1px solid #cfdad5;border-radius:10px;padding:12px;res
 .auladay.mut{background:none;border:none;color:var(--line);cursor:default}
 .auladay.dada{background:var(--ok);border-color:var(--ok);color:#fff}
 .auladay.greve{background:var(--bad);border-color:var(--bad);color:#fff}
+.auladay.atividade{background:var(--warn);border-color:var(--warn);color:#fff}
 .crostep{font:700 12.5px var(--sans);color:var(--ink2);text-transform:uppercase;letter-spacing:.02em;margin:14px 0 6px}
 .crostep:first-of-type{margin-top:0}
 .crotagct{display:inline-flex;gap:6px;margin-left:7px;font:700 11px var(--sans)}
@@ -1951,9 +1952,9 @@ function aulasDatasPrevistas(a) {
 }
 function aulasCounts(a) {
   const datas = aulasDatasPrevistas(a);
-  let dadas = 0, greves = 0;
-  datas.forEach(ds => { const m = a.marcas[ds]; if (m === 'dada') dadas++; else if (m === 'greve') greves++; });
-  return { previstas: datas.length - greves, dadas, greves, porDar: Math.max(0, datas.length - greves - dadas) };
+  let greves = 0, atividades = 0;
+  datas.forEach(ds => { const m = a.marcas[ds]; if (m === 'greve') greves++; else if (m === 'atividade') atividades++; });
+  return { previstas: datas.length, greves, atividades, dadas: Math.max(0, datas.length - greves - atividades) };
 }
 function aulasCalendarHTML(a) {
   const ini = new Date(a.inicio + 'T12:00'), fim = new Date(a.fim + 'T12:00');
@@ -1970,7 +1971,7 @@ function aulasCalendarHTML(a) {
       const d = new Date(y, mi, day, 12); const ds = d.toISOString().slice(0, 10);
       if (!(d >= ini && d <= fim && dias.has(d.getDay()))) { cells.push(`<span class="auladay mut">${day}</span>`); continue; }
       const mark = a.marcas[ds] || '';
-      const lbl = mark === 'dada' ? 'Dada' : mark === 'greve' ? 'Greve/interrupção — não conta' : 'Prevista — clique para marcar como dada';
+      const lbl = mark === 'greve' ? 'Greve — não conta como dada. Clique para marcar como atividade/contratempo.' : mark === 'atividade' ? 'Atividade/contratempo — não conta como dada. Clique para desmarcar.' : 'Dada (por defeito). Clique se houve greve ou outro contratempo/atividade.';
       cells.push(`<button type="button" class="auladay ${mark}" data-aula-dia="${ds}" title="${esc(lbl)}">${day}</button>`);
     }
     return `<div class="aulamonth"><b>${MESES_PT[mi]} de ${y}</b><div class="aulagrid">${[0, 1, 2, 3, 4, 5, 6].map(dw => `<span class="auladow">${DIA_LABEL[dw]}</span>`).join('')}${cells.join('')}</div></div>`;
@@ -1979,9 +1980,9 @@ function aulasCalendarHTML(a) {
 function aulasHTML(c) {
   const a = aulasOf(c); const cnt = aulasCounts(a); const diasSel = new Set(a.dias);
   const weekBtns = [1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="${diasSel.has(d) ? 'on' : ''}" data-aula-dia-toggle="${d}">${DIA_LABEL[d]}</button>`).join('');
-  const resumo = a.inicio && a.fim ? `<div class="qchips"><span class="chip mut">Previstas <b>${cnt.previstas}</b></span><span class="chip good">Dadas <b>${cnt.dadas}</b></span><span class="chip bad">Greves/interrupções <b>${cnt.greves}</b></span><span class="chip mut">Por dar <b>${cnt.porDar}</b></span></div>` : '';
+  const resumo = a.inicio && a.fim ? `<div class="qchips"><span class="chip mut">Previstas <b>${cnt.previstas}</b></span><span class="chip good">Dadas <b>${cnt.dadas}</b></span><span class="chip bad">Greves <b>${cnt.greves}</b></span><span class="chip" style="background:var(--pen3);color:var(--pen2)">Atividades/contratempos <b>${cnt.atividades}</b></span></div>` : '';
   const cal = a.inicio && a.fim ? aulasCalendarHTML(a) : `<div class="empty sm"><p>Indique a data de início e de fim do ano letivo (ou do 1.º e do 2.º semestre, juntos) para gerar o calendário.</p></div>`;
-  return `<div class="phead"><div><h2 style="margin:0">Aulas previstas e dadas</h2><p>Um único calendário para o ano letivo todo (não separado por período, já que pode ter 2 ou 3). Indique os dias da semana em que tem aulas com esta turma e as datas do ano letivo — a PAUTA conta sozinha quantas aulas estão previstas. Depois, vá clicando no calendário: um clique marca a aula como dada, outro clique marca-a como greve/interrupção (não conta — tem de ser você a marcar, quando souber que houve), e um terceiro volta a deixá-la por dar.</p></div></div>
+  return `<div class="phead"><div><h2 style="margin:0">PDA · Previsão e Dadas das Aulas</h2><p>A PAUTA calcula sozinha o número de aulas previstas, a partir dos dias da semana e das datas do ano letivo. Todas contam como dadas, exceto as que marcar: clique num dia para marcar greve, clique outra vez para marcar atividade/contratempo, e uma terceira vez para desmarcar.</p></div></div>
     <div class="fgrid"><label class="f">Início do ano letivo<input type="date" data-aula-inicio value="${esc(a.inicio)}"></label><label class="f">Fim do ano letivo<input type="date" data-aula-fim value="${esc(a.fim)}"></label><label class="f wide">Dias de aulas com esta turma<div class="seg">${weekBtns}</div></label></div>
     ${resumo}
     ${cal}`;
@@ -1992,7 +1993,7 @@ function classHTML() {
   const tabs = [['momentos', 'Momentos de avaliação', 'test'], ...(prof ? [] : [['pauta', 'Pauta do período', 'grid']]),
     ...(prof ? [['grelha', 'Grelha final · Profissional', 'excel']] : isBasic(c) ? [['grelha', 'Grelha final · ' + cic(c), 'excel']] : []),
     ['sinteses', 'Sínteses', 'text'], ['balanco', 'Balanço', 'chart'], ['evolucao', 'Evolução', 'spark'],
-    ['aulas', 'Aulas dadas', 'calendar'],
+    ['aulas', 'PDA', 'calendar'],
     ['alunos', 'Alunos', 'users']];
   if ((view.tab === 'pauta' && prof) || (view.tab === 'grelha' && !prof && !isBasic(c))) view.tab = 'momentos';
   const n = activeStudents(c).length; const ws = weightSum(c);
@@ -4409,7 +4410,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.65';
+const PAUTA_VERSAO = '4.66';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4621,6 +4622,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'PDA (antes «Aulas dadas») fica mais rápido: já não é preciso marcar aula a aula — todas contam como dadas automaticamente, e só marca no calendário as exceções (greve ou atividade/contratempo).',
   'Corrigido: «Aulas dadas» passa a ser um único calendário para o ano letivo todo (em vez de um por período) — porque há escolas com 2 semestres e outras com 3 períodos. Marca-se o início e o fim do ano letivo uma única vez.',
   'Nova funcionalidade: separador «Aulas dadas» em cada turma. Indique o início e o fim do período e os dias da semana em que dá aulas a essa turma, e a PAUTA gera um calendário — clique em cada dia para marcar a aula como dada ou como greve/interrupção (que não conta), e veja logo quantas aulas estão previstas, dadas e por dar.',
   'O botão «Reabrir período» passa a mostrar a data e hora em que o período foi fechado; corrigido também um erro que fazia essa data aparecer como «—» (travessão) em vez do valor certo, tanto aqui como no Histórico.',
@@ -5124,7 +5126,7 @@ document.addEventListener('click', async e => {
   if ((el = a('[data-tab-go]'))) return go('class', { tab: el.dataset.tabGo });
   if ((el = a('[data-term]'))) { view.term = Number(el.dataset.term); return render(); }
   if ((el = a('[data-aula-dia-toggle]'))) { const c2 = cur(); const a2 = aulasOf(c2); const d = Number(el.dataset.aulaDiaToggle); const i = a2.dias.indexOf(d); if (i >= 0) a2.dias.splice(i, 1); else a2.dias.push(d); a2.dias.sort(); changed(); return render(); }
-  if ((el = a('[data-aula-dia]'))) { const c2 = cur(); const a2 = aulasOf(c2); const ds = el.dataset.aulaDia; const cur2 = a2.marcas[ds]; a2.marcas[ds] = cur2 === 'dada' ? 'greve' : cur2 === 'greve' ? undefined : 'dada'; if (!a2.marcas[ds]) delete a2.marcas[ds]; changed(); return renderKeepScroll(); }
+  if ((el = a('[data-aula-dia]'))) { const c2 = cur(); const a2 = aulasOf(c2); const ds = el.dataset.aulaDia; const cur2 = a2.marcas[ds]; a2.marcas[ds] = !cur2 ? 'greve' : cur2 === 'greve' ? 'atividade' : undefined; if (!a2.marcas[ds]) delete a2.marcas[ds]; changed(); return renderKeepScroll(); }
   if (a('[data-back-class]')) return go('class', { tab: 'momentos' });
   if (a('[data-new-moment]')) { const c = cur(); if (!activeStudents(c).length) { toast('Adicione primeiro os alunos.'); return go('class', { tab: 'alunos' }); } return momentForm(c); }
   if ((el = a('[data-open-moment]'))) return go('moment', { momentId: el.dataset.openMoment });
