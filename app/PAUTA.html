@@ -1952,6 +1952,45 @@ const MESES_PT = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'j
 function faltasOf(c, sid) { c.faltas ||= {}; return (c.faltas[sid] ||= {}); }
 function faltaCounts(f) { let inj = 0, just = 0; Object.values(f).forEach(v => v === 'justificada' ? just++ : inj++); return { inj, just }; }
 function diasAulaSet(c) { const d = c.aulas?.dias; return (d && d.length) ? new Set(d) : new Set([1, 2, 3, 4, 5]); }
+function addDiasISO(ds, n) { const d = new Date(ds + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+function periodosInicio(c) { c.periodoInicios ||= []; return c.periodoInicios; }
+function periodoRanges(c) {
+  const labels = terms(c); const starts = periodosInicio(c); const { ini, fim } = faltasRange(c);
+  return labels.map((label, i) => {
+    const s = starts[i] || (i === 0 ? ini : '');
+    const prox = starts.slice(i + 1).find(Boolean);
+    const e = prox ? addDiasISO(prox, -1) : fim;
+    return { label, ini: s, fim: e };
+  });
+}
+function faltasNoIntervalo(f, ini, fim) {
+  if (!ini || !fim) return { inj: 0, just: 0 };
+  let inj = 0, just = 0;
+  Object.entries(f).forEach(([ds, tipo]) => { if (ds >= ini && ds <= fim) { if (tipo === 'justificada') just++; else inj++; } });
+  return { inj, just };
+}
+function resumoPeriodosHTML(c) {
+  const ranges = periodoRanges(c);
+  const alunos = activeStudents(c).slice().sort((x, y) => x.name.localeCompare(y.name, 'pt'));
+  const configRow = ranges.map((r, i) => `<label class="f sm"><span class="mut sm">Início ${esc(r.label)}</span><input type="date" data-periodo-inicio="${i}" value="${esc(r.ini)}"></label>`).join('');
+  const headCols = ranges.map(r => `<th>${esc(r.label)}</th>`).join('') + '<th>Total do ano</th>';
+  const bodyRows = alunos.map(s => {
+    const f = faltasOf(c, s.id);
+    const cells = ranges.map(r => {
+      const { inj, just } = faltasNoIntervalo(f, r.ini, r.fim);
+      return `<td>${inj ? `<b class="bad">${inj}</b>` : '0'}${just ? ` <small class="mut">+${just}</small>` : ''}</td>`;
+    }).join('');
+    const { inj: injTot, just: justTot } = faltaCounts(f);
+    return `<tr><td>${esc(s.name)}</td>${cells}<td>${injTot ? `<b class="bad">${injTot}</b>` : '0'}${justTot ? ` <small class="mut">+${justTot}</small>` : ''}</td></tr>`;
+  }).join('');
+  return `<div class="aulaexcbox" style="margin-top:18px;max-width:none">
+    <b>Resumo por ${terms(c).length === 2 ? 'semestre' : 'período'}</b>
+    <p class="mut sm">Indique quando começa cada ${terms(c).length === 2 ? 'semestre' : 'período'} — a PAUTA faz logo a conta das faltas de cada aluno nesse intervalo.</p>
+    <div class="fgrid" style="margin-bottom:12px">${configRow}</div>
+    ${alunos.length ? `<div class="tablewrap"><table class="aulatabela"><thead><tr><th>Aluno</th>${headCols}</tr></thead><tbody>${bodyRows}</tbody></table></div>` : ''}
+  </div>`;
+}
+
 function faltasHTML(c) {
   view.faltaMes ||= new Date().toISOString().slice(0, 7);
   const [anoS, mesS] = view.faltaMes.split('-'); const ano = Number(anoS), mes = Number(mesS);
@@ -1978,7 +2017,8 @@ function faltasHTML(c) {
   const mesLabel = new Date(ano, mes - 1, 1).toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' });
   return `<div class="phead"><div><h2 style="margin:0">Faltas</h2><p>Clique no dia para marcar falta; clique outra vez para marcar como justificada; e mais uma vez para desmarcar. Os dias sem aula ou feriados aparecem a cinzento-claro e não se podem marcar.</p></div>
     <div class="btnrow"><button type="button" class="btn icon" data-falta-mes="-1" aria-label="Mês anterior">${ic('back')}</button><b style="min-width:160px;text-align:center;text-transform:capitalize">${esc(mesLabel)}</b><button type="button" class="btn icon" data-falta-mes="1" aria-label="Mês seguinte">${ic('back', 'flipx')}</button></div></div>
-    ${alunos.length ? `<div class="tablewrap"><div class="faltacal"><div class="faltarow3 head"><span class="faltaname3"></span><div class="faltacells">${headerCells}</div><span class="faltacount"></span></div>${rows}</div></div>` : '<div class="empty sm"><p>Ainda não há alunos nesta turma.</p></div>'}`;
+    ${alunos.length ? `<div class="tablewrap"><div class="faltacal"><div class="faltarow3 head"><span class="faltaname3"></span><div class="faltacells">${headerCells}</div><span class="faltacount"></span></div>${rows}</div></div>` : '<div class="empty sm"><p>Ainda não há alunos nesta turma.</p></div>'}
+    ${resumoPeriodosHTML(c)}`;
 }
 function testesOf(c) { c.testes ||= []; return c.testes; }
 function diasAte(ds) { const hoje = new Date(); hoje.setHours(12, 0, 0, 0); const d = new Date(ds + 'T12:00'); return Math.round((d - hoje) / 86400000); }
@@ -4506,7 +4546,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.75';
+const PAUTA_VERSAO = '4.76';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4718,6 +4758,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Nas Faltas, acrescenta um resumo por período (ou semestre): indica-se uma vez quando começa cada período e a PAUTA mostra logo o total de faltas de cada aluno em cada um, mais o total do ano.',
   'Remove os atalhos de data (Hoje, Amanhã, etc.) na marcação de testes — volta a ser só a data e o nome.',
   'Corrige o visual da página "Testes": passa a ter o mesmo cabeçalho e o mesmo estilo do resto da PAUTA (estava encolhida a um canto). Marcar a data fica mais rápido também: há agora atalhos — Hoje, Amanhã, Em 1 semana, Em 2 semanas, Em 1 mês — sem ter de andar à procura no calendário.',
   'Redesenha as Faltas: passa a ser um calendário mensal, um mês de cada vez, com um aluno por linha. Clica-se no dia para marcar falta, clica-se outra vez para justificada, e mais uma vez para desmarcar — tudo à vista, por cores.',
@@ -5469,6 +5510,11 @@ document.addEventListener('change', async e => {
     if (v && (ano < 2015 || ano > 2100)) { toast('Ano inválido (' + ano + ') — escreva o ano com 4 algarismos, ex.: 2026.'); t.value = ''; return; }
     const a2 = aulasOf(c); if (t.dataset.aulaInicio !== undefined) a2.inicio = v; else a2.fim = v;
     changed(); return render();
+  }
+  if (t.dataset.periodoInicio !== undefined) {
+    const v = t.value || ''; const ano = Number(v.slice(0, 4));
+    if (v && (ano < 2015 || ano > 2100)) { toast('Ano inválido (' + ano + ') — escreva o ano com 4 algarismos, ex.: 2026.'); t.value = ''; return; }
+    const i = Number(t.dataset.periodoInicio); const arr = periodosInicio(c); arr[i] = v; changed(); return render();
   }
   if (t.dataset.tn) { const [sid, k] = t.dataset.tn.split('|'); const tt = view.term; c.termNotes ||= {}; c.termNotes[tt] ||= {}; const row = (c.termNotes[tt][sid] ||= {}); const v = t.value.trim(); const before = row[k];
     if (v === '') delete row[k]; else row[k] = k === 'obs' ? v : Number(v.replace(',', '.'));
