@@ -485,17 +485,16 @@ textarea{width:100%;border:1px solid #cfdad5;border-radius:10px;padding:12px;res
 .vquick button{font-size:11px;font-weight:600;min-width:22px;padding:3px 6px;border-radius:999px;background:var(--mark2);color:var(--ink3);border:1px solid transparent;cursor:pointer}
 .vquick button:hover{background:var(--pen3);color:var(--pen2)}
 .vquick button.on{background:var(--pen);color:#fff}
-.aulascal{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
-.aulamonth{border:1px solid var(--line2);border-radius:10px;padding:7px 8px;width:152px}
-.aulamonth b{text-transform:capitalize;font-size:11.5px}
-.aulagrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:5px}
-.auladow{font-size:9px;font-weight:700;color:var(--graph);text-align:center;padding-bottom:1px}
-.auladay{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:5px;font-size:10px;font-weight:600;border:1px solid var(--line2);background:var(--mark2);color:var(--ink3);cursor:pointer;padding:0}
-.auladay:hover{border-color:var(--pen)}
-.auladay.mut{background:none;border:none;color:var(--line);cursor:default}
-.auladay.mut.fer{color:var(--bad);opacity:.6;cursor:help}
-.auladay.greve{background:var(--bad);border-color:var(--bad);color:#fff}
-.auladay.atividade{background:var(--warn);border-color:var(--warn);color:#fff}
+.aulatabela{border-collapse:collapse;margin-top:14px;max-width:320px}
+.aulatabela th,.aulatabela td{padding:6px 16px 6px 0;text-align:left;border-bottom:1px solid var(--line2);font-size:13.5px}
+.aulatabela th{color:var(--graph);font-weight:600;font-size:12px}
+.aulatabela tr.tot td{border-top:2px solid var(--ink);border-bottom:none;font-weight:700}
+.aulaexcbox{margin-top:18px;border:1px solid var(--line2);border-radius:12px;padding:14px 16px;max-width:420px}
+.aulaexcadd{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.aulaexcadd input,.aulaexcadd select{height:36px;border:1px solid #cfdad5;border-radius:9px;padding:0 10px;font-size:13px}
+.aulaexclist{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+.aulaexc{display:flex;align-items:center;gap:10px;padding:5px 2px;border-bottom:1px solid var(--line2);font-size:13px}
+.aulaexc span:first-child{flex:1}
 .crostep{font:700 12.5px var(--sans);color:var(--ink2);text-transform:uppercase;letter-spacing:.02em;margin:14px 0 6px}
 .crostep:first-of-type{margin-top:0}
 .crotagct{display:inline-flex;gap:6px;margin-left:7px;font:700 11px var(--sans)}
@@ -1958,52 +1957,41 @@ function feriadosDoAno(year) {
   return (_feriadosCache[year] = out);
 }
 function feriadoNome(ds) { return feriadosDoAno(Number(ds.slice(0, 4)))[ds] || null; }
-/** Todas as datas do período que caem num dia da semana selecionado e não são feriado (independentemente de já ter sido marcada ou não). */
-function aulasDatasPrevistas(a) {
-  if (!a.inicio || !a.fim) return [];
+/** Quantos de cada dia da semana existem entre início e fim (ambos incluídos), já sem contar feriados — sem gerar nenhum calendário visual, só a conta. */
+function aulasContagemPorDia(a) {
+  const out = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+  if (!a.inicio || !a.fim) return out;
   const ini = new Date(a.inicio + 'T12:00'), fim = new Date(a.fim + 'T12:00');
-  if (isNaN(ini) || isNaN(fim) || ini > fim) return [];
-  const dias = new Set(a.dias || []); const out = [];
+  if (isNaN(ini) || isNaN(fim) || ini > fim) return out;
   const d = new Date(ini);
-  while (d <= fim) { const ds = d.toISOString().slice(0, 10); if (dias.has(d.getDay()) && !feriadoNome(ds)) out.push(ds); d.setDate(d.getDate() + 1); }
+  while (d <= fim) { const ds = d.toISOString().slice(0, 10); if (!feriadoNome(ds)) out[d.getDay()]++; d.setDate(d.getDate() + 1); }
   return out;
 }
 function aulasCounts(a) {
-  const datas = aulasDatasPrevistas(a);
+  const porDia = aulasContagemPorDia(a); const dias = new Set(a.dias || []);
+  let previstas = 0; dias.forEach(d => previstas += porDia[d]);
   let greves = 0, atividades = 0;
-  datas.forEach(ds => { const m = a.marcas[ds]; if (m === 'greve') greves++; else if (m === 'atividade') atividades++; });
-  return { previstas: datas.length, greves, atividades, dadas: Math.max(0, datas.length - greves - atividades) };
+  Object.entries(a.marcas || {}).forEach(([ds, m]) => { const dw = new Date(ds + 'T12:00').getDay(); if (!dias.has(dw)) return; if (m === 'greve') greves++; else if (m === 'atividade') atividades++; });
+  return { previstas, greves, atividades, dadas: Math.max(0, previstas - greves - atividades), porDia };
 }
-function aulasCalendarHTML(a) {
-  const ini = new Date(a.inicio + 'T12:00'), fim = new Date(a.fim + 'T12:00');
-  if (isNaN(ini) || isNaN(fim)) return '';
-  if (ini > fim) return `<div class="alert">${ic('help')}<span>A data de início é posterior à data de fim.</span></div>`;
-  const dias = new Set(a.dias || []);
-  const months = []; let cursor = new Date(ini.getFullYear(), ini.getMonth(), 1); const last = new Date(fim.getFullYear(), fim.getMonth(), 1);
-  while (cursor <= last) { months.push(new Date(cursor)); cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1); }
-  return `<div class="aulascal">${months.map(mo => {
-    const y = mo.getFullYear(), mi = mo.getMonth(); const firstDow = new Date(y, mi, 1).getDay(); const diasNoMes = new Date(y, mi + 1, 0).getDate();
-    const cells = [];
-    for (let i = 0; i < firstDow; i++) cells.push('<span class="auladay mut"></span>');
-    for (let day = 1; day <= diasNoMes; day++) {
-      const d = new Date(y, mi, day, 12); const ds = d.toISOString().slice(0, 10); const fer = feriadoNome(ds);
-      if (!(d >= ini && d <= fim && dias.has(d.getDay())) || fer) { cells.push(`<span class="auladay mut${fer ? ' fer' : ''}" ${fer ? `title="Feriado: ${esc(fer)} — não conta"` : ''}>${day}</span>`); continue; }
-      const mark = a.marcas[ds] || '';
-      const lbl = mark === 'greve' ? 'Greve — não conta como dada. Clique para marcar como atividade/contratempo.' : mark === 'atividade' ? 'Atividade/contratempo — não conta como dada. Clique para desmarcar.' : 'Dada (por defeito). Clique se houve greve ou outro contratempo/atividade.';
-      cells.push(`<button type="button" class="auladay ${mark}" data-aula-dia="${ds}" title="${esc(lbl)}">${day}</button>`);
-    }
-    return `<div class="aulamonth"><b>${MESES_PT[mi]} de ${y}</b><div class="aulagrid">${[0, 1, 2, 3, 4, 5, 6].map(dw => `<span class="auladow">${DIA_LABEL[dw]}</span>`).join('')}${cells.join('')}</div></div>`;
-  }).join('')}</div>`;
-}
+function diaPT(ds) { const d = new Date(ds + 'T12:00'); return `${esc(d.toLocaleDateString('pt-PT'))} (${DIA_LABEL[d.getDay()]}-feira)`; }
 function aulasHTML(c) {
   const a = aulasOf(c); const cnt = aulasCounts(a); const diasSel = new Set(a.dias);
   const weekBtns = [1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="${diasSel.has(d) ? 'on' : ''}" data-aula-dia-toggle="${d}">${DIA_LABEL[d]}</button>`).join('');
-  const resumo = a.inicio && a.fim ? `<div class="qchips"><span class="chip mut">Previstas <b>${cnt.previstas}</b></span><span class="chip good">Dadas <b>${cnt.dadas}</b></span><span class="chip bad">Greves <b>${cnt.greves}</b></span><span class="chip" style="background:var(--pen3);color:var(--pen2)">Atividades/contratempos <b>${cnt.atividades}</b></span></div>` : '';
-  const cal = a.inicio && a.fim ? aulasCalendarHTML(a) : `<div class="empty sm"><p>Indique a data de início e de fim do ano letivo (ou do 1.º e do 2.º semestre, juntos) para gerar o calendário.</p></div>`;
-  return `<div class="phead"><div><h2 style="margin:0">PDA · Previsão e Dadas das Aulas</h2><p>A PAUTA calcula sozinha o número de aulas previstas, a partir dos dias da semana e das datas do ano letivo — já descontando os feriados (incluindo a Páscoa e o Carnaval, que mudam de data todos os anos). Todas as outras contam como dadas, exceto as que marcar: clique num dia para marcar greve, clique outra vez para marcar atividade/contratempo, e uma terceira vez para desmarcar.</p></div></div>
-    <div class="fgrid"><label class="f">Início do ano letivo<input type="date" data-aula-inicio value="${esc(a.inicio)}"></label><label class="f">Fim do ano letivo<input type="date" data-aula-fim value="${esc(a.fim)}"></label><label class="f wide">Dias de aulas com esta turma<div class="seg">${weekBtns}</div></label></div>
+  const temIntervalo = a.inicio && a.fim && new Date(a.inicio + 'T12:00') <= new Date(a.fim + 'T12:00');
+  const tabela = temIntervalo ? `<table class="aulatabela"><thead><tr><th>Dia da semana</th><th>Quantos há</th></tr></thead><tbody>${[1, 2, 3, 4, 5, 6, 0].filter(d => diasSel.has(d)).map(d => `<tr><td>${DIA_LABEL[d]}-feira</td><td><b>${cnt.porDia[d]}</b></td></tr>`).join('')}${diasSel.size > 1 ? `<tr class="tot"><td>Total previstas</td><td><b>${cnt.previstas}</b></td></tr>` : ''}</tbody></table>` : '';
+  const resumo = temIntervalo ? `<div class="qchips"><span class="chip mut">Previstas <b>${cnt.previstas}</b></span><span class="chip good">Dadas <b>${cnt.dadas}</b></span><span class="chip bad">Greves <b>${cnt.greves}</b></span><span class="chip" style="background:var(--pen3);color:var(--pen2)">Atividades/contratempos <b>${cnt.atividades}</b></span></div>` : '';
+  const excRows = Object.entries(a.marcas || {}).sort(([x], [y]) => x < y ? -1 : 1)
+    .map(([ds, m]) => `<div class="aulaexc"><span>${diaPT(ds)}</span><span class="chip ${m === 'greve' ? 'bad' : ''}" style="${m === 'atividade' ? 'background:var(--pen3);color:var(--pen2)' : ''}">${m === 'greve' ? 'Greve' : 'Atividade/contratempo'}</span><button type="button" class="btn xs icon" data-aula-rm-exc="${ds}" aria-label="Remover">${ic('trash')}</button></div>`).join('');
+  const excecoes = temIntervalo ? `<div class="aulaexcbox"><b>Greves e outros contratempos/atividades</b><p class="mut sm">Só marca aqui os dias pontuais em que, afinal, não houve aula — a PAUTA desconta-os logo do total.</p>
+    <div class="aulaexcadd"><input type="date" id="aulaNovaData" min="${esc(a.inicio)}" max="${esc(a.fim)}"><select id="aulaNovoTipo"><option value="greve">Greve</option><option value="atividade">Atividade/contratempo</option></select><button type="button" class="btn" data-aula-add-exc>${ic('plus')}Adicionar</button></div>
+    ${excRows ? `<div class="aulaexclist">${excRows}</div>` : '<p class="mut sm">Ainda não marcou nenhuma.</p>'}</div>` : '';
+  return `<div class="phead"><div><h2 style="margin:0">PDA · Previsão e Dadas das Aulas</h2><p>Indique o início e o fim do intervalo que quer contar — o ano letivo todo, ou só um período/trimestre — e os dias da semana em que tem aulas com esta turma. A PAUTA diz logo quantas 2ªs, 3ªs, etc. há nesse intervalo (já sem feriados), sem calendário nenhum à vista. Só marca à parte os dias pontuais de greve ou de atividade/contratempo.</p></div></div>
+    <div class="fgrid"><label class="f">Início<input type="date" data-aula-inicio value="${esc(a.inicio)}"></label><label class="f">Fim<input type="date" data-aula-fim value="${esc(a.fim)}"></label><label class="f wide">Dias de aulas com esta turma<div class="seg">${weekBtns}</div></label></div>
+    ${temIntervalo ? '' : '<div class="empty sm"><p>Indique a data de início e de fim para calcular.</p></div>'}
+    ${tabela}
     ${resumo}
-    ${cal}`;
+    ${excecoes}`;
 }
 function classHTML() {
   const c = cur(); if (view.term >= terms(c).length) view.term = 0;
@@ -4428,7 +4416,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.67';
+const PAUTA_VERSAO = '4.68';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4640,6 +4628,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'PDA fica muito mais simples: desapareceu o calendário visual. Agora é só indicar o início e o fim do intervalo (o ano letivo todo ou um período) e a PAUTA diz logo quantas 2ªs, 3ªs, 4ªs, etc. há (sem feriados). As greves e atividades pontuais marcam-se numa lista simples, sem calendário nenhum.',
   'PDA passa a descontar sozinho os feriados nacionais (incluindo a Páscoa, a Sexta-feira Santa e o Carnaval, que mudam de data todos os anos) do cálculo das aulas previstas — não aparecem no calendário nem é preciso marcá-los. O calendário também ficou mais compacto.',
   'PDA (antes «Aulas dadas») fica mais rápido: já não é preciso marcar aula a aula — todas contam como dadas automaticamente, e só marca no calendário as exceções (greve ou atividade/contratempo).',
   'Corrigido: «Aulas dadas» passa a ser um único calendário para o ano letivo todo (em vez de um por período) — porque há escolas com 2 semestres e outras com 3 períodos. Marca-se o início e o fim do ano letivo uma única vez.',
@@ -5145,7 +5134,14 @@ document.addEventListener('click', async e => {
   if ((el = a('[data-tab-go]'))) return go('class', { tab: el.dataset.tabGo });
   if ((el = a('[data-term]'))) { view.term = Number(el.dataset.term); return render(); }
   if ((el = a('[data-aula-dia-toggle]'))) { const c2 = cur(); const a2 = aulasOf(c2); const d = Number(el.dataset.aulaDiaToggle); const i = a2.dias.indexOf(d); if (i >= 0) a2.dias.splice(i, 1); else a2.dias.push(d); a2.dias.sort(); changed(); return render(); }
-  if ((el = a('[data-aula-dia]'))) { const c2 = cur(); const a2 = aulasOf(c2); const ds = el.dataset.aulaDia; const cur2 = a2.marcas[ds]; a2.marcas[ds] = !cur2 ? 'greve' : cur2 === 'greve' ? 'atividade' : undefined; if (!a2.marcas[ds]) delete a2.marcas[ds]; changed(); return renderKeepScroll(); }
+  if ((el = a('[data-aula-add-exc]'))) {
+    const c2 = cur(); const a2 = aulasOf(c2);
+    const dsInput = document.getElementById('aulaNovaData'); const tipo = document.getElementById('aulaNovoTipo').value; const ds = dsInput.value;
+    if (!ds) { toast('Indique a data.'); return; }
+    if (ds < a2.inicio || ds > a2.fim) { toast('Essa data está fora do intervalo indicado.'); return; }
+    a2.marcas[ds] = tipo; changed(); return render();
+  }
+  if ((el = a('[data-aula-rm-exc]'))) { const c2 = cur(); const a2 = aulasOf(c2); delete a2.marcas[el.dataset.aulaRmExc]; changed(); return render(); }
   if (a('[data-back-class]')) return go('class', { tab: 'momentos' });
   if (a('[data-new-moment]')) { const c = cur(); if (!activeStudents(c).length) { toast('Adicione primeiro os alunos.'); return go('class', { tab: 'alunos' }); } return momentForm(c); }
   if ((el = a('[data-open-moment]'))) return go('moment', { momentId: el.dataset.openMoment });
@@ -5350,8 +5346,12 @@ document.addEventListener('input', e => {
 document.addEventListener('change', async e => {
   const t = e.target; const c = cur();
   if (t.dataset.orpshared) { const [rid, pid] = t.dataset.orpshared.split('|'); const r = (c.oralRubrics || []).find(x => x.id === rid); const p = r?.params.find(x => x.id === pid); if (p) { if (t.checked) p.shared = true; else delete p.shared; changed(); } return; }
-  if (t.dataset.aulaInicio !== undefined) { const a2 = aulasOf(c); a2.inicio = t.value || ''; changed(); return render(); }
-  if (t.dataset.aulaFim !== undefined) { const a2 = aulasOf(c); a2.fim = t.value || ''; changed(); return render(); }
+  if (t.dataset.aulaInicio !== undefined || t.dataset.aulaFim !== undefined) {
+    const v = t.value || ''; const ano = Number(v.slice(0, 4));
+    if (v && (ano < 2015 || ano > 2100)) { toast('Ano pouco provável (' + ano + ') — confirme a data.'); }
+    const a2 = aulasOf(c); if (t.dataset.aulaInicio !== undefined) a2.inicio = v; else a2.fim = v;
+    changed(); return render();
+  }
   if (t.dataset.tn) { const [sid, k] = t.dataset.tn.split('|'); const tt = view.term; c.termNotes ||= {}; c.termNotes[tt] ||= {}; const row = (c.termNotes[tt][sid] ||= {}); const v = t.value.trim(); const before = row[k];
     if (v === '') delete row[k]; else row[k] = k === 'obs' ? v : Number(v.replace(',', '.'));
     if (k === 'final' && before !== row[k]) { const prop = proposalOf(c, c.students.find(x => x.id === sid), tt); logFinal(row, before, row[k], prop, row[k] === prop ? 'validar' : 'ajuste'); }
