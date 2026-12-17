@@ -1927,7 +1927,18 @@ function termTabs(c) {
 // ---------------------------------------------------------------- aulas previstas e dadas
 const DIA_LABEL = { 0: 'Dom', 1: '2ª', 2: '3ª', 3: '4ª', 4: '5ª', 5: '6ª', 6: 'Sáb' };
 const MESES_PT = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-function aulasOf(c, t) { c.aulas ||= {}; return (c.aulas[t] ||= { inicio: '', fim: '', dias: [1, 2, 3, 4, 5], marcas: {} }); }
+/** Um único calendário por turma, para o ano letivo todo — não depende do período/semestre, porque a escola pode ter 2 ou 3. Migra automaticamente um formato antigo (por período) que tenha ficado de uma versão anterior. */
+function aulasOf(c) {
+  if (c.aulas && (c.aulas.dias || c.aulas.inicio)) return c.aulas;
+  const antigo = c.aulas && typeof c.aulas === 'object' ? Object.values(c.aulas).filter(x => x && typeof x === 'object' && Array.isArray(x.dias)) : [];
+  if (antigo.length) {
+    const inicio = antigo.map(x => x.inicio).filter(Boolean).sort()[0] || '';
+    const fim = antigo.map(x => x.fim).filter(Boolean).sort().slice(-1)[0] || '';
+    const marcas = {}; antigo.forEach(x => Object.assign(marcas, x.marcas || {}));
+    c.aulas = { inicio, fim, dias: antigo[0].dias, marcas };
+  } else c.aulas = { inicio: '', fim: '', dias: [1, 2, 3, 4, 5], marcas: {} };
+  return c.aulas;
+}
 /** Todas as datas do período que caem num dia da semana selecionado (independentemente de já ter sido marcada ou não). */
 function aulasDatasPrevistas(a) {
   if (!a.inicio || !a.fim) return [];
@@ -1966,12 +1977,12 @@ function aulasCalendarHTML(a) {
   }).join('')}</div>`;
 }
 function aulasHTML(c) {
-  const t = view.term; const a = aulasOf(c, t); const cnt = aulasCounts(a); const diasSel = new Set(a.dias);
+  const a = aulasOf(c); const cnt = aulasCounts(a); const diasSel = new Set(a.dias);
   const weekBtns = [1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="${diasSel.has(d) ? 'on' : ''}" data-aula-dia-toggle="${d}">${DIA_LABEL[d]}</button>`).join('');
   const resumo = a.inicio && a.fim ? `<div class="qchips"><span class="chip mut">Previstas <b>${cnt.previstas}</b></span><span class="chip good">Dadas <b>${cnt.dadas}</b></span><span class="chip bad">Greves/interrupções <b>${cnt.greves}</b></span><span class="chip mut">Por dar <b>${cnt.porDar}</b></span></div>` : '';
-  const cal = a.inicio && a.fim ? aulasCalendarHTML(a) : `<div class="empty sm"><p>Indique a data de início e de fim deste período para gerar o calendário.</p></div>`;
-  return `<div class="phead"><div><h2 style="margin:0">Aulas previstas e dadas · ${esc(terms(c)[t])}</h2><p>Indique os dias da semana em que tem aulas com esta turma e as datas do período — a PAUTA conta sozinha quantas aulas estão previstas. Depois, vá clicando no calendário: um clique marca a aula como dada, outro clique marca-a como greve/interrupção (não conta), e um terceiro volta a deixá-la por dar.</p></div></div>
-    <div class="fgrid"><label class="f">Início do período<input type="date" data-aula-inicio value="${esc(a.inicio)}"></label><label class="f">Fim do período<input type="date" data-aula-fim value="${esc(a.fim)}"></label><label class="f wide">Dias de aulas com esta turma<div class="seg">${weekBtns}</div></label></div>
+  const cal = a.inicio && a.fim ? aulasCalendarHTML(a) : `<div class="empty sm"><p>Indique a data de início e de fim do ano letivo (ou do 1.º e do 2.º semestre, juntos) para gerar o calendário.</p></div>`;
+  return `<div class="phead"><div><h2 style="margin:0">Aulas previstas e dadas</h2><p>Um único calendário para o ano letivo todo (não separado por período, já que pode ter 2 ou 3). Indique os dias da semana em que tem aulas com esta turma e as datas do ano letivo — a PAUTA conta sozinha quantas aulas estão previstas. Depois, vá clicando no calendário: um clique marca a aula como dada, outro clique marca-a como greve/interrupção (não conta — tem de ser você a marcar, quando souber que houve), e um terceiro volta a deixá-la por dar.</p></div></div>
+    <div class="fgrid"><label class="f">Início do ano letivo<input type="date" data-aula-inicio value="${esc(a.inicio)}"></label><label class="f">Fim do ano letivo<input type="date" data-aula-fim value="${esc(a.fim)}"></label><label class="f wide">Dias de aulas com esta turma<div class="seg">${weekBtns}</div></label></div>
     ${resumo}
     ${cal}`;
 }
@@ -2001,7 +2012,7 @@ function classHTML() {
   return `<section class="chead"><div class="cheadhero"><div><div class="ctitle"><h1>${esc(c.name)}</h1></div>
     <div class="cmeta" style="margin-top:10px"><span class="ctag">${esc(LEVEL_LABEL[c.level] || LEVEL_LABEL.secundario)}</span><span>${esc(c.subject)}</span><span>${ic('users')}${n} aluno${n === 1 ? '' : 's'}</span><span>${esc(c.year)}</span></div>
     <div class="herobar"></div></div>${HEROART}</div>
-    ${view.tab === 'sinteses' || view.tab === 'balanco' || view.tab === 'aulas' ? termTabs(c) : prof ? (view.tab === 'momentos' ? modTabs(c) : '') : (view.tab === 'momentos' || view.tab === 'pauta' || view.tab === 'grelha') ? termTabs(c) : ''}</section>
+    ${view.tab === 'sinteses' || view.tab === 'balanco' ? termTabs(c) : prof ? (view.tab === 'momentos' ? modTabs(c) : '') : (view.tab === 'momentos' || view.tab === 'pauta' || view.tab === 'grelha') ? termTabs(c) : ''}</section>
     ${warn || modWarn}
     <nav class="tabs">${tabs.map(([k, l, i]) => `<button class="${view.tab === k ? 'on' : ''}" data-tab="${k}">${ic(i)}${l}</button>`).join('')}</nav>
     <section class="panel">${body}</section>`;
@@ -4398,7 +4409,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.64';
+const PAUTA_VERSAO = '4.65';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4610,6 +4621,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Corrigido: «Aulas dadas» passa a ser um único calendário para o ano letivo todo (em vez de um por período) — porque há escolas com 2 semestres e outras com 3 períodos. Marca-se o início e o fim do ano letivo uma única vez.',
   'Nova funcionalidade: separador «Aulas dadas» em cada turma. Indique o início e o fim do período e os dias da semana em que dá aulas a essa turma, e a PAUTA gera um calendário — clique em cada dia para marcar a aula como dada ou como greve/interrupção (que não conta), e veja logo quantas aulas estão previstas, dadas e por dar.',
   'O botão «Reabrir período» passa a mostrar a data e hora em que o período foi fechado; corrigido também um erro que fazia essa data aparecer como «—» (travessão) em vez do valor certo, tanto aqui como no Histórico.',
   'Retirado o botão «Conferir com o Inovar» da pauta do período, a pedido.',
@@ -5111,8 +5123,8 @@ document.addEventListener('click', async e => {
   if ((el = a('[data-tab]'))) return go('class', { tab: el.dataset.tab });
   if ((el = a('[data-tab-go]'))) return go('class', { tab: el.dataset.tabGo });
   if ((el = a('[data-term]'))) { view.term = Number(el.dataset.term); return render(); }
-  if ((el = a('[data-aula-dia-toggle]'))) { const c2 = cur(); const a2 = aulasOf(c2, view.term); const d = Number(el.dataset.aulaDiaToggle); const i = a2.dias.indexOf(d); if (i >= 0) a2.dias.splice(i, 1); else a2.dias.push(d); a2.dias.sort(); changed(); return render(); }
-  if ((el = a('[data-aula-dia]'))) { const c2 = cur(); const a2 = aulasOf(c2, view.term); const ds = el.dataset.aulaDia; const cur2 = a2.marcas[ds]; a2.marcas[ds] = cur2 === 'dada' ? 'greve' : cur2 === 'greve' ? undefined : 'dada'; if (!a2.marcas[ds]) delete a2.marcas[ds]; changed(); return renderKeepScroll(); }
+  if ((el = a('[data-aula-dia-toggle]'))) { const c2 = cur(); const a2 = aulasOf(c2); const d = Number(el.dataset.aulaDiaToggle); const i = a2.dias.indexOf(d); if (i >= 0) a2.dias.splice(i, 1); else a2.dias.push(d); a2.dias.sort(); changed(); return render(); }
+  if ((el = a('[data-aula-dia]'))) { const c2 = cur(); const a2 = aulasOf(c2); const ds = el.dataset.aulaDia; const cur2 = a2.marcas[ds]; a2.marcas[ds] = cur2 === 'dada' ? 'greve' : cur2 === 'greve' ? undefined : 'dada'; if (!a2.marcas[ds]) delete a2.marcas[ds]; changed(); return renderKeepScroll(); }
   if (a('[data-back-class]')) return go('class', { tab: 'momentos' });
   if (a('[data-new-moment]')) { const c = cur(); if (!activeStudents(c).length) { toast('Adicione primeiro os alunos.'); return go('class', { tab: 'alunos' }); } return momentForm(c); }
   if ((el = a('[data-open-moment]'))) return go('moment', { momentId: el.dataset.openMoment });
@@ -5317,8 +5329,8 @@ document.addEventListener('input', e => {
 document.addEventListener('change', async e => {
   const t = e.target; const c = cur();
   if (t.dataset.orpshared) { const [rid, pid] = t.dataset.orpshared.split('|'); const r = (c.oralRubrics || []).find(x => x.id === rid); const p = r?.params.find(x => x.id === pid); if (p) { if (t.checked) p.shared = true; else delete p.shared; changed(); } return; }
-  if (t.dataset.aulaInicio !== undefined) { const a2 = aulasOf(c, view.term); a2.inicio = t.value || ''; changed(); return render(); }
-  if (t.dataset.aulaFim !== undefined) { const a2 = aulasOf(c, view.term); a2.fim = t.value || ''; changed(); return render(); }
+  if (t.dataset.aulaInicio !== undefined) { const a2 = aulasOf(c); a2.inicio = t.value || ''; changed(); return render(); }
+  if (t.dataset.aulaFim !== undefined) { const a2 = aulasOf(c); a2.fim = t.value || ''; changed(); return render(); }
   if (t.dataset.tn) { const [sid, k] = t.dataset.tn.split('|'); const tt = view.term; c.termNotes ||= {}; c.termNotes[tt] ||= {}; const row = (c.termNotes[tt][sid] ||= {}); const v = t.value.trim(); const before = row[k];
     if (v === '') delete row[k]; else row[k] = k === 'obs' ? v : Number(v.replace(',', '.'));
     if (k === 'final' && before !== row[k]) { const prop = proposalOf(c, c.students.find(x => x.id === sid), tt); logFinal(row, before, row[k], prop, row[k] === prop ? 'validar' : 'ajuste'); }
