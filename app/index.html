@@ -524,7 +524,7 @@ textarea{width:100%;border:1px solid #cfdad5;border-radius:10px;padding:12px;res
 .qrow.qhead{padding:0 0 2px}.qrow.qhead span{font-size:11.5px;font-weight:700;color:var(--graph);text-align:center;border:0;height:auto}
 .grade .dg.fin2,.grade th.fin2{background:#eef5f1!important;color:var(--ink)}
 .grade td.tn{padding:3px 4px;background:#fbfcfb}.grade td.tn select,.grade td.tn input{height:32px;border:1px solid #cfdad5;border-radius:7px;background:#fff;padding:0 6px;font-size:13px}
-.grade td.tn select.final{font-weight:700;color:var(--pen2);min-width:118px}.grade td.tn input{width:200px}
+.grade td.tn select.final{font-weight:700;color:var(--pen2);min-width:118px}.grade td.tn input{width:200px}.finwrap{display:inline-flex;align-items:center;gap:4px}
 
 .logos{display:flex;flex-direction:column;gap:10px;margin-top:14px}.logo-row .lt{min-width:190px;font-weight:600;font-size:13.5px}.logo-row .lt small{font-weight:400;color:var(--graph)}
 
@@ -3399,7 +3399,7 @@ function pautaScreenHTML(c) {
     }).join('')}${(() => { const neg = fg && fg.pct < 50; return basic ? `<td class="fin${neg ? ' gneg' : ''}"><b>${fg ? fmt(fg.pct, 0) + '%' + (fg.missing.length ? '*' : '') : '—'}</b></td><td class="fin${neg ? ' gneg' : ''}"><b>${fg ? basicLevel(c, fg.pct) : '—'}</b></td>`
       : `<td class="fin${neg ? ' gneg' : ''}"><b>${fg ? fmt(fg.v20, 1) + (fg.missing.length ? '*' : '') : '—'}</b></td><td class="fin${neg ? ' gneg' : ''}">${fg ? fmt(fg.pct, 0) + '%' : '—'}</td>`; })()}
       <td class="tn"><select data-tn="${s.id}|self" aria-label="Autoavaliação de ${esc(s.name)}" ${locked ? 'disabled' : ''}>${scaleOpts(tn(s.id).self, '—')}</select></td>
-      <td class="tn"><select class="final" data-tn="${s.id}|final" aria-label="Classificação final de ${esc(s.name)}" ${locked ? 'disabled' : ''}>${scaleOpts(tn(s.id).final, fg ? 'Proposta: ' + (basic ? basicLevel(c, fg.pct) : Math.round(fg.v20)) : '—')}</select></td>
+      <td class="tn"><span class="finwrap"><select class="final" data-tn="${s.id}|final" aria-label="Classificação final de ${esc(s.name)}" ${locked ? 'disabled' : ''}>${scaleOpts(tn(s.id).final, fg ? 'Proposta: ' + (basic ? basicLevel(c, fg.pct) : Math.round(fg.v20)) : '—')}</select>${!locked && fg && !isNum(tn(s.id).final) ? `<button type="button" class="btn xs icon" data-validate-one="${s.id}" title="Ratificar a nota: usa já a proposta (${basic ? basicLevel(c, fg.pct) : Math.round(fg.v20)}) como classificação final — pode sempre alterar depois">${ic('check')}</button>` : ''}</span></td>
       <td class="tn"><input data-tn="${s.id}|obs" value="${esc(tn(s.id).obs || '')}" placeholder="Opcional" aria-label="Observações de ${esc(s.name)}" ${locked ? 'disabled' : ''}></td>
       <td class="tn"><button type="button" class="btn xs icon" data-explicar="${s.id}" title="Explicar esta nota e simular o que falta">${ic('help')}</button></td></tr>`;
   }).join('');
@@ -4327,7 +4327,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.57';
+const PAUTA_VERSAO = '4.58';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4539,6 +4539,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Pauta do período: novo botãozinho junto da classificação final de cada aluno (quando ainda não decidida) para ratificar a proposta com um clique, sem precisar de abrir o menu — continua sempre a poder alterar depois.',
   'Reforço de fiabilidade: se os dados mais recentes deste computador ficarem danificados, a PAUTA tenta sozinha abrir a cópia de segurança de momentos antes, em vez de pedir uma cópia externa. Também passa a avisar claramente quando falta espaço no computador para guardar.',
   'Nas perguntas de Educação Literária com cotação dividida (C / CL), o ditado por voz e a pesquisa pelo número do aluno passam a funcionar também nessas perguntas (preenchem a parte do Conteúdo); e o botão de realinhar avisa quando uma pergunta dividida fica de fora, em vez de arriscar misturar as notas.',
   'Nas perguntas de Educação Literária com cotação dividida (C / CL), a correção passa a pedir as duas notas separadamente (uma caixa para Conteúdo, outra para Correção Linguística) — a PAUTA soma as duas automaticamente para a nota da pergunta.',
@@ -5251,6 +5252,9 @@ document.addEventListener('change', async e => {
       if (fins[0]) { fins[0].className = 'fin' + (neg ? ' gneg' : ''); fins[0].innerHTML = basic ? `<b>${fg ? fmt(fg.pct, 0) + '%' + (fg.missing.length ? '*' : '') : '—'}</b>` : `<b>${fg ? fmt(fg.v20, 1) + (fg.missing.length ? '*' : '') : '—'}</b>`; }
       if (fins[1]) { fins[1].className = 'fin' + (neg ? ' gneg' : ''); fins[1].innerHTML = basic ? `<b>${fg ? basicLevel(c, fg.pct) : '—'}</b>` : `${fg ? fmt(fg.pct, 0) + '%' : '—'}`; }
       const finalSel = tr.querySelector('select.final'); if (finalSel && !finalSel.value) finalSel.options[0].textContent = fg ? 'Proposta: ' + (basic ? basicLevel(c, fg.pct) : Math.round(fg.v20)) : '—';
+      const wrap = finalSel && finalSel.closest('.finwrap'); let btn = wrap && wrap.querySelector('[data-validate-one]');
+      if (wrap && fg && !finalSel.value && !btn) { btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn xs icon'; btn.dataset.validateOne = sid; btn.innerHTML = ic('check'); wrap.appendChild(btn); }
+      if (btn) { btn.title = `Ratificar a nota: usa já a proposta (${fg ? (basic ? basicLevel(c, fg.pct) : Math.round(fg.v20)) : ''}) como classificação final — pode sempre alterar depois`; if (!fg || finalSel.value) btn.remove(); }
     }
     refreshDistBoxes(c, tt); return; }
   if (t.dataset.absent) { const m = curMoment(); m.absent ||= {}; if (t.checked) m.absent[t.dataset.absent] = true; else delete m.absent[t.dataset.absent]; changed(); render(); return; }
@@ -5457,6 +5461,14 @@ function gridBasicHTML(c) {
     ${distributionHTML(c, t)}
     ${students.length ? `<div class="tablewrap"><table class="grade pauta gfinal"><thead><tr>${head1}</tr><tr>${head2}</tr></thead><tbody>${body}</tbody></table></div>` : '<div class="empty sm"><p>Adicione alunos para ver a grelha.</p></div>'}
     <p class="legend">* falta a nota de algum domínio (pesos redistribuídos pelos restantes). Na evolução, a cinzento: proposta ainda não decidida. ▲▼ subida/descida em relação ao período anterior. Passe o rato sobre «Ajustado» para ver o registo da alteração.</p>`;
+}
+function validateOnePauta(c, t, sid) {
+  const s = c.students.find(x => x.id === sid); if (!s) return;
+  const fg = finalGrade(c, s, t); if (!fg) return;
+  c.termNotes ||= {}; c.termNotes[t] ||= {}; const row = (c.termNotes[t][s.id] ||= {});
+  const v = c.level === 'basico' ? basicLevel(c, fg.pct) : Math.round(fg.v20);
+  row.final = v; logFinal(row, null, v, v, 'validar');
+  changed(); render(); toast(`Nota ratificada: ${esc(s.name)} fica com ${v}.`, 2500);
 }
 function validateAllPauta(c, t) {
   let n = 0;
@@ -5751,6 +5763,7 @@ document.addEventListener('click', async e => {
   if ((el = t.closest('[data-gmode]'))) { view.gmode = el.dataset.gmode; return render(); }
   if (t.closest('[data-ginst]')) { view.gInst = !view.gInst; return render(); }
   if (t.closest('[data-validate-pauta]')) return validateAllPauta(c, view.term);
+  { const vv = t.closest('[data-validate-one]'); if (vv) return validateOnePauta(c, view.term, vv.dataset.validateOne); }
   if (t.closest('[data-validate-all]')) return isProf(c) ? validateAllProf(c) : validateAllBasic(c, view.term);
   if ((el = t.closest('[data-tnok]'))) return validateOneBasic(c, view.term, el.dataset.tnok);
   if ((el = t.closest('[data-mfok]'))) { const s = c.students.find(x => x.id === el.dataset.mfok); const r = modStatus(c, s, view.gmod); if (r.prop === null) return; if (r.g.pending && !(await confirmBox('Há avaliações por corrigir', `${esc(s.name)} ainda tem avaliações deste módulo por corrigir. Validar mesmo assim a proposta (${r.prop})?`, 'Validar'))) return; setModFinal(c, view.gmod, s.id, r.prop, 'validar'); changed(); return render(); }
