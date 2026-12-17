@@ -1954,6 +1954,16 @@ function faltaCounts(f) { let inj = 0, just = 0; Object.values(f).forEach(v => v
 function diasAulaSet(c) { const d = c.aulas?.dias; return (d && d.length) ? new Set(d) : new Set([1, 2, 3, 4, 5]); }
 function addDiasISO(ds, n) { const d = new Date(ds + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
 function periodosInicio(c) { c.periodoInicios ||= []; return c.periodoInicios; }
+function anoLetivoRange() {
+  const hoje = new Date();
+  const anoIni = hoje.getMonth() >= 8 ? hoje.getFullYear() : hoje.getFullYear() - 1;
+  return { ini: `${anoIni}-09-01`, fim: `${anoIni + 1}-07-31` };
+}
+function faltasRange(c) {
+  const a = c.aulas;
+  if (a && a.inicio && a.fim && new Date(a.inicio + 'T12:00') <= new Date(a.fim + 'T12:00')) return { ini: a.inicio, fim: a.fim };
+  return anoLetivoRange();
+}
 function periodoRanges(c) {
   const labels = terms(c); const starts = periodosInicio(c); const { ini, fim } = faltasRange(c);
   return labels.map((label, i) => {
@@ -4546,7 +4556,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.77';
+const PAUTA_VERSAO = '4.78';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4758,6 +4768,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Corrige um erro que impedia o separador das Faltas de abrir.',
   'Corrige um fundo escuro que, em certos computadores, não aparecia nos cabeçalhos dos cartões (por exemplo, o nome da turma em "Testes" ficava invisível, texto branco sobre fundo branco).',
   'Nas Faltas, acrescenta um resumo por período (ou semestre): indica-se uma vez quando começa cada período e a PAUTA mostra logo o total de faltas de cada aluno em cada um, mais o total do ano.',
   'Remove os atalhos de data (Hoje, Amanhã, etc.) na marcação de testes — volta a ser só a data e o nome.',
