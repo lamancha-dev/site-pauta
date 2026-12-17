@@ -1989,10 +1989,7 @@ function testesHTML(c) {
     const pill = dias > 1 ? `<span class="chip mut">Faltam ${dias} dias</span>` : dias === 1 ? `<span class="chip bad">Amanhã</span>` : dias === 0 ? `<span class="chip bad">Hoje</span>` : `<span class="chip">Já passou (há ${-dias} dia${-dias === 1 ? '' : 's'})</span>`;
     return `<div class="aulaexc"><span>${diaPT(t.data)}</span><span><b>${esc(t.nome)}</b></span>${pill}<button type="button" class="btn xs icon" data-teste-rm="${t.id}" aria-label="Remover">${ic('trash')}</button></div>`;
   }).join('');
-  const quick = [['0', 'Hoje'], ['1', 'Amanhã'], ['7', 'Em 1 semana'], ['14', 'Em 2 semanas'], ['30', 'Em 1 mês']]
-    .map(([d, l]) => `<button type="button" data-teste-quick="${d}">${l}</button>`).join('');
-  return `<div class="aulaexcbox" style="max-width:560px"><b>Testes marcados</b><p class="mut sm">Clique num atalho para preencher a data sem ter de andar no calendário, escreva o nome e adicione.</p>
-    <div class="vquick" style="max-width:none;margin-bottom:10px">${quick}</div>
+  return `<div class="aulaexcbox" style="max-width:560px"><b>Testes marcados</b><p class="mut sm">Marque aqui as datas dos testes — a PAUTA diz sempre quantos dias faltam.</p>
     <div class="aulaexcadd"><input type="date" id="testeNovaData"><input type="text" id="testeNovoNome" placeholder="Nome (ex.: Teste 2)" maxlength="60"><button type="button" class="btn" data-teste-add>${ic('plus')}Adicionar</button></div>
     ${rows ? `<div class="aulaexclist">${rows}</div>` : '<p class="mut sm">Ainda não marcou nenhum.</p>'}</div>`;
 }
@@ -4509,7 +4506,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.74';
+const PAUTA_VERSAO = '4.75';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4721,6 +4718,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Remove os atalhos de data (Hoje, Amanhã, etc.) na marcação de testes — volta a ser só a data e o nome.',
   'Corrige o visual da página "Testes": passa a ter o mesmo cabeçalho e o mesmo estilo do resto da PAUTA (estava encolhida a um canto). Marcar a data fica mais rápido também: há agora atalhos — Hoje, Amanhã, Em 1 semana, Em 2 semanas, Em 1 mês — sem ter de andar à procura no calendário.',
   'Redesenha as Faltas: passa a ser um calendário mensal, um mês de cada vez, com um aluno por linha. Clica-se no dia para marcar falta, clica-se outra vez para justificada, e mais uma vez para desmarcar — tudo à vista, por cores.',
   '"Testes" sai de dentro de "Momentos de avaliação" e passa a ter o seu próprio lugar no menu lateral. Escolhe-se lá a turma e marcam-se as datas; o aviso de quantos dias faltam continua a aparecer no cabeçalho da turma.',
@@ -5243,12 +5241,6 @@ document.addEventListener('click', async e => {
     a2.marcas[ds] = tipo; changed(); return render();
   }
   if ((el = a('[data-aula-rm-exc]'))) { const c2 = cur(); const a2 = aulasOf(c2); delete a2.marcas[el.dataset.aulaRmExc]; changed(); return render(); }
-  if ((el = a('[data-teste-quick]'))) {
-    const dias = Number(el.dataset.testeQuick); const d = new Date(); d.setDate(d.getDate() + dias);
-    const inp = document.getElementById('testeNovaData'); if (inp) inp.value = d.toISOString().slice(0, 10);
-    const nomeInp = document.getElementById('testeNovoNome'); if (nomeInp) nomeInp.focus();
-    return;
-  }
   if (a('[data-teste-add]')) {
     const c2 = testesCur(); const ds = document.getElementById('testeNovaData').value; const nome = document.getElementById('testeNovoNome').value.trim();
     if (!ds) { toast('Indique a data do teste.'); return; }
