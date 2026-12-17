@@ -4572,7 +4572,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.88';
+const PAUTA_VERSAO = '4.89';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4784,7 +4784,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
-  'Unifica a cor de fundo de todos os cabeçalhos com o gradiente verde da barra lateral.,
+  'Unifica a cor de fundo de todos os cabeçalhos com o gradiente verde da barra lateral.',
   'Remove o resumo de alunos a acompanhar que tinha sido acrescentado ao ecrã inicial.',
   'Corrige um erro que impedia o separador das Faltas de abrir.',
   'Corrige um fundo escuro que, em certos computadores, não aparecia nos cabeçalhos dos cartões (por exemplo, o nome da turma em "Testes" ficava invisível, texto branco sobre fundo branco).',
