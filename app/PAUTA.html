@@ -1815,6 +1815,33 @@ function printEstudoRelatorio(gid) {
 }
 
 // ---------------------------------------------------------------- início
+/** Alerta de alunos a descer ou em risco, de todas as turmas juntas — para o ecrã inicial, sem ter de abrir turma a turma. Reaproveita o mesmo cálculo de evolucaoHTML(). */
+function alertasResumoHTML(cls) {
+  const porTurma = cls.map(c => {
+    const st = activeStudents(c); const T = terms(c);
+    const termStarted = T.map((label, t) => c.moments.some(m => m.term === t));
+    const alunos = st.map(s => {
+      const series = T.map((label, t) => ({ t, label, fg: finalGrade(c, s, t) })).filter(x => x.fg !== null && termStarted[x.t]);
+      const last2 = series.slice(-2);
+      let alerta = null;
+      if (last2.length === 2) {
+        const trend = last2[1].fg.pct - last2[0].fg.pct;
+        if (last2.every(x => x.fg.pct < 50)) alerta = `abaixo de 50% no ${last2[0].label} e no ${last2[1].label}`;
+        else if (trend <= -10) alerta = `desceu ${fmt(-trend, 0)} pontos percentuais do ${last2[0].label} para o ${last2[1].label}`;
+      }
+      return { s, alerta };
+    }).filter(x => x.alerta);
+    return { c, alunos };
+  }).filter(x => x.alunos.length);
+  if (!porTurma.length) return '';
+  const total = sum(porTurma.map(x => x.alunos.length));
+  return `<div class="phead" style="margin-top:4px"><div><h2>${ic('spark')}A acompanhar <span class="wsum bad">${total}</span></h2><p>Alunos com negativa persistente ou a descer muito de período para período, em todas as turmas.</p></div></div>
+  <div class="evolist" style="margin-bottom:26px">${porTurma.map(({ c, alunos }) => `
+    <button type="button" class="evrow warn" style="width:100%;text-align:left;cursor:pointer" data-open-evolucao="${c.id}">
+      <div class="evname"><b>${esc(c.name)} · ${esc(c.subject)}</b><span class="evalert">${ic('users')}${alunos.length} aluno${alunos.length === 1 ? '' : 's'}: ${alunos.map(a => esc(a.s.name)).join(', ')}</span></div>
+      <span class="hchev2">${ic('chev')}</span>
+    </button>`).join('')}</div>`;
+}
 function homeHTML() {
   const cls = APP.state.classes.filter(c => !c.archived);
   const archN = APP.state.classes.filter(c => c.archived).length;
@@ -1823,6 +1850,7 @@ function homeHTML() {
     <div class="empty">${ic('users', 'big')}<h2>Ainda não tem turmas</h2><p>Crie a turma, cole a lista de alunos e está pronta para lançar a primeira avaliação.</p><button class="btn primary lg" data-new-class>${ic('plus')}Criar a primeira turma</button>${hasFolderAPI() && !LOCAL ? `<p class="hint" style="margin-top:18px">Já tem turmas numa pen ou noutro computador?</p><button class="btn" data-data="open">${ic('usb')}Abrir as minhas turmas da pen</button>` : ''}${archN ? `<p class="hint" style="margin-top:18px">Tem ${archN} turma${archN === 1 ? '' : 's'} arquivada${archN === 1 ? '' : 's'}.</p><button class="btn" data-go="arquivadas">${ic('open')}Ver turmas arquivadas</button>` : ''}</div>`;
   return `<section class="hero herohome hero-home"><div><h1>Olá${name}.</h1><p>Escolha uma turma para corrigir testes, lançar notas ou imprimir a pauta.</p><div class="herobar"></div></div>${HEROART}</section>
   <div class="homenewrow"><button class="btn primary" data-new-class>${ic('plus')}Nova turma</button></div>
+  ${alertasResumoHTML(cls)}
   <div class="hometitle"><h2>As minhas turmas</h2><span class="hrline"></span><span class="homeyear">${esc(anoLetivo())}</span></div>
   <div class="cards hcards2">${cls.map(c => {
     const n = activeStudents(c).length; const moms = c.moments.length;
@@ -4556,7 +4584,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.78';
+const PAUTA_VERSAO = '4.79';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4768,6 +4796,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'No ecrã inicial, passa a mostrar logo (sem abrir turma a turma) os alunos com negativa persistente ou a descer muito de período para período, de todas as turmas.',
   'Corrige um erro que impedia o separador das Faltas de abrir.',
   'Corrige um fundo escuro que, em certos computadores, não aparecia nos cabeçalhos dos cartões (por exemplo, o nome da turma em "Testes" ficava invisível, texto branco sobre fundo branco).',
   'Nas Faltas, acrescenta um resumo por período (ou semestre): indica-se uma vez quando começa cada período e a PAUTA mostra logo o total de faltas de cada aluno em cada um, mais o total do ano.',
@@ -5281,6 +5310,7 @@ document.addEventListener('click', async e => {
   if (a('[data-new-class]')) return APP.demo ? demoBlocked() : newClassDialog();
   if ((el = a('[data-new-class-from]'))) return APP.demo ? demoBlocked() : newClassDialog(el.dataset.newClassFrom);
   if ((el = a('[data-open-class]'))) return go('class', { classId: el.dataset.openClass, tab: 'momentos', term: bestTerm(APP.state.classes.find(c => c.id === el.dataset.openClass)) });
+  if ((el = a('[data-open-evolucao]'))) return go('class', { classId: el.dataset.openEvolucao, tab: 'evolucao', term: bestTerm(APP.state.classes.find(c => c.id === el.dataset.openEvolucao)) });
   if ((el = a('[data-tab]'))) return go('class', { tab: el.dataset.tab });
   if ((el = a('[data-tab-go]'))) return go('class', { tab: el.dataset.tabGo });
   if ((el = a('[data-term]'))) { view.term = Number(el.dataset.term); return render(); }
