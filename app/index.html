@@ -1928,6 +1928,20 @@ function termTabs(c) {
 const DIA_LABEL = { 0: 'Dom', 1: '2ª', 2: '3ª', 3: '4ª', 4: '5ª', 5: '6ª', 6: 'Sáb' };
 const MESES_PT = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 /** Um único calendário por turma, para o ano letivo todo — não depende do período/semestre, porque a escola pode ter 2 ou 3. Migra automaticamente um formato antigo (por período) que tenha ficado de uma versão anterior. */
+function testesOf(c) { c.testes ||= []; return c.testes; }
+function diasAte(ds) { const hoje = new Date(); hoje.setHours(12, 0, 0, 0); const d = new Date(ds + 'T12:00'); return Math.round((d - hoje) / 86400000); }
+function testesHTML(c) {
+  const testes = testesOf(c).slice().sort((x, y) => x.data < y.data ? -1 : 1);
+  const rows = testes.map(t => {
+    const dias = diasAte(t.data);
+    const pill = dias > 1 ? `<span class="chip mut">Faltam ${dias} dias</span>` : dias === 1 ? `<span class="chip bad">Amanhã</span>` : dias === 0 ? `<span class="chip bad">Hoje</span>` : `<span class="chip">Já passou (há ${-dias} dia${-dias === 1 ? '' : 's'})</span>`;
+    return `<div class="aulaexc"><span>${diaPT(t.data)}</span><span><b>${esc(t.nome)}</b></span>${pill}<button type="button" class="btn xs icon" data-teste-rm="${t.id}" aria-label="Remover">${ic('trash')}</button></div>`;
+  }).join('');
+  return `<div class="aulaexcbox" style="margin-bottom:16px"><b>Testes marcados</b><p class="mut sm">Marque aqui as datas dos testes — a PAUTA diz sempre quantos dias faltam.</p>
+    <div class="aulaexcadd"><input type="date" id="testeNovaData"><input type="text" id="testeNovoNome" placeholder="Nome (ex.: Teste 2)" maxlength="60"><button type="button" class="btn" data-teste-add>${ic('plus')}Adicionar</button></div>
+    ${rows ? `<div class="aulaexclist">${rows}</div>` : '<p class="mut sm">Ainda não marcou nenhum.</p>'}</div>`;
+}
+function proximoTeste(c) { const f = testesOf(c).filter(t => diasAte(t.data) >= 0).sort((x, y) => x.data < y.data ? -1 : 1); return f[0] || null; }
 function aulasOf(c) {
   if (c.aulas && (c.aulas.dias || c.aulas.inicio)) return c.aulas;
   const antigo = c.aulas && typeof c.aulas === 'object' ? Object.values(c.aulas).filter(x => x && typeof x === 'object' && Array.isArray(x.dias)) : [];
@@ -1971,9 +1985,9 @@ function aulasContagemPorDia(a) {
 function aulasCounts(a) {
   const porDia = aulasContagemPorDia(a); const dias = new Set(a.dias || []);
   let previstas = 0; dias.forEach(d => previstas += porDia[d]);
-  let greves = 0, atividades = 0;
-  Object.entries(a.marcas || {}).forEach(([ds, m]) => { const dw = new Date(ds + 'T12:00').getDay(); if (!dias.has(dw)) return; if (m === 'greve') greves++; else if (m === 'atividade') atividades++; });
-  return { previstas, greves, atividades, dadas: Math.max(0, previstas - greves - atividades), porDia };
+  let faltas = 0;
+  Object.entries(a.marcas || {}).forEach(([ds, m]) => { const dw = new Date(ds + 'T12:00').getDay(); if (!dias.has(dw)) return; if (m) faltas++; });
+  return { previstas, faltas, dadas: Math.max(0, previstas - faltas), porDia };
 }
 function diaFeiraLabel(d) { return d === 0 ? 'domingo' : d === 6 ? 'sábado' : DIA_LABEL[d] + '-feira'; }
 function diaPT(ds) { const d = new Date(ds + 'T12:00'); return `${esc(d.toLocaleDateString('pt-PT'))} (${diaFeiraLabel(d.getDay())})`; }
@@ -1982,11 +1996,11 @@ function aulasHTML(c) {
   const weekBtns = [1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="${diasSel.has(d) ? 'on' : ''}" data-aula-dia-toggle="${d}">${DIA_LABEL[d]}</button>`).join('');
   const temIntervalo = a.inicio && a.fim && new Date(a.inicio + 'T12:00') <= new Date(a.fim + 'T12:00') && (new Date(a.fim + 'T12:00') - new Date(a.inicio + 'T12:00')) / 86400000 <= 1830;
   const tabela = temIntervalo ? `<table class="aulatabela"><thead><tr><th>Dia da semana</th><th>Quantos há</th></tr></thead><tbody>${[1, 2, 3, 4, 5, 6, 0].filter(d => diasSel.has(d)).map(d => `<tr><td>${diaFeiraLabel(d)}</td><td><b>${cnt.porDia[d]}</b></td></tr>`).join('')}${diasSel.size > 1 ? `<tr class="tot"><td>Total previstas</td><td><b>${cnt.previstas}</b></td></tr>` : ''}</tbody></table>` : '';
-  const resumo = temIntervalo ? `<div class="qchips"><span class="chip mut">Previstas <b>${cnt.previstas}</b></span><span class="chip good">Dadas <b>${cnt.dadas}</b></span><span class="chip bad">Greves <b>${cnt.greves}</b></span><span class="chip" style="background:var(--pen3);color:var(--pen2)">Atividades/contratempos <b>${cnt.atividades}</b></span></div>` : '';
+  const resumo = temIntervalo ? `<div class="qchips"><span class="chip mut">Previstas <b>${cnt.previstas}</b></span><span class="chip good">Dadas <b>${cnt.dadas}</b></span><span class="chip bad">Sem aula (greves, faltas, etc.) <b>${cnt.faltas}</b></span></div>` : '';
   const excRows = Object.entries(a.marcas || {}).sort(([x], [y]) => x < y ? -1 : 1)
-    .map(([ds, m]) => `<div class="aulaexc"><span>${diaPT(ds)}</span><span class="chip ${m === 'greve' ? 'bad' : ''}" style="${m === 'atividade' ? 'background:var(--pen3);color:var(--pen2)' : ''}">${m === 'greve' ? 'Greve' : 'Atividade/contratempo'}</span><button type="button" class="btn xs icon" data-aula-rm-exc="${ds}" aria-label="Remover">${ic('trash')}</button></div>`).join('');
-  const excecoes = temIntervalo ? `<div class="aulaexcbox"><b>Greves e outros contratempos/atividades</b><p class="mut sm">Só marca aqui os dias pontuais em que, afinal, não houve aula — a PAUTA desconta-os logo do total.</p>
-    <div class="aulaexcadd"><input type="date" id="aulaNovaData" min="${esc(a.inicio)}" max="${esc(a.fim)}"><select id="aulaNovoTipo"><option value="greve">Greve</option><option value="atividade">Atividade/contratempo</option></select><button type="button" class="btn" data-aula-add-exc>${ic('plus')}Adicionar</button></div>
+    .map(([ds, m]) => `<div class="aulaexc"><span>${diaPT(ds)}</span><span class="chip">${esc(m)}</span><button type="button" class="btn xs icon" data-aula-rm-exc="${ds}" aria-label="Remover">${ic('trash')}</button></div>`).join('');
+  const excecoes = temIntervalo ? `<div class="aulaexcbox"><b>Dias sem aula (greve, visita de estudo, falta, etc.)</b><p class="mut sm">Marque aqui os dias pontuais em que, afinal, não houve aula, e escreva o motivo (greve, visita de estudo, faltei...) — a PAUTA desconta-os logo do total.</p>
+    <div class="aulaexcadd"><input type="date" id="aulaNovaData" min="${esc(a.inicio)}" max="${esc(a.fim)}"><input type="text" id="aulaNovoTipo" list="aulaMotivos" placeholder="Motivo (ex.: Greve)" maxlength="60"><datalist id="aulaMotivos"><option value="Greve"><option value="Visita de estudo"><option value="Faltei"><option value="Atividade/contratempo"></datalist><button type="button" class="btn" data-aula-add-exc>${ic('plus')}Adicionar</button></div>
     ${excRows ? `<div class="aulaexclist">${excRows}</div>` : '<p class="mut sm">Ainda não marcou nenhuma.</p>'}</div>` : '';
   return `<div class="phead"><div><h2 style="margin:0">PDA · Previsão e Dadas das Aulas</h2><p>Indique o início e o fim do intervalo que quer contar — o ano letivo todo, ou só um período/trimestre — e os dias da semana em que tem aulas com esta turma. A PAUTA diz logo quantas 2ªs, 3ªs, etc. há nesse intervalo (já sem feriados), sem calendário nenhum à vista. Só marca à parte os dias pontuais de greve ou de atividade/contratempo.</p></div></div>
     <div class="fgrid"><label class="f">Início<input type="date" data-aula-inicio value="${esc(a.inicio)}"></label><label class="f">Fim<input type="date" data-aula-fim value="${esc(a.fim)}"></label><label class="f wide">Dias de aulas com esta turma<div class="seg">${weekBtns}</div></label></div>
@@ -2018,8 +2032,10 @@ function classHTML() {
   else if (view.tab === 'alunos') body = studentsHTML(c);
   else body = configHTML(c);
   const modWarn = prof && n && !(c.modules || []).length ? `<div class="alert">${ic('sliders')}<span><b>Falta indicar os módulos/UFCD da disciplina.</b> Cada momento de avaliação pertence a um módulo ou UFCD.</span><button class="btn primary sm" data-tab="config">Indicar módulos/UFCD</button></div>` : '';
+  const prox = proximoTeste(c); const diasProx = prox ? diasAte(prox.data) : null;
+  const proxTxt = prox ? `<span class="ctag" style="background:var(--pen3);color:var(--pen2)">${ic('test')}${diasProx === 0 ? 'Teste hoje' : diasProx === 1 ? 'Teste amanhã' : `Faltam ${diasProx} dias para o teste`}: ${esc(prox.nome)}</span>` : '';
   return `<section class="chead"><div class="cheadhero"><div><div class="ctitle"><h1>${esc(c.name)}</h1></div>
-    <div class="cmeta" style="margin-top:10px"><span class="ctag">${esc(LEVEL_LABEL[c.level] || LEVEL_LABEL.secundario)}</span><span>${esc(c.subject)}</span><span>${ic('users')}${n} aluno${n === 1 ? '' : 's'}</span><span>${esc(c.year)}</span></div>
+    <div class="cmeta" style="margin-top:10px"><span class="ctag">${esc(LEVEL_LABEL[c.level] || LEVEL_LABEL.secundario)}</span><span>${esc(c.subject)}</span><span>${ic('users')}${n} aluno${n === 1 ? '' : 's'}</span><span>${esc(c.year)}</span>${proxTxt}</div>
     <div class="herobar"></div></div>${HEROART}</div>
     ${view.tab === 'sinteses' || view.tab === 'balanco' ? termTabs(c) : prof ? (view.tab === 'momentos' ? modTabs(c) : '') : (view.tab === 'momentos' || view.tab === 'pauta' || view.tab === 'grelha') ? termTabs(c) : ''}</section>
     ${warn || modWarn}
@@ -2079,6 +2095,7 @@ function momentsHTML(c) {
   const gridBtn = prof || isBasic(c) ? `<button class="btn" data-tab="grelha">${ic('excel')}Grelha final</button>` : '';
   return `<div class="phead"><div><h2>Momentos de avaliação · ${esc(T)}</h2><p>Testes, trabalhos, fichas, atitudes… ${scaleText(c)}</p></div>
     <div class="btnrow">${gridBtn}<button class="btn" data-tab="config" title="Corrigir o nome, a disciplina, o nível, os domínios e os pesos">${ic('pen')}Editar turma</button><button class="btn primary" data-new-moment>${ic('plus')}Novo momento</button></div></div>
+    ${testesHTML(c)}
     ${incomplete.length ? `<div class="alert soft">${ic('help')}<span><b>${incomplete.length} ${incomplete.length === 1 ? 'teste/trabalho ainda' : 'testes/trabalhos ainda'} por corrigir:</b> ${incomplete.map(x => `<button type="button" class="link" data-open-moment="${x.m.id}">${esc(shortName(x.m))}<small> (falta${x.p.total - x.p.done === 1 ? '' : 'm'} ${x.p.total - x.p.done})</small></button>`).join(' · ')}</span></div>` : ''}
     ${list.length ? `<div class="mtable">${rows}</div>` : `<div class="empty sm">${ic('test', 'big')}<h3>Ainda não há avaliações ${prof ? 'em ' : 'no '}${esc(T)}</h3><p>Crie um teste para corrigir pergunta a pergunta, ou lance só a nota de cada domínio se já corrigiu em papel.</p><button class="btn primary" data-new-moment>${ic('plus')}Novo momento de avaliação</button></div>`}`;
 }
@@ -4418,7 +4435,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '4.69';
+const PAUTA_VERSAO = '4.70';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4630,6 +4647,8 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Nova funcionalidade: marcação de testes. Em "Momentos de avaliação" pode marcar a data de cada teste da turma — a PAUTA diz sempre quantos dias faltam, e o próximo teste aparece logo no cabeçalho da turma, visível em qualquer separador.',
+  'Na PDA, o motivo dos dias sem aula passa a ser de texto livre (greve, visita de estudo, faltei, ou o que preferir), em vez de uma lista fixa.',
   'Corrige a PDA: datas com ano escrito incompleto (ex. "0026") já não ficam presas num cálculo gigante e lento — agora o ano inválido é recusado logo. Também corrige o sábado e o domingo, que apareciam incorretamente como "sábado-feira" e "domingo-feira".',
   'PDA fica muito mais simples: desapareceu o calendário visual. Agora é só indicar o início e o fim do intervalo (o ano letivo todo ou um período) e a PAUTA diz logo quantas 2ªs, 3ªs, 4ªs, etc. há (sem feriados). As greves e atividades pontuais marcam-se numa lista simples, sem calendário nenhum.',
   'PDA passa a descontar sozinho os feriados nacionais (incluindo a Páscoa, a Sexta-feira Santa e o Carnaval, que mudam de data todos os anos) do cálculo das aulas previstas — não aparecem no calendário nem é preciso marcá-los. O calendário também ficou mais compacto.',
@@ -5139,12 +5158,20 @@ document.addEventListener('click', async e => {
   if ((el = a('[data-aula-dia-toggle]'))) { const c2 = cur(); const a2 = aulasOf(c2); const d = Number(el.dataset.aulaDiaToggle); const i = a2.dias.indexOf(d); if (i >= 0) a2.dias.splice(i, 1); else a2.dias.push(d); a2.dias.sort(); changed(); return render(); }
   if ((el = a('[data-aula-add-exc]'))) {
     const c2 = cur(); const a2 = aulasOf(c2);
-    const dsInput = document.getElementById('aulaNovaData'); const tipo = document.getElementById('aulaNovoTipo').value; const ds = dsInput.value;
+    const dsInput = document.getElementById('aulaNovaData'); const tipo = document.getElementById('aulaNovoTipo').value.trim(); const ds = dsInput.value;
     if (!ds) { toast('Indique a data.'); return; }
+    if (!tipo) { toast('Escreva o motivo (ex.: Greve, Visita de estudo, Faltei).'); return; }
     if (ds < a2.inicio || ds > a2.fim) { toast('Essa data está fora do intervalo indicado.'); return; }
     a2.marcas[ds] = tipo; changed(); return render();
   }
   if ((el = a('[data-aula-rm-exc]'))) { const c2 = cur(); const a2 = aulasOf(c2); delete a2.marcas[el.dataset.aulaRmExc]; changed(); return render(); }
+  if (a('[data-teste-add]')) {
+    const c2 = cur(); const ds = document.getElementById('testeNovaData').value; const nome = document.getElementById('testeNovoNome').value.trim();
+    if (!ds) { toast('Indique a data do teste.'); return; }
+    if (!nome) { toast('Escreva o nome do teste (ex.: Teste 2).'); return; }
+    testesOf(c2).push({ id: uid(), data: ds, nome }); changed(); return render();
+  }
+  if ((el = a('[data-teste-rm]'))) { const c2 = cur(); const arr = testesOf(c2); const i = arr.findIndex(x => x.id === el.dataset.testeRm); if (i >= 0) arr.splice(i, 1); changed(); return render(); }
   if (a('[data-back-class]')) return go('class', { tab: 'momentos' });
   if (a('[data-new-moment]')) { const c = cur(); if (!activeStudents(c).length) { toast('Adicione primeiro os alunos.'); return go('class', { tab: 'alunos' }); } return momentForm(c); }
   if ((el = a('[data-open-moment]'))) return go('moment', { momentId: el.dataset.openMoment });
