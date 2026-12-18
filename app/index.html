@@ -207,8 +207,22 @@ table.cl639grid td{padding:2px;text-align:center}
 .westrow .f.sm{min-width:120px}
 .westrow .f.sm input{width:100%}
 .hint{color:var(--graph);font-size:13px;margin:6px 0}.mut{color:#98a8a1}
-.empty{text-align:center;padding:52px 20px;background:#fff;border:1.5px dashed #c3d1ca;border-radius:16px;box-shadow:var(--shadow-sm)}.empty.sm{padding:34px 20px;border-radius:12px}
-.empty h2,.empty h3{margin:12px 0 6px}.empty h2{font-size:24px}.empty p{color:var(--graph);margin:0 auto 18px;max-width:52ch}
+.empty{text-align:center;padding:38px 24px;background:#fff;border:1px solid var(--line2);border-radius:16px;box-shadow:var(--shadow-sm)}.empty.sm{padding:30px 22px;border-radius:14px}
+.empty h2,.empty h3{margin:12px 0 6px}.empty h2{font-size:22px}.empty p{color:var(--graph);margin:0 auto 18px;max-width:52ch;font-size:14px}
+.empty .emptyicon{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:var(--leaf);color:var(--ink)}
+.empty .emptyicon .ic{width:24px;height:24px;stroke-width:1.6}
+.emptynew{text-align:center;padding:40px 28px;background:#fff;border:1px solid var(--line2);border-radius:18px;box-shadow:var(--shadow-sm)}
+.emptynew h2{margin:0 0 6px;font-size:23px;color:var(--ink)}
+.emptynew>p{color:var(--graph);margin:0 auto 24px;max-width:52ch;font-size:14px}
+.emptycards{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.emptycard{all:unset;box-sizing:border-box;cursor:pointer;width:230px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:20px;border:1px solid var(--line2);border-radius:14px;background:var(--mark2);transition:transform .15s,box-shadow .15s,border-color .15s}
+.emptycard:hover{transform:translateY(-3px);box-shadow:var(--shadow-sm);border-color:var(--ink3);background:#fff}
+.emptycard .emptyicon{position:relative;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:#fff;color:var(--ink)}
+.emptycard .emptyicon .ic{width:20px;height:20px;stroke-width:1.6}
+.emptycard .emptyicon::after{content:'';position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:var(--pen);border:2px solid #fff}
+.emptycard b{font-size:14.5px;color:var(--ink)}
+.emptycard .d{font-size:12.5px;color:var(--graph)}
+@media (max-width:520px){.emptycards{flex-direction:column;align-items:stretch}.emptycard{width:auto}}
 
 /* turmas: cada turma é uma folha de caderno */
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}
@@ -1656,7 +1670,11 @@ function openHelp(id) {
 function apoiosHTML() {
   const list = apoiosOf();
   if (!list.length) return `<section class="hero herohome herobook heroapoios hbook3head"><div><h1>Apoios.</h1><p>Organize os grupos de apoio de frequência obrigatória e acompanhe a assiduidade dos alunos ao longo do ano letivo.</p><div class="herobar"></div></div></section>
-    <div class="empty">${ic('check', 'big')}<h2>Ainda não tem apoios criados</h2><p>Crie um apoio, junte os alunos (de uma turma ou escrevendo a lista) e comece a marcar presenças por sessão.</p><button class="btn primary lg" data-new-apoio>${ic('plus')}Criar o primeiro apoio</button></div>`;
+    <div class="emptynew"><h2>Criar o primeiro apoio</h2><p>Organize os grupos de apoio de frequência obrigatória e acompanhe a assiduidade dos alunos ao longo do ano letivo.</p>
+    <div class="emptycards">
+      <button type="button" class="emptycard" data-new-apoio-turma><span class="emptyicon">${ic('users')}</span><b>Escolher uma turma</b><span class="d">Selecione os alunos de uma das suas turmas.</span></button>
+      <button type="button" class="emptycard" data-new-apoio-lista><span class="emptyicon">${ic('pen')}</span><b>Criar uma lista</b><span class="d">Introduza diretamente os nomes dos alunos.</span></button>
+    </div></div>`;
   return `<section class="hero herohome herobook heroapoios hbook3head"><div><h1>Apoios.</h1><p>Organize os grupos de apoio de frequência obrigatória e acompanhe a assiduidade dos alunos ao longo do ano letivo.</p><div class="herobar"></div></div></section>
   <div class="homenewrow"><button class="btn primary lg" data-new-apoio>${ic('plus')}Novo apoio</button></div>
   <div class="cards">${list.map(a => {
@@ -1693,7 +1711,7 @@ function apoioHTML() {
     <tbody>${resumo.map(r => `<tr><td class="nm">${esc(r.s.name)}</td><td>${r.pres}</td><td>${r.falt}</td><td class="res ${r.pct !== null && r.pct < 50 ? 'gneg' : ''}">${r.pct === null ? '<span class="mut">—</span>' : `<b>${r.pct}%</b>`}</td><td class="nm" style="white-space:normal">${r.presDates.length ? r.presDates.map(fmtDateShort).join(' · ') : '<span class="mut">—</span>'}</td></tr>`).join('')}</tbody>
     </table></div></div>` : ''}`;
 }
-function newApoioDialog() {
+function newApoioDialog(after) {
   modal({
     title: 'Novo apoio', body: `<div class="fgrid"><label class="f wide">Nome do apoio<input id="apName" placeholder="Ex.: Apoio ao 9.º X"></label></div>`,
     actions: [{ label: 'Cancelar' }, {
@@ -1701,6 +1719,7 @@ function newApoioDialog() {
         const name = $('#apName').value.trim(); if (!name) return mErr('Escreva o nome do apoio.');
         const a = newApoio(name); apoiosOf().push(a); changed();
         go('apoio', { apoioId: a.id });
+        if (after) after(a);
       }
     }],
   });
@@ -1898,7 +1917,7 @@ function homeHTML() {
   const archN = APP.state.classes.filter(c => c.archived).length;
   const name = APP.state.teacher.name ? ', ' + esc(APP.state.teacher.name.split(' ')[0]) : '';
   if (!cls.length) return `<section class="hero herohome hero-home"><div><h1>Olá${name}.</h1><p>Comece por criar uma turma. Demora menos de um minuto.</p><div class="herobar"></div></div>${HEROART}</section>
-    <div class="empty">${ic('users', 'big')}<h2>Ainda não tem turmas</h2><p>Crie a turma, cole a lista de alunos e está pronta para lançar a primeira avaliação.</p><button class="btn primary lg" data-new-class>${ic('plus')}Criar a primeira turma</button>${hasFolderAPI() && !LOCAL ? `<p class="hint" style="margin-top:18px">Já tem turmas numa pen ou noutro computador?</p><button class="btn" data-data="open">${ic('usb')}Abrir as minhas turmas da pen</button>` : ''}${archN ? `<p class="hint" style="margin-top:18px">Tem ${archN} turma${archN === 1 ? '' : 's'} arquivada${archN === 1 ? '' : 's'}.</p><button class="btn" data-go="arquivadas">${ic('open')}Ver turmas arquivadas</button>` : ''}</div>`;
+    <div class="empty"><span class="emptyicon">${ic('users')}</span><h2>Ainda não tem turmas</h2><p>Crie a turma, cole a lista de alunos e está pronta para lançar a primeira avaliação.</p><button class="btn primary lg" data-new-class>${ic('plus')}Criar a primeira turma</button>${hasFolderAPI() && !LOCAL ? `<p class="hint" style="margin-top:18px">Já tem turmas numa pen ou noutro computador?</p><button class="btn" data-data="open">${ic('usb')}Abrir as minhas turmas da pen</button>` : ''}${archN ? `<p class="hint" style="margin-top:18px">Tem ${archN} turma${archN === 1 ? '' : 's'} arquivada${archN === 1 ? '' : 's'}.</p><button class="btn" data-go="arquivadas">${ic('open')}Ver turmas arquivadas</button>` : ''}</div>`;
   return `<section class="hero herohome hero-home"><div><h1>Olá${name}.</h1><p>Escolha uma turma para corrigir testes, lançar notas ou imprimir a pauta.</p><div class="herobar"></div></div>${HEROART}</section>
   <div class="homenewrow"><div class="topsearch"><label>${ic('search')}<input type="text" id="buscaAluno" placeholder="Procurar aluno em todas as turmas..." autocomplete="off" aria-label="Procurar aluno em todas as turmas"></label><div id="buscaAlunoResults" class="buscaResults" hidden></div></div><button class="btn primary" data-new-class>${ic('plus')}Nova turma</button></div>
   <div class="hometitle"><h2>As minhas turmas</h2><span class="hrline"></span><span class="homeyear">${esc(anoLetivo())}</span></div>
@@ -1925,7 +1944,7 @@ function arquivadasHTML() {
       <span class="chead2">${classHeaderHTML(c.name, `${esc(c.subject)} · ${esc(c.year)}`, { nameColor: '#cfd8d4' })}</span>
       <span class="cbody"><span class="cmeta"><span>${ic('users')}${n} aluno${n === 1 ? '' : 's'}</span></span>
       <div class="btnrow" style="margin-top:10px"><button class="btn sm" data-open-class="${c.id}">${ic('open')}Ver</button><button class="btn sm primary" data-unarchive-class="${c.id}">${ic('back')}Desarquivar</button></div></span></div>`;
-  }).join('')}</div>` : `<div class="empty sm">${ic('open', 'big')}<h3>Sem turmas arquivadas</h3></div>`}`;
+  }).join('')}</div>` : `<div class="empty sm"><span class="emptyicon">${ic('open')}</span><h3>Sem turmas arquivadas</h3></div>`}`;
 }
 
 // ---------------------------------------------------------------- comparar turmas
@@ -2365,7 +2384,7 @@ function momentsHTML(c) {
   return `<div class="phead"><div><h2>Momentos de avaliação · ${esc(T)}</h2><p>Testes, trabalhos, fichas, atitudes… ${scaleText(c)}</p></div>
     <div class="btnrow">${gridBtn}<button class="btn" data-tab="config" title="Corrigir o nome, a disciplina, o nível, os domínios e os pesos">${ic('pen')}Editar turma</button><button class="btn primary" data-new-moment>${ic('plus')}Novo momento</button></div></div>
     ${incomplete.length ? `<div class="alert soft">${ic('help')}<span><b>${incomplete.length} ${incomplete.length === 1 ? 'teste/trabalho ainda' : 'testes/trabalhos ainda'} por corrigir:</b> ${incomplete.map(x => `<button type="button" class="link" data-open-moment="${x.m.id}">${esc(shortName(x.m))}<small> (falta${x.p.total - x.p.done === 1 ? '' : 'm'} ${x.p.total - x.p.done})</small></button>`).join(' · ')}</span></div>` : ''}
-    ${list.length ? `<div class="mtable">${rows}</div>` : `<div class="empty sm">${ic('test', 'big')}<h3>Ainda não há avaliações ${prof ? 'em ' : 'no '}${esc(T)}</h3><p>Crie um teste para corrigir pergunta a pergunta, ou lance só a nota de cada domínio se já corrigiu em papel.</p><button class="btn primary" data-new-moment>${ic('plus')}Novo momento de avaliação</button></div>`}`;
+    ${list.length ? `<div class="mtable">${rows}</div>` : `<div class="empty sm"><span class="emptyicon">${ic('test')}</span><h3>Ainda não há avaliações ${prof ? 'em ' : 'no '}${esc(T)}</h3><p>Crie um teste para corrigir pergunta a pergunta, ou lance só a nota de cada domínio se já corrigiu em papel.</p><button class="btn primary" data-new-moment>${ic('plus')}Novo momento de avaliação</button></div>`}`;
 }
 
 // --- formulário de momento (novo/editar)
@@ -2565,7 +2584,7 @@ function momentHTML() {
   ${qMode ? questionModeHTML(c, m, students) : dMode ? domainModeHTML(c, m, students) : sMode ? domainsSummaryHTML(c, m, students) : `
   <p class="tiphint">${ic('check')}Ande com <kbd>Enter</kbd> e as setas <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd>. Escreva <kbd>+</kbd> para dar a cotação total. «Preencher» dá a mesma pontuação a todos. Caixa vazia = por corrigir, nunca zero.${students.some(s => s.medidas) ? ` Alunos com medidas (<span class="medb">A</span>): escreva <kbd>x</kbd> n${m.mode === 'perguntas' ? 'uma pergunta' : 'um domínio'} que não se aplica${m.mode === 'perguntas' ? '; a cotação do domínio ajusta-se' : ' a este aluno (ex.: compreensão do oral para um aluno surdo)'}.` : ''}</p>
   ${students.length ? `<div class="tablewrap"><table class="grade" id="gradeTable"><thead><tr>${head1}</tr>${headS ? `<tr class="subrow">${headS}</tr>` : ''}${head2 ? `<tr>${head2}</tr>` : ''}</thead><tbody>${rows}</tbody><tfoot id="gradeFoot"></tfoot></table></div>`
-    : `<div class="empty sm">${ic('users', 'big')}<h3>A turma ainda não tem alunos</h3><button class="btn primary" data-tab-go="alunos">Adicionar alunos</button></div>`}`}`;
+    : `<div class="empty sm"><span class="emptyicon">${ic('users')}</span><h3>A turma ainda não tem alunos</h3><button class="btn primary" data-tab-go="alunos">Adicionar alunos</button></div>`}`}`;
 }
 // Verifica se há perguntas/domínios ainda por corrigir neste momento, aluno a aluno,
 // e deixa ir direto à célula com um clique — para rever tudo antes de fechar as notas.
@@ -3820,7 +3839,7 @@ function evolucaoHTML(c) {
       <div class="evname"><b>${esc(r.s.name)}</b>${r.alerta ? `<span class="evalert">${ic('spark')}${esc(r.alerta)}</span>` : trendIcon(r.trend)}</div>
       <div class="evpills">${r.series.length ? r.series.map(x => `<span class="evpill ${pillClass(x.fg.pct)}" title="${esc(x.label)}"><small>${esc(termShort(c, x.t))}</small><b>${fmt(x.fg.pct, 0)}%</b></span>`).join('') : '<span class="mut">Ainda não tem classificação final em nenhum período.</span>'}</div>
     </div>`).join('')}</div>`
-    : `<div class="empty sm">${ic('users', 'big')}<h3>Sem alunos</h3></div>`}`;
+    : `<div class="empty sm"><span class="emptyicon">${ic('users')}</span><h3>Sem alunos</h3></div>`}`;
 }
 function studentsHTML(c) {
   const st = activeStudents(c); const left = c.students.filter(s => s.left);
@@ -3830,7 +3849,7 @@ function studentsHTML(c) {
     ${st.length ? `<p class="hint">Marque <b>Medidas</b> nos alunos com medidas de suporte à aprendizagem: ficam assinalados com <span class="medb">A</span> e, nos testes, pode marcar com <kbd>x</kbd> as perguntas que não se aplicam a esse aluno.</p><div class="slist">${st.map(s => `<div class="srow ${s.medidas ? 'med' : ''}"><input class="sn" data-sn="${s.id}" value="${s.n || ''}" inputmode="numeric" aria-label="Número"><input class="sname" data-sname="${s.id}" value="${esc(s.name)}" aria-label="Nome">
       <label class="medchk" title="Aluno com medidas de suporte à aprendizagem"><input type="checkbox" data-medidas="${s.id}" ${s.medidas ? 'checked' : ''}>Medidas</label>${s.medidas ? `<input class="mednota" data-mednota="${s.id}" value="${esc(s.medidasNota || '')}" placeholder="Nota (opcional), ex.: adaptações na avaliação" aria-label="Nota sobre as medidas de ${esc(s.name)}">` : ''}
       <div class="menu"><button class="btn xs icon" data-menu aria-label="Opções">${ic('more')}</button><div class="pop right"><button data-left="${s.id}">${ic('back')}<span>Saiu da turma<small>Deixa de aparecer; as notas ficam guardadas</small></span></button><button class="danger" data-del-student="${s.id}">${ic('trash')}<span>Apagar aluno e as suas notas</span></button></div></div></div>`).join('')}</div>`
-      : `<div class="empty sm">${ic('users', 'big')}<h3>Sem alunos</h3><p>Cole a lista de nomes ou importe um ficheiro.</p><button class="btn primary" data-add-students>${ic('plus')}Adicionar alunos</button></div>`}
+      : `<div class="empty sm"><span class="emptyicon">${ic('users')}</span><h3>Sem alunos</h3><p>Cole a lista de nomes ou importe um ficheiro.</p><button class="btn primary" data-add-students>${ic('plus')}Adicionar alunos</button></div>`}
     ${left.length ? `<details class="leftlist"><summary>${left.length} aluno(s) que saíram da turma</summary>${left.map(s => `<div class="srow"><span>${esc(s.name)}</span><button class="btn xs" data-back-student="${s.id}">Voltar a pôr na turma</button></div>`).join('')}</details>` : ''}`;
 }
 function addStudentsDialog(c) {
@@ -4705,7 +4724,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.12';
+const PAUTA_VERSAO = '5.13';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4917,6 +4936,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Cartões e páginas sem dados mais elegantes: já sem retângulos tracejados; nos Apoios, criar o primeiro apoio oferece já duas opções (escolher turma ou escrever lista).',
   'Novo: Modo de concentração na grelha de avaliação (recolhe a barra lateral e o cabeçalho; tecla Esc para sair) e cabeçalho mais compacto na correção.',
   'Corrige uma sombra duplicada no cabeçalho da Ajuda que fazia parecer haver dois livros sobrepostos.',
   'Cabeçalhos de Apoios, Sala de Estudo e Ajuda: livros 20% maiores, textos maiores e mais largos, e novos subtítulos.',
@@ -5560,6 +5580,8 @@ document.addEventListener('click', async e => {
   if ((el = a('[data-directsub]'))) { const [sid, did] = el.dataset.directsub.split('|'); return openDirectSub(sid, did); }
   if (a('[data-add-students]')) return addStudentsDialog(cur());
   if (a('[data-new-apoio]')) return APP.demo ? demoBlocked() : newApoioDialog();
+  if (a('[data-new-apoio-turma]')) return APP.demo ? demoBlocked() : newApoioDialog(ap => apoioAddFromTurmaDialog(ap));
+  if (a('[data-new-apoio-lista]')) return APP.demo ? demoBlocked() : newApoioDialog(ap => apoioAddCustomDialog(ap));
   if ((el = a('[data-open-apoio]'))) return go('apoio', { apoioId: el.dataset.openApoio });
   if ((el = a('[data-rename-apoio]'))) return renameApoioDialog(apoiosOf().find(x => x.id === el.dataset.renameApoio));
   if ((el = a('[data-del-apoio]'))) { const ap = apoiosOf().find(x => x.id === el.dataset.delApoio); if (await confirmBox('Apagar «' + esc(ap.name) + '»?', 'Apaga este apoio e todas as presenças registadas. Não pode ser desfeito.', 'Apagar', true)) { APP.state.apoios = apoiosOf().filter(x => x !== ap); changed(); go('apoios'); } return; }
@@ -6043,7 +6065,7 @@ function gridProfHTML(c) {
   const gmode = view.gmode === 'global' ? 'global' : 'mod';
   const seg = `<div class="seg sm" role="tablist"><button class="${gmode === 'mod' ? 'on' : ''}" data-gmode="mod">Por módulo/UFCD</button><button class="${gmode === 'global' ? 'on' : ''}" data-gmode="global">Grelha global da turma</button></div>`;
   if (!mods.length) return `<div class="phead"><div><h2>Grelha final de avaliação — Ensino profissional</h2><p>Organizada por módulo/UFCD, com classificações de 0 a 20.</p></div></div>
-    <div class="empty sm">${ic('sliders', 'big')}<h3>Indique primeiro os módulos/UFCD da disciplina</h3><p>Em «Editar turma» acrescente os módulos ou UFCD e, ao criar cada momento de avaliação, escolha o módulo a que pertence.</p><button class="btn primary" data-tab="config">Indicar módulos/UFCD</button></div>`;
+    <div class="empty sm"><span class="emptyicon">${ic('sliders')}</span><h3>Indique primeiro os módulos/UFCD da disciplina</h3><p>Em «Editar turma» acrescente os módulos ou UFCD e, ao criar cada momento de avaliação, escolha o módulo a que pertence.</p><button class="btn primary" data-tab="config">Indicar módulos/UFCD</button></div>`;
   const tools = `<div class="btnrow">${seg}<button class="btn" data-gx>${ic('excel')}Excel</button><button class="btn primary" data-gp>${ic('print')}PDF / Imprimir</button></div>`;
   const unassigned = hasUnassigned(c) ? `<div class="alert soft">${ic('help')}<span><b>Há momentos sem módulo atribuído</b> (${c.moments.filter(m => momentModule(c, m) === '_none').length}). Não entram em nenhuma classificação: abra-os em «Momentos de avaliação → Sem módulo» e escolha o módulo em «Editar momento».</span></div>` : '';
   if (gmode === 'global') return `<div class="phead"><div><h2>Grelha global da turma ${esc(c.name)} — Ensino profissional</h2><p>Classificação de cada módulo/UFCD (0 a 20). A cheio: classificação validada pelo professor; a cinzento: proposta ainda em avaliação. ${sameProfClasses(c).length > 1 ? 'Inclui as outras disciplinas desta turma registadas na sua PAUTA.' : ''}</p></div>${tools}</div>${unassigned}${profGlobalTable(c)}`;
@@ -6649,7 +6671,7 @@ function medidasHTML(tipo, rec) {
 function sintStatus(c, t, s) { const r = sintRec(c, t, s.id); return !r ? 'todo' : r.ok ? 'ok' : 'doing'; }
 function sintesesHTML(c) {
   const t = view.term; const st = activeStudents(c);
-  if (!st.length) return `<div class="empty sm">${ic('users', 'big')}<h3>Sem alunos</h3><p>Adicione os alunos para escrever as sínteses.</p><button class="btn primary" data-tab="alunos">Adicionar alunos</button></div>`;
+  if (!st.length) return `<div class="empty sm"><span class="emptyicon">${ic('users')}</span><h3>Sem alunos</h3><p>Adicione os alunos para escrever as sínteses.</p><button class="btn primary" data-tab="alunos">Adicionar alunos</button></div>`;
   if (!st.some(s => s.id === view.sid)) view.sid = st[0].id;
   const done = st.filter(s => sintStatus(c, t, s) === 'ok').length;
   const trat = c.sintTrat || 'aluno';
