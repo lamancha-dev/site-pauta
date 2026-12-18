@@ -916,6 +916,27 @@ html.sidecollapsed .sidecollapsebtn .ic{transform:rotate(180deg)}
 @media (max-width:720px){.modcards{flex-direction:column}}
 .modalidade-warn{display:flex;align-items:center;gap:10px;background:var(--pen3);border:1px solid #f0cbb0;border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:13.5px;color:var(--pen2)}
 .modalidade-warn button{margin-left:auto}
+.navgroup{margin:2px 0}
+.navgrp{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;padding:8px 12px;border-radius:8px;cursor:pointer;color:#dfeee7;font-size:12.5px;font-weight:700}
+.navgrp:hover{background:#ffffff14}
+.navgrpicon{color:var(--modc,#dfeee7);display:flex;flex:none}
+.navgrpicon svg{width:14px;height:14px}
+.navgrplabel{flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.navgrpn{opacity:.65;font-weight:600;font-size:11px}
+.navgrpchev{display:flex;flex:none}
+.navgrpchev svg{width:12px;height:12px;transition:transform .15s}
+.navgrpchev.closed svg{transform:rotate(-90deg)}
+.navgrpbody{padding-left:4px}
+.navsubgroup{margin-left:12px}
+.navsubgrp{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;padding:6px 12px;cursor:pointer;color:#b9d0c8;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+.navsubgrp:hover{color:#fff}
+.navsubgrp .navgrpchev svg{width:11px;height:11px}
+.homefilters{display:flex;gap:22px;align-items:baseline;margin:2px 0 14px;flex-wrap:wrap}
+.hfchip{all:unset;cursor:pointer;color:var(--ink2);font-size:13.5px;font-weight:600;padding-bottom:6px;border-bottom:2px solid transparent;display:flex;align-items:baseline;gap:6px;transition:color .12s,border-color .12s}
+.hfchip:hover{color:var(--ink)}
+.hfchip.on{color:var(--ink);font-weight:800;border-bottom-color:var(--pen)}
+.hfn{font-size:11px;font-weight:600;color:var(--graph);opacity:.75}
+.hfchip.on .hfn{color:var(--pen2)}
 </style><script>window.pautaLib=(function(){const cache={};return function(key){if(!cache[key])cache[key]=(async()=>{const el=document.getElementById('lib-'+key);
 const bytes=Uint8Array.from(atob(el.textContent.trim()),c=>c.charCodeAt(0));if(!('DecompressionStream' in window))throw new Error('Navegador desatualizado: use o Chrome ou o Edge.');
 const blob=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).blob();return URL.createObjectURL(new Blob([blob],{type:'text/javascript'}));})().catch(e=>{delete cache[key];throw e;});return cache[key];};})();</script></head>
@@ -1008,6 +1029,25 @@ function newClass({ name, subject, level, regime, year }) {
 // for implementada; não é usado nem lido em mais nenhum sítio desta fase.
 const MODALIDADE_LABEL = { regular: 'Ensino regular', profissional: 'Ensino profissional', cef: 'Cursos de Educação e Formação (CEF)' };
 const modalidadeOf = c => c?.modalidade || (isProf(c) ? 'profissional' : 'regular');
+// ---------------------------------------------------------------- organização das turmas por modalidade (barra lateral / página inicial)
+// Um professor pode lecionar em várias modalidades ao mesmo tempo; a modalidade é sempre da turma, nunca do professor.
+function classGroups(classes) {
+  const byMod = { regular: [], profissional: [], cef: [] };
+  classes.forEach(c => { (byMod[modalidadeOf(c)] || byMod.regular).push(c); });
+  return { byMod, basico: byMod.regular.filter(isBasic), secundario: byMod.regular.filter(c => !isBasic(c)), mods: Object.keys(byMod).filter(k => byMod[k].length) };
+}
+function activeGroupKeys(c) { const mod = modalidadeOf(c); return mod === 'regular' ? (isBasic(c) ? ['regular', 'regular.basico'] : ['regular', 'regular.secundario']) : [mod]; }
+const sideOpen = key => APP.state?.sideOpen?.[key] !== false;
+function sideGroupToggle(key) { APP.state.sideOpen ||= {}; APP.state.sideOpen[key] = !sideOpen(key); changed(); renderSide(); }
+// Preparação (só a lógica de filtragem; sem qualquer interface nova) das futuras funcionalidades por modalidade — ver etapa 3, secção 9.
+const FEATURE_SCOPE = {
+  cifExames: c => !c.archived && modalidadeOf(c) === 'regular' && !isBasic(c),   // Secundário regular abrangido
+  modulosAtraso: c => !c.archived && isProf(c),                                  // Ensino profissional
+  cargaHoraria: c => !c.archived && (isProf(c) || modalidadeOf(c) === 'cef'),    // Profissional e CEF
+  reposicoes: c => !c.archived && (isProf(c) || modalidadeOf(c) === 'cef'),      // Profissional e CEF
+  recuperacoesCEF: c => !c.archived && modalidadeOf(c) === 'cef',                // Cursos CEF
+};
+const turmasParaFuncionalidade = key => (APP.state?.classes || []).filter(c => FEATURE_SCOPE[key]?.(c));
 function migrarModalidades(state) {
   (state?.classes || []).forEach(c => {
     if (c && !c.modalidade) {
@@ -1034,6 +1074,8 @@ const levelOptions = sel => [['basico2', '2.º ciclo — níveis 1 a 5'], ['basi
 // Só as escalas do ensino regular/CEF (sem profissional) — usadas no assistente de criação e na troca de modalidade.
 const levelOptionsRegular = sel => [['basico2', '2.º ciclo — níveis 1 a 5'], ['basico', '3.º ciclo — níveis 1 a 5'], ['secundario', 'Secundário — 0 a 20 valores']]
   .map(([v, l]) => `<option value="${v}" ${sel === v ? 'selected' : ''}>${l}</option>`).join('');
+const ANOESC_BY_NIVEL = { basico2: ['5.º', '6.º'], basico: ['7.º', '8.º', '9.º'], secundario: ['10.º', '11.º', '12.º'] };
+const anoEscolaridadeOptions = (nivel, sel) => (ANOESC_BY_NIVEL[nivel] || []).map(a => `<option value="${a}" ${sel === a ? 'selected' : ''}>${a} ano</option>`).join('');
 const MOD_META = {
   regular: { label: 'Ensino Regular', sub: 'Básico e Secundário', desc: 'Avaliação por domínios, organizada por períodos ou semestres.', color: '#2f6f5a' },
   profissional: { label: 'Ensino Profissional', sub: 'Cursos profissionais', desc: 'Avaliação por módulos e unidades de formação de curta duração.', color: '#b4812e' },
@@ -1670,6 +1712,34 @@ function buscaAlunoLista(q) {
   });
   return out.slice(0, 8);
 }
+function sideTurmaBtn(c) { return `<button class="nav cls ${view.classId === c.id && view.name !== 'home' && view.name !== 'settings' && view.name !== 'help' ? 'on' : ''}" data-open-class="${c.id}"><span class="dot"></span><span><b>${esc(c.name)}</b><small>${esc(c.subject)}</small></span></button>`; }
+function sideSubGroupHTML(key, label, list, isOpenFn) {
+  if (!list.length) return '';
+  return `<div class="navsubgroup"><button type="button" class="navsubgrp" data-sidegrp-toggle="${key}" aria-expanded="${isOpenFn(key)}"><span class="navgrplabel">${esc(label)}</span><span class="navgrpn">${list.length}</span><span class="navgrpchev ${isOpenFn(key) ? '' : 'closed'}">${ic('chev')}</span></button><div class="navgrpbody" ${isOpenFn(key) ? '' : 'hidden'}>${list.map(sideTurmaBtn).join('')}</div></div>`;
+}
+function sideModGroupHTML(key, label, color, list, g, isOpenFn) {
+  if (!list.length) return '';
+  const inner = key === 'regular' && g.basico.length && g.secundario.length
+    ? sideSubGroupHTML('regular.basico', 'Ensino Básico', g.basico, isOpenFn) + sideSubGroupHTML('regular.secundario', 'Ensino Secundário', g.secundario, isOpenFn)
+    : list.map(sideTurmaBtn).join('');
+  return `<div class="navgroup"><button type="button" class="navgrp" data-sidegrp-toggle="${key}" style="--modc:${color}" aria-expanded="${isOpenFn(key)}"><span class="navgrpicon">${ic('book')}</span><span class="navgrplabel">${esc(label)}</span><span class="navgrpn">${list.length}</span><span class="navgrpchev ${isOpenFn(key) ? '' : 'closed'}">${ic('chev')}</span></button><div class="navgrpbody" ${isOpenFn(key) ? '' : 'hidden'}>${inner}</div></div>`;
+}
+/** Organiza as turmas da barra lateral por modalidade: apresentação simplificada quando só há uma modalidade (com subdivisão
+ * Básico/Secundário dentro do ensino regular só quando ambas existirem), e em grupos recolhíveis quando há várias. */
+function sideTurmasHTML(cls) {
+  const g = classGroups(cls);
+  const curClass = view.classId ? APP.state.classes.find(c => c.id === view.classId) : null;
+  const curKeys = curClass ? activeGroupKeys(curClass) : [];
+  const isOpenFn = key => curKeys.includes(key) || sideOpen(key);
+  if (g.mods.length <= 1) {
+    if ((g.mods[0] || 'regular') === 'regular' && g.basico.length && g.secundario.length) {
+      return sideSubGroupHTML('regular.basico', 'Ensino Básico', g.basico, isOpenFn) + sideSubGroupHTML('regular.secundario', 'Ensino Secundário', g.secundario, isOpenFn);
+    }
+    return cls.map(sideTurmaBtn).join('');
+  }
+  return [['regular', 'Ensino Regular', '#bfe8d2'], ['profissional', 'Ensino Profissional', '#f0cf86'], ['cef', 'Cursos CEF', '#a9d4dd']]
+    .map(([k, label, color]) => sideModGroupHTML(k, label, color, g.byMod[k], g, isOpenFn)).join('');
+}
 function renderSide() {
   const cls = APP.state.classes.filter(c => !c.archived);
   const archN = APP.state.classes.filter(c => c.archived).length;
@@ -1677,7 +1747,7 @@ function renderSide() {
     <button class="nav ${view.name === 'home' ? 'on' : ''}" data-go="home">${ic('home')}<span>Início</span></button>
     ${cls.length > 1 ? `<button class="nav ${view.name === 'compare' ? 'on' : ''}" data-go="compare">${ic('chart')}<span>Comparar turmas</span></button>` : ''}
     <div class="navlabel">As minhas turmas</div>
-    ${cls.map(c => `<button class="nav cls ${view.classId === c.id && view.name !== 'home' && view.name !== 'settings' && view.name !== 'help' ? 'on' : ''}" data-open-class="${c.id}"><span class="dot"></span><span><b>${esc(c.name)}</b><small>${esc(c.subject)}</small></span></button>`).join('')}
+    ${sideTurmasHTML(cls)}
     <button class="nav add" data-new-class>${ic('plus')}<span>Nova turma</span></button>
     ${archN ? `<button class="nav ${view.name === 'arquivadas' ? 'on' : ''}" data-go="arquivadas">${ic('open')}<span>Turmas arquivadas (${archN})</span></button>` : ''}
     <div class="navlabel">Avaliação</div>
@@ -1983,16 +2053,38 @@ function printEstudoRelatorio(gid) {
 }
 
 // ---------------------------------------------------------------- início
+function homeFiltroChave(c) { const mod = modalidadeOf(c); return mod === 'regular' ? (isBasic(c) ? 'regular.basico' : 'regular.secundario') : mod; }
+function filtrarPorHomeFiltro(cls, key) {
+  if (!key || key === 'todas') return cls;
+  if (key === 'regular.basico' || key === 'regular.secundario') return cls.filter(c => homeFiltroChave(c) === key);
+  return cls.filter(c => modalidadeOf(c) === key);
+}
+function homeFiltrosHTML(cls) {
+  const g = classGroups(cls);
+  const chips = [];
+  if (g.mods.length > 1) {
+    chips.push(['todas', 'Todas as turmas', cls.length]);
+    [['regular', 'Ensino Regular'], ['profissional', 'Ensino Profissional'], ['cef', 'CEF']].forEach(([k, label]) => { if (g.byMod[k].length) chips.push([k, label, g.byMod[k].length]); });
+  } else if ((g.mods[0] || 'regular') === 'regular' && g.basico.length && g.secundario.length) {
+    chips.push(['todas', 'Todas as turmas', cls.length], ['regular.basico', 'Ensino Básico', g.basico.length], ['regular.secundario', 'Secundário', g.secundario.length]);
+  }
+  if (chips.length < 2) return '';
+  const atual = view.homeFiltro || 'todas';
+  return `<div class="homefilters">${chips.map(([k, label, n]) => `<button type="button" class="hfchip ${atual === k ? 'on' : ''}" data-home-filtro="${k}">${esc(label)}<span class="hfn">${n}</span></button>`).join('')}</div>`;
+}
 function homeHTML() {
   const cls = APP.state.classes.filter(c => !c.archived);
   const archN = APP.state.classes.filter(c => c.archived).length;
   const name = APP.state.teacher.name ? ', ' + esc(APP.state.teacher.name.split(' ')[0]) : '';
   if (!cls.length) return `<section class="hero herohome hero-home"><div><h1>Olá${name}.</h1><p>Comece por criar uma turma. Demora menos de um minuto.</p><div class="herobar"></div></div>${HEROART}</section>
     <div class="empty"><span class="emptyicon">${ic('users')}</span><h2>Ainda não tem turmas</h2><p>Crie a turma, cole a lista de alunos e está pronta para lançar a primeira avaliação.</p><button class="btn primary lg" data-new-class>${ic('plus')}Criar a primeira turma</button>${hasFolderAPI() && !LOCAL ? `<p class="hint" style="margin-top:18px">Já tem turmas numa pen ou noutro computador?</p><button class="btn" data-data="open">${ic('usb')}Abrir as minhas turmas da pen</button>` : ''}${archN ? `<p class="hint" style="margin-top:18px">Tem ${archN} turma${archN === 1 ? '' : 's'} arquivada${archN === 1 ? '' : 's'}.</p><button class="btn" data-go="arquivadas">${ic('open')}Ver turmas arquivadas</button>` : ''}</div>`;
+  if (view.homeFiltro && !filtrarPorHomeFiltro(cls, view.homeFiltro).length) view.homeFiltro = 'todas';
+  const shown = filtrarPorHomeFiltro(cls, view.homeFiltro);
   return `<section class="hero herohome hero-home"><div><h1>Olá${name}.</h1><p>Escolha uma turma para corrigir testes, lançar notas ou imprimir a pauta.</p><div class="herobar"></div></div>${HEROART}</section>
   <div class="homenewrow"><div class="topsearch"><label>${ic('search')}<input type="text" id="buscaAluno" placeholder="Procurar aluno em todas as turmas..." autocomplete="off" aria-label="Procurar aluno em todas as turmas"></label><div id="buscaAlunoResults" class="buscaResults" hidden></div></div><button class="btn primary" data-new-class>${ic('plus')}Nova turma</button></div>
   <div class="hometitle"><h2>As minhas turmas</h2><span class="hrline"></span><span class="homeyear">${esc(anoLetivo())}</span></div>
-  <div class="cards hcards2">${cls.map(c => {
+  ${homeFiltrosHTML(cls)}
+  <div class="cards hcards2">${shown.map(c => {
     const n = activeStudents(c).length; const moms = c.moments.length;
     const letter = classBadge(c.name).letter;
     return `<button class="ccard hcard2" data-open-class="${c.id}">
@@ -3958,6 +4050,7 @@ function configHTML(c) {
       <label class="f">Modalidade<select data-cfg="modalidade"><option value="regular" ${modal_ === 'regular' ? 'selected' : ''}>Ensino regular (Básico e Secundário)</option><option value="profissional" ${modal_ === 'profissional' ? 'selected' : ''}>Ensino profissional</option><option value="cef" ${modal_ === 'cef' ? 'selected' : ''}>Cursos CEF</option></select></label>
       ${modal_ !== 'regular' ? `<label class="f">Designação do curso<input data-cfg="cursoNome" value="${esc(c.cursoNome || '')}" placeholder="Ex.: Técnico de Turismo Ambiental"></label>
       <label class="f">Ano de frequência do curso<input data-cfg="anoFrequencia" value="${esc(c.anoFrequencia || '')}" placeholder="Ex.: 1.º ano, 2.º ano"></label>` : ''}
+      ${modal_ === 'regular' ? `<label class="f">Ano de escolaridade<select data-cfg="anoEscolaridade">${anoEscolaridadeOptions(levelKey(c), c.anoEscolaridade || '')}</select></label>` : ''}
       ${modal_ === 'profissional' ? `<label class="f">Ano de escolaridade<input data-cfg="anoEscolaridade" value="${esc(c.anoEscolaridade || '')}" placeholder="Ex.: 10.º, 11.º, 12.º"></label>` : ''}
       ${modal_ === 'cef' ? `<label class="f">Tipologia do CEF<input data-cfg="cefTipo" value="${esc(c.cefTipo || '')}" placeholder="Ex.: Tipo 2, Tipo 3…"></label>
       <label class="f">Componente de formação<input data-cfg="componenteFormacao" value="${esc(c.componenteFormacao || '')}" placeholder="Ex.: Sociocultural, Científica, Tecnológica"></label>` : ''}
@@ -4807,7 +4900,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.16';
+const PAUTA_VERSAO = '5.17';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -5019,6 +5112,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Etapa 3 da reorganização das modalidades de ensino: a barra lateral organiza agora «As minhas turmas» por modalidade (Ensino Regular — com Básico/Secundário quando coexistem —, Ensino Profissional e Cursos CEF), em grupos que se podem recolher/expandir; a página inicial ganhou filtros discretos por modalidade. Acrescentado o campo «Ano de escolaridade» às turmas do ensino regular.',
   'Etapa 2 da reorganização das modalidades de ensino: nova janela de criação de turma em 3 passos (modalidade, identificação, avaliação), com cartões para Ensino Regular, Ensino Profissional e CEF. Em «Editar turma» pode agora confirmar ou corrigir a modalidade das turmas antigas.',
   'Primeira etapa da reorganização das modalidades de ensino (regular, profissional e CEF): preparação interna da estrutura de dados, sem qualquer alteração visual, de fórmulas ou de classificações. Todas as turmas já criadas continuam disponíveis exatamente como estavam.',
   'Fase 3 da revisão visual: tipografia uniformizada (variáveis comuns), barra lateral com botão para recolher/expandir, e separadores da turma reorganizados em grupos (Avaliação, Análise, Gestão).',
@@ -5491,7 +5585,7 @@ function newClassDialog(fromId = '') {
     if (W.step === 2) {
       if (askTeacher) { W.teacher = g('wTeacher')?.value ?? W.teacher; W.school = g('wSchool')?.value ?? W.school; }
       W.year = g('wYear')?.value ?? W.year; W.name = g('wName')?.value ?? W.name; W.subject = g('wSubject')?.value ?? W.subject;
-      if (W.modalidade === 'regular') W.nivel = g('wNivel')?.value ?? W.nivel;
+      if (W.modalidade === 'regular') { W.nivel = g('wNivel')?.value ?? W.nivel; W.anoEscolaridade = g('wAnoEscReg')?.value ?? W.anoEscolaridade; }
       if (W.modalidade !== 'regular') W.cursoNome = g('wCursoNome')?.value ?? W.cursoNome;
       if (W.modalidade === 'profissional') W.anoEscolaridade = g('wAnoEsc')?.value ?? W.anoEscolaridade;
       if (W.modalidade === 'cef') W.cefTipo = g('wCefTipo')?.value ?? W.cefTipo;
@@ -5513,6 +5607,7 @@ function newClassDialog(fromId = '') {
       <label class="f">Designação da turma<input id="wName" value="${esc(W.name)}" placeholder="Ex.: 9.º C"></label>
       <label class="f">Disciplina<input id="wSubject" list="subjects2" value="${esc(W.subject)}"><datalist id="subjects2"><option>Português</option><option>PLNM</option><option>Matemática</option><option>Inglês</option><option>História</option><option>Geografia</option></datalist></label>
       ${W.modalidade === 'regular' ? `<label class="f">Ciclo / nível de ensino<select id="wNivel">${levelOptionsRegular(W.nivel)}</select></label>` : ''}
+      ${W.modalidade === 'regular' ? `<label class="f">Ano de escolaridade<select id="wAnoEscReg">${anoEscolaridadeOptions(W.nivel, W.anoEscolaridade)}</select></label>` : ''}
       ${W.modalidade !== 'regular' ? `<label class="f">Designação do curso<input id="wCursoNome" value="${esc(W.cursoNome)}" placeholder="Ex.: Técnico de Turismo Ambiental"></label>` : ''}
       ${W.modalidade === 'profissional' ? `<label class="f">Ano de escolaridade<input id="wAnoEsc" value="${esc(W.anoEscolaridade)}" placeholder="Ex.: 10.º, 11.º, 12.º"></label>` : ''}
       ${W.modalidade === 'cef' ? `<label class="f">Tipologia do CEF<input id="wCefTipo" value="${esc(W.cefTipo)}" placeholder="Ex.: Tipo 2, Tipo 3…"></label>` : ''}
@@ -5551,7 +5646,7 @@ function newClassDialog(fromId = '') {
     const c = newClass({ name: W.name.trim(), subject: W.subject.trim(), level, regime: W.regime, year: (W.year || '').trim() || anoLetivo() });
     c.ciclo = ciclo; c.modalidade = W.modalidade; c.cumulative = !!W.cumulative;
     if (W.modalidade !== 'regular') { c.cursoNome = W.cursoNome.trim(); c.anoFrequencia = W.anoFrequencia.trim(); }
-    if (W.modalidade === 'profissional') c.anoEscolaridade = W.anoEscolaridade.trim();
+    if (W.modalidade === 'regular' || W.modalidade === 'profissional') c.anoEscolaridade = W.anoEscolaridade.trim();
     if (W.modalidade === 'cef') { c.cefTipo = W.cefTipo.trim(); c.componenteFormacao = W.componenteFormacao.trim(); }
     const srcC = cls.find(x => x.id === W.fromId);
     if (srcC) copyClassSetup(srcC, c, { moments: W.copyMoments, students: W.copyStudents });
@@ -5574,6 +5669,7 @@ function newClassDialog(fromId = '') {
     if (e.target.closest('[data-wiz-create]')) { syncFromDOM(); return create(); }
   };
   m.oninput = e => { if (e.target.id === 'wFrom') { syncFromDOM(); const box = g('wCopyOpts'); if (box) box.hidden = !W.fromId; } };
+  m.onchange = e => { if (e.target.id === 'wNivel') { syncFromDOM(); if (!ANOESC_BY_NIVEL[W.nivel]?.includes(W.anoEscolaridade)) W.anoEscolaridade = ''; return render(); } };
   render();
 }
 function makeDemoClass() {
@@ -5622,6 +5718,8 @@ document.addEventListener('click', async e => {
   let el;
   if ((el = a('[data-go]'))) return go(el.dataset.go);
   if (a('[data-new-class]')) return APP.demo ? demoBlocked() : newClassDialog();
+  if ((el = a('[data-sidegrp-toggle]'))) { sideGroupToggle(el.dataset.sidegrpToggle); return; }
+  if ((el = a('[data-home-filtro]'))) { view.homeFiltro = el.dataset.homeFiltro; return render(); }
   if ((el = a('[data-new-class-from]'))) return APP.demo ? demoBlocked() : newClassDialog(el.dataset.newClassFrom);
   if ((el = a('[data-open-class]'))) return go('class', { classId: el.dataset.openClass, tab: 'momentos', term: bestTerm(APP.state.classes.find(c => c.id === el.dataset.openClass)) });
   if ((el = a('[data-goto-aluno]'))) {
