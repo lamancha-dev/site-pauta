@@ -838,6 +838,13 @@ textarea#licKey{font:13px/1.4 ui-monospace,Consolas,monospace;word-break:break-a
 .tcalday.today{box-shadow:inset 0 0 0 2px var(--ink);font-weight:800}
 .tcalday.has-test{font-weight:700}
 .tcalday.has-test::after{content:'';position:absolute;bottom:5px;width:5px;height:5px;border-radius:50%;background:var(--pen)}
+.tcalday.has-recup{font-weight:700}
+.tcalday.has-recup::after{content:'';position:absolute;bottom:5px;width:5px;height:5px;border-radius:50%;background:#c9a227}
+.tcalday.has-test.has-recup::after{background:linear-gradient(90deg,var(--pen) 50%,#c9a227 50%)}
+.trow.recuprow .tname b{color:#9c7a12}
+.recgrp{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:8px}
+.recgrphead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.recsumo{margin-top:12px;padding:10px 12px;background:var(--panel2,#f4f7f5);border-radius:10px;font-size:13.5px}
 .tcalday.sel{background:var(--pen3)}
 .tcalsel{margin-top:12px;padding-top:12px;border-top:1px solid var(--line2)}
 .tcalsel>b{display:block;font-size:12.5px;color:var(--ink3);margin-bottom:6px;text-transform:capitalize}
@@ -3136,6 +3143,7 @@ function testesCalendarHTML(c) {
   const [anoS, mesS] = mesStr.split('-'); const ano = Number(anoS), mes = Number(mesS);
   const hojeStr = new Date().toISOString().slice(0, 10);
   const porData = testesTestsByDate(c);
+  const F = view.testesFiltro || 'todos';
   const primeiroDow = (new Date(ano, mes - 1, 1).getDay() + 6) % 7;
   const diasNoMes = new Date(ano, mes, 0).getDate();
   const cells = [];
@@ -3148,17 +3156,24 @@ function testesCalendarHTML(c) {
     if (cel.blank) return '<span class="tcalday mut" aria-hidden="true"></span>';
     const dow = new Date(ano, mes - 1, cel.d).getDay();
     const weekend = dow === 0 || dow === 6;
-    const testsHere = porData[cel.ds] || [];
+    const testsHere = F === 'recuperacoes' ? [] : (porData[cel.ds] || []);
+    const recupsHere = F === 'testes' ? [] : recupsDoDia(c, cel.ds);
     const cls = ['tcalday'];
     if (weekend) cls.push('weekend');
     if (cel.ds === hojeStr) cls.push('today');
     if (testsHere.length) cls.push('has-test');
+    if (recupsHere.length) cls.push('has-recup');
     if (sel === cel.ds) cls.push('sel');
-    return `<button type="button" class="${cls.join(' ')}" data-teste-dia="${cel.ds}" title="${testsHere.length ? testsHere.map(t => esc(t.nome)).join(', ') : ''}">${cel.d}</button>`;
+    const titulo = testsHere.map(t => t.nome).concat(recupsHere.length ? ['Recuperação'] : []).map(esc).join(', ');
+    return `<button type="button" class="${cls.join(' ')}" data-teste-dia="${cel.ds}" title="${titulo}">${cel.d}</button>`;
   }).join('');
   const mesLabel = new Date(ano, mes - 1, 1).toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' });
-  const selTests = sel ? (porData[sel] || []) : [];
-  const selInfo = selTests.length ? `<div class="tcalsel"><b>${diaPT(sel)}</b>${selTests.map(t => `<div class="trow"><span class="tname"><b>${esc(t.nome)}</b></span><button type="button" class="btn xs icon" data-teste-edit="${t.id}" aria-label="Editar">${ic('pen')}</button><button type="button" class="btn xs icon" data-teste-rm="${t.id}" aria-label="Remover">${ic('trash')}</button></div>`).join('')}</div>` : '';
+  const selTests = sel && F !== 'recuperacoes' ? (porData[sel] || []) : [];
+  const selRecupsRaw = sel && F !== 'testes' ? recupsDoDia(c, sel) : [];
+  const vistosRecup = new Set();
+  const selRecups = selRecupsRaw.filter(r => { const k = r.grupoId || r.id; if (vistosRecup.has(k)) return false; vistosRecup.add(k); return true; });
+  const selInfo = (selTests.length || selRecups.length) ? `<div class="tcalsel"><b>${diaPT(sel)}</b>${selTests.map(t => `<div class="trow"><span class="tname"><b>${esc(t.nome)}</b></span><button type="button" class="btn xs icon" data-teste-edit="${t.id}" aria-label="Editar">${ic('pen')}</button><button type="button" class="btn xs icon" data-teste-rm="${t.id}" aria-label="Remover">${ic('trash')}</button></div>`).join('')}
+    ${selRecups.map(r => { const s = c.students.find(x => x.id === r.studentId); return `<div class="trow recuprow"><span class="tname"><b>Recuperação${r.hora ? ', ' + r.hora : ''}</b><small>${esc(s ? s.name : '')}${r.grupoId ? ' (+ outros)' : ''}</small></span><button type="button" class="btn xs" data-teste-abrir-recup="${esc(r.grupoId || r.id)}">${ic('open')}Abrir</button></div>`; }).join('')}</div>` : '';
   return `<div class="tcard tcal">
     <div class="tcalhead"><b>${esc(mesLabel)}</b>
       <div class="tcalnav"><button type="button" class="btn xs icon" data-teste-cal-mes="-1" aria-label="Mês anterior">${ic('back')}</button><button type="button" class="btn xs" data-teste-cal-hoje>Hoje</button><button type="button" class="btn xs icon" data-teste-cal-mes="1" aria-label="Mês seguinte">${ic('back', 'flipx')}</button></div>
@@ -3196,7 +3211,7 @@ function testesProximosHTML(c) {
   </div>`;
 }
 function testesWorkspaceHTML(c) {
-  return `<div class="testesWrap">${testesCalendarHTML(c)}<div class="testesCol">${testesAddFormHTML(c)}${testesProximosHTML(c)}</div></div>`;
+  return `${testesFiltroChipsHTML(c)}<div class="testesWrap">${testesCalendarHTML(c)}<div class="testesCol">${testesAddFormHTML(c)}${testesProximosHTML(c)}</div></div>`;
 }
 function testesMenuHTML() {
   const cls = APP.state.classes.filter(c => !c.archived);
@@ -5202,6 +5217,17 @@ function helpHTML() {
     <li>A modalidade escolhida e o estado (aberta/recolhida) da secção ficam guardados neste computador, independentemente dos dados das turmas.</li>
   </ol>
   </div></details>
+  <details class="helpacc" id="passo-recup-conjunta"><summary><b class="accnum">30</b><span class="acctitle">Recuperações conjuntas entre turmas (ensino profissional)</span></summary><div class="accbody">
+  <ol class="steps">
+    <li>Na página geral «Módulos em atraso», use «Agendar recuperação conjunta» para marcar, de uma só vez, uma recuperação com alunos de várias turmas que partilhem a mesma unidade (módulo, UFCD ou UC) — a compatibilidade nunca é decidida só pelo número do módulo: tem de ser a mesma disciplina, o mesmo referencial (quando indicado) e o mesmo código ou nome.</li>
+    <li>O assistente tem três passos: escolher a unidade, escolher os alunos (todos, por turma ou um a um) e agendar (data, hora, duração, sala, modalidade, material e observações) — com um resumo final e um aviso discreto se já existir outro teste ou recuperação com sobreposição de horário.</li>
+    <li>Cada aluno mantém sempre o seu próprio registo e histórico, mesmo numa recuperação conjunta — só ficam ligados visualmente, pelo mesmo agendamento.</li>
+    <li>Ao abrir uma recuperação agendada (pelo calendário de Testes, pela lista de «Próximas recuperações agendadas» ou pela coluna «Próxima recuperação»), surge uma grelha para marcar presenças, lançar classificações pelo teclado (Enter avança para o aluno seguinte), gravar resultados incompletos e retomar mais tarde. Validar pede sempre confirmação explícita e nunca inventa uma classificação; uma falta nunca é convertida automaticamente em zero.</li>
+    <li>Da mesma grelha pode imprimir a folha de presenças (sem classificações) ou exportar os resultados para Excel, e cancelar a recuperação — o histórico de tentativas nunca é apagado.</li>
+    <li>O calendário de Testes de cada turma mostra também as recuperações (identificação em mostarda), com um filtro para ver só testes, só recuperações, ou tudo.</li>
+    <li>Na página geral encontra ainda o mapa de recuperações agendadas, a listagem de alunos por módulo e o relatório de pendências dos finalistas, todos com impressão e exportação para Excel.</li>
+  </ol>
+  </div></details>
   </section>
     <div class="helpside">
       <div class="panel">
@@ -5804,7 +5830,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.23';
+const PAUTA_VERSAO = '5.24';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -6016,6 +6042,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Etapa 8.1 — Conclusão do ensino profissional: recuperações conjuntas entre turmas (assistente de 3 passos, com deteção de módulos/UFCD compatíveis — nunca só pelo número — e de sobreposições de horário com testes ou outras recuperações); grelha de sessão para marcar presenças, lançar classificações pelo teclado, gravar incompleto e retomar depois, com validação explícita que nunca inventa uma classificação nem transforma uma falta em zero; as recuperações passam a aparecer no calendário de Testes de cada turma (com filtro Testes/Recuperações) e numa lista de próximas recuperações na página geral. Novos documentos: listagem de alunos por módulo, mapa de recuperações agendadas, folha de presenças, relatório de resultados da recuperação e relatório de pendências dos finalistas — todos com impressão e exportação para Excel. Ainda não implementados: unificação automática com os cursos CEF, controlo de carga horária, FCT e PAP.',
   'Etapa 3.1 — Modalidade de ensino: nova secção permanente na barra lateral, sempre visível em qualquer página, com todas as modalidades (Todas, Ensino Regular — com Básico e Secundário como subopções —, Ensino Profissional e Cursos CEF), incluindo as que ainda não têm turmas (mostrando 0), mesmo na versão experimental. A modalidade escolhida filtra, de forma coerente, as turmas da barra lateral e do Início e as funcionalidades específicas (como «Módulos em atraso»); nunca altera classificações, configurações ou modalidades das turmas. Uma modalidade sem turmas mostra uma página de acolhimento com um botão para criar logo a primeira turma dessa modalidade, já pré-selecionada no assistente. A modalidade escolhida e o estado da secção ficam guardados neste computador. Substitui o antigo filtro de turmas da página inicial, agora redundante.',
   'Etapa 8 — Módulos em atraso (ensino profissional): nova área, na barra lateral e em cada turma profissional, que acompanha o estado de cada módulo/UFCD (por iniciar, em lecionação, aguarda avaliação, por recuperar, recuperação agendada, a aguardar resultado, concluído ou a verificar), reutilizando inteiramente a avaliação modular já existente. Permite recuperar automaticamente módulos em atraso de turmas anteriores (sempre por número de processo, disciplina e referencial, nunca só pelo nome, sempre com pré-visualização) ou colar/importar uma lista; criar recuperações individuais ou coletivas com várias tentativas e histórico preservado; validar a conclusão com confirmação explícita, sem nunca inventar classificações; ficha individual do aluno com linha cronológica, impressão em A4 e filtro de finalistas. Ainda não incluídos nesta etapa: recuperação conjunta entre turmas, integração com o calendário de Testes e unificação com os cursos CEF.',
   'Etapa 7 — Simulador de classificações: dentro de «CIF e Exames», nova aba «Simulador» para testar, sem gravar nada, o impacto de uma classificação anual diferente — cartões de resumo (CIF sobe/desce, admissão em risco ou reunida, sem alteração), simulador individual com controlo +/-, tabela de cenários (−2 a +2, expansível a 0–20) e simulação inversa (classificação mínima para atingir uma CIF pretendida, com indicação da CIF máxima alcançável quando o objetivo é impossível). Acesso direto a partir da pauta do período, sem perder o lugar na grelha. Nunca altera classificações reais.',
@@ -6665,6 +6692,12 @@ document.addEventListener('click', async e => {
   if (a('[data-matr-recuperar]')) { const c2 = cur(); return previsualizarRecuperarModulos(c2, sugerirModulosAnteriores(c2)); }
   if (a('[data-matr-colar]')) return colarModulosAnterioresDialog(cur());
   if (a('[data-matr-relatorio]')) return imprimirRelatorioModulos(cur(), view.matrFiltro || '');
+  if (a('[data-matr-conjunta]')) return recuperacaoConjuntaDialog();
+  if (a('[data-matr-mapa]')) return mapaRecuperacoesDialog();
+  if (a('[data-matr-listagem]')) return imprimirListagemPorModulo();
+  if (a('[data-matr-finalistas]')) return imprimirRelatorioFinalistas();
+  if (a('[data-matr-excel-geral]')) return exportarExcelModulosGeral();
+  if ((el = a('[data-matr-abrir-sessao]'))) { recuperacaoSessaoDialog(el.dataset.matrAbrirSessao); return; }
   if ((el = a('[data-modrecup-resultado]'))) { const c2 = cur(); const r = (c2.modRecup || []).find(x => x.id === el.dataset.modrecupResultado); if (r) editarRecuperacaoDialog(c2, r); return; }
   if ((el = a('[data-modrecup-cancelar]'))) { const c2 = cur(); const r = (c2.modRecup || []).find(x => x.id === el.dataset.modrecupCancelar); if (r) { r.estado = 'cancelada'; changed(); render(); } return; }
   if ((el = a('[data-new-class-from]'))) return APP.demo ? demoBlocked() : newClassDialog(el.dataset.newClassFrom);
@@ -6717,9 +6750,11 @@ document.addEventListener('click', async e => {
   if ((el = a('[data-teste-dia]'))) {
     const ds = el.dataset.testeDia; const c2 = testesCur();
     view.testesNovaData = ds; view.testesEditId = null;
-    view.testesCalSel = testesOf(c2).some(t => t.data === ds) ? ds : null;
+    view.testesCalSel = (testesOf(c2).some(t => t.data === ds) || recupsDoDia(c2, ds).length) ? ds : null;
     return render();
   }
+  if ((el = a('[data-teste-filtro]'))) { view.testesFiltro = el.dataset.testeFiltro; return render(); }
+  if ((el = a('[data-teste-abrir-recup]'))) { recuperacaoSessaoDialog(el.dataset.testeAbrirRecup); return; }
   if ((el = a('[data-testes-open]'))) {
     view.testesClassId = el.dataset.testesOpen; view.testesCalMes = null; view.testesCalSel = null;
     view.testesEditId = null; view.testesNovaData = ''; view.testesNovoNome = ''; view.testesShowPast = false;
@@ -7286,7 +7321,7 @@ function modulosAtrasoTurmaHTML(c) {
     if (F === 'finalistas' && !(isFinalista(c) && pend.length)) return '';
     const cols = anos.map(ano => { const nesteAno = pend.filter(l => refAno(l) === ano); return `<td>${nesteAno.length ? `<button type="button" class="link" data-matr-hist="${s.id}">${esc(nesteAno.map(l => refCodigo(l) || refNome(l)).join(', '))}</button>` : '<span class="ok">✓</span>'}</td>`; }).join('');
     const prox = proximaRecupAluno(c, s.id);
-    return `<tr><td class="n">${s.n ?? ''}</td><td class="nm">${esc(s.name)}</td>${cols}<td>${pend.length}</td><td>${prox ? fmtD(prox.data) : '—'}</td>
+    return `<tr><td class="n">${s.n ?? ''}</td><td class="nm">${esc(s.name)}</td>${cols}<td>${pend.length}</td><td>${prox ? `<button type="button" class="link" data-matr-abrir-sessao="${esc(prox.grupoId || prox.id)}">${fmtD(prox.data)}</button>` : '—'}</td>
       <td><button type="button" class="btn xs" data-matr-ficha="${s.id}">${ic('open')}Ficha</button></td></tr>`;
   }).filter(Boolean).join('');
   return `<div class="phead"><div><h2 style="margin:0">Módulos em atraso</h2><p>${esc(c.curso || c.subject)}${c.referencial ? ' · ' + esc(c.referencial) : ''}${isFinalista(c) ? ' · <b>Turma finalista</b>' : ''}</p></div>
@@ -7294,9 +7329,10 @@ function modulosAtrasoTurmaHTML(c) {
     ${studs.length ? (c.modules?.length || c.modDebitos?.length ? `${modulosAtrasoCardsHTML(resumo, F, isFinalista(c))}<div class="tablewrap"><table class="ciftbl"><thead><tr><th class="n">N.º</th><th class="nm">Aluno</th>${anos.map(a => `<th>${esc(a)}</th>`).join('')}<th>Total</th><th>Próxima recuperação</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="99" class="hint">Sem módulos em atraso.</td></tr>'}</tbody></table></div>`
       : '<div class="empty sm"><p>Indique os módulos/UFCD em «Editar turma».</p></div>') : '<div class="empty sm"><p>Adicione alunos à turma.</p></div>'}`;
 }
-/** Página geral «Módulos em atraso» (barra lateral) — agrega todas as turmas profissionais do professor. */
+/** Página geral «Módulos em atraso» (barra lateral) — agrega as turmas profissionais do professor, já de acordo
+ * com o seletor permanente de modalidade (Etapa 3.1). */
 function modulosAtrasoGeralHTML() {
-  const classes = APP.state.classes.filter(c => !c.archived && isProf(c));
+  const classes = turmasProfissionaisFiltradas();
   const linhas = modulosAtrasoLinhas(classes);
   view.matrFiltro ||= ''; const F = view.matrFiltro;
   const resumo = modulosAtrasoResumo(linhas);
@@ -7306,12 +7342,13 @@ function modulosAtrasoGeralHTML() {
   if (F === 'finalistas') grupos = grupos.filter(g => isFinalista(g.c));
   const rows = grupos.sort((a, b) => a.c.name.localeCompare(b.c.name, 'pt') || (a.s.n || 999) - (b.s.n || 999)).map(({ c, s, itens }) => {
     const prox = proximaRecupAluno(c, s.id);
-    return `<tr><td class="nm">${esc(s.name)}</td><td>${esc(c.name)}</td><td>${esc(c.subject)}</td><td>${esc(itens.map(l => refCodigo(l) || refNome(l)).join(', '))}</td><td>${itens.length}</td><td>${prox ? fmtD(prox.data) : '—'}</td>
+    return `<tr><td class="nm">${esc(s.name)}</td><td>${esc(c.name)}</td><td>${esc(c.subject)}</td><td>${esc(itens.map(l => refCodigo(l) || refNome(l)).join(', '))}</td><td>${itens.length}</td><td>${prox ? `<button type="button" class="link" data-matr-abrir-sessao="${esc(prox.grupoId || prox.id)}">${fmtD(prox.data)}</button>` : '—'}</td>
       <td><button type="button" class="btn xs" data-matr-ficha-c="${c.id}|${s.id}">${ic('open')}Ficha</button></td></tr>`;
   }).join('');
-  return `<div class="phead"><div><h2 style="margin:0">Módulos em atraso</h2><p>Visão geral de todas as turmas do ensino profissional.</p></div></div>
-    ${classes.length ? `${modulosAtrasoCardsHTML(resumo, F, true)}<div class="tablewrap"><table class="ciftbl"><thead><tr><th class="nm">Aluno</th><th>Turma</th><th>Disciplina</th><th>Módulos/UFCD pendentes</th><th>N.º</th><th>Próxima recuperação</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="99" class="hint">Sem módulos em atraso.</td></tr>'}</tbody></table></div>`
-    : '<div class="empty sm"><p>Ainda não há turmas do ensino profissional.</p></div>'}`;
+  return `<div class="phead"><div><h2 style="margin:0">Módulos em atraso</h2><p>Visão geral das turmas do ensino profissional, de acordo com a modalidade selecionada.</p></div>
+    ${classes.length ? `<div class="btnrow"><button type="button" class="btn primary" data-matr-conjunta>${ic('plus')}Agendar recuperação conjunta</button><button type="button" class="btn" data-matr-mapa>${ic('calendar')}Mapa de recuperações</button><button type="button" class="btn" data-matr-listagem>${ic('print')}Listagem por módulo</button>${resumo.finalistasAtrasados ? `<button type="button" class="btn" data-matr-finalistas>${ic('print')}Relatório de finalistas</button>` : ''}<button type="button" class="btn" data-matr-excel-geral>${ic('excel')}Excel</button></div>` : ''}</div>
+    ${classes.length ? `${modulosAtrasoCardsHTML(resumo, F, true)}<div class="tablewrap"><table class="ciftbl"><thead><tr><th class="nm">Aluno</th><th>Turma</th><th>Disciplina</th><th>Módulos/UFCD pendentes</th><th>N.º</th><th>Próxima recuperação</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="99" class="hint">Sem módulos em atraso.</td></tr>'}</tbody></table></div>${recuperacoesAgendadasHTML()}`
+    : '<div class="empty sm"><p>Ainda não há turmas do ensino profissional, de acordo com a modalidade selecionada.</p></div>'}`;
 }
 /** Ficha individual do aluno — percurso modular na disciplina desta turma (módulos reais + débitos trazidos de outras turmas). */
 function fichaModulosDialog(c, s) {
@@ -7504,6 +7541,366 @@ function imprimirRelatorioModulos(c, escopo) {
 
 
 
+
+// ================================================================== Etapa 8.1 — recuperações conjuntas, sessão de grelha, calendário e documentos
+// Continua a reutilizar inteiramente o mecanismo já existente (grupoId, c.modRecup, setModFinal, c.modSemNota): uma
+// recuperação conjunta entre turmas é só um grupoId partilhado por registos que continuam a viver, um por aluno, na
+// turma respetiva — nunca um sistema paralelo de classificação, nem uma estrutura de dados nova.
+/** Chave de compatibilidade de uma unidade (módulo/UFCD/UC) para efeitos de recuperação conjunta — nunca decide a
+ * compatibilidade só pelo número do módulo: exige disciplina, referencial (quando indicado) e código/nome iguais. */
+function unidadeChave(l) {
+  const ref = l.kind === 'debito' ? (l.ref.referencial || '') : (l.c.referencial || '');
+  return [normalize(l.c.subject), normalize(ref), normalize(refCodigo(l) || refNome(l))].join('||');
+}
+/** Turmas profissionais do professor, já filtradas pelo seletor permanente de modalidade (Etapa 3.1). */
+function turmasProfissionaisFiltradas() { return classesFiltradas(APP.state.classes.filter(c => !c.archived)).filter(isProf); }
+/** Unidades disponíveis para recuperação conjunta: agrupa, entre turmas, as pendências («porRecuperar») pela mesma
+ * chave de compatibilidade. */
+function unidadesConjuntasDisponiveis() {
+  const linhas = modulosAtrasoLinhas(turmasProfissionaisFiltradas()).filter(l => l.estado === 'porRecuperar');
+  const grupos = {};
+  linhas.forEach(l => {
+    const k = unidadeChave(l);
+    const g = (grupos[k] ||= { chave: k, disciplina: l.c.subject, referencial: l.kind === 'debito' ? (l.ref.referencial || '') : (l.c.referencial || ''), nome: refCodigo(l) ? `${refCodigo(l)} — ${refNome(l)}` : refNome(l), cursos: new Set(), anos: new Set(), linhas: [] });
+    g.linhas.push(l); g.anos.add(refAno(l)); if (l.c.curso) g.cursos.add(l.c.curso);
+  });
+  return Object.values(grupos).map(g => ({ ...g, anos: Array.from(g.anos).sort(), curso: Array.from(g.cursos).join(', '), turmas: Array.from(new Set(g.linhas.map(l => l.c.name))), alunos: new Set(g.linhas.map(l => l.s.id)).size }));
+}
+/** Todos os registos (em todas as turmas profissionais) de um grupoId — uma sessão conjunta vive em várias turmas
+ * ao mesmo tempo, mantendo sempre um registo próprio por aluno. */
+function recupGrupoLinhas(grupoId) {
+  const out = [];
+  APP.state.classes.filter(c => !c.archived && isProf(c)).forEach(c => (c.modRecup || []).forEach(r => { if (r.grupoId === grupoId) out.push({ c, r }); }));
+  return out;
+}
+/** Sessões de recuperação (agrupadas por grupoId, ou isoladas quando individuais) — uma única entrada por sessão,
+ * mesmo quando abrange várias turmas. */
+function recupSessoes(classes = APP.state.classes.filter(c => !c.archived && isProf(c))) {
+  const vistos = new Set(); const out = [];
+  classes.forEach(c => (c.modRecup || []).forEach(r => {
+    const chave = r.grupoId || r.id; if (vistos.has(chave)) return; vistos.add(chave);
+    const registos = r.grupoId ? recupGrupoLinhas(r.grupoId) : [{ c, r }];
+    out.push({ chave, data: r.data, hora: r.hora, duracao: r.duracao, sala: r.sala, modalidade: r.modalidade, material: r.material, observacoes: r.observacoes, registos });
+  }));
+  return out.sort((a, b) => String(a.data || '').localeCompare(String(b.data || '')) || String(a.hora || '').localeCompare(String(b.hora || '')));
+}
+function recupFimHora(hora, duracaoMin) {
+  if (!hora || !isNum(duracaoMin)) return null;
+  const [h, m] = hora.split(':').map(Number); const total = h * 60 + m + Number(duracaoMin);
+  return `${String(Math.floor((total / 60) % 24)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+/** Deteta incompatibilidades de horário antes de confirmar uma recuperação: testes já marcados ou outras
+ * recuperações (de qualquer turma envolvida), no mesmo dia. Com hora e duração dos dois lados, distingue
+ * sobreposição real de apenas «mesmo dia»; sem hora de um dos lados, informa só a coincidência de data. */
+function conflitosHorario(classes, data, hora, duracaoMin, excluirGrupoId) {
+  if (!data) return [];
+  const h1f = hora ? (recupFimHora(hora, duracaoMin) || hora) : null;
+  const sobrepoe = (h2, dur2) => { if (!hora || !h2) return false; const h2f = recupFimHora(h2, dur2) || h2; return hora < h2f && h2 < h1f; };
+  const conflitos = [];
+  classes.forEach(c => {
+    testesOf(c).filter(t => t.data === data).forEach(t => conflitos.push({ turma: c.name, tipo: 'teste', label: t.nome, hora: null, sobreposicao: false }));
+    (c.modRecup || []).filter(r => r.data === data && r.estado !== 'cancelada' && r.grupoId !== excluirGrupoId && r.id !== excluirGrupoId).forEach(r => {
+      const sop = sobrepoe(r.hora, r.duracao); const fim = recupFimHora(r.hora, r.duracao);
+      conflitos.push({ turma: c.name, tipo: 'recuperacao', label: `recuperação${r.hora ? ', das ' + r.hora + (fim ? ' às ' + fim : '') : ''}`, hora: r.hora, sobreposicao: sop });
+    });
+  });
+  const vistos = new Set();
+  return conflitos.filter(x => { const k = x.turma + '|' + x.tipo + '|' + x.hora + '|' + x.label; if (vistos.has(k)) return false; vistos.add(k); return true; });
+}
+function conflitosHorarioHTML(conflitos) {
+  if (!conflitos.length) return '';
+  const linhas = conflitos.map(x => x.sobreposicao
+    ? `Já existe uma recuperação agendada para este horário, com a turma ${esc(x.turma)}, ${esc(x.label)}.`
+    : `Já existe outro evento nesse dia, com a turma ${esc(x.turma)} (${x.tipo === 'teste' ? 'teste' : 'recuperação'}), sem que se assuma sobreposição de horário.`);
+  return `<div class="alert soft" style="margin-top:10px">${ic('help')}<span>${linhas.join('<br>')}</span></div>`;
+}
+function docHeaderGeral(title, sub) {
+  const t = APP.state.teacher;
+  return `<header class="ph"><div class="phl">${t.logo ? `<img src="${t.logo}" alt="">` : ''}<div><b>${esc(t.school || '')}</b><span>Ano letivo ${esc(anoLetivo())}</span></div></div>
+    <div class="phc"><h1>${esc(title)}</h1><span>${esc(sub)}</span></div>
+    <div class="phr"><div><span>${esc(t.name ? 'Prof. ' + t.name : '')}</span></div>${t.teacherLogo ? `<img src="${t.teacherLogo}" alt="">` : ''}</div></header>`;
+}
+/** Assistente de 3 passos para agendar uma recuperação conjunta entre turmas — cada aluno mantém o seu próprio
+ * registo (refId da sua turma), ligados apenas pelo grupoId. */
+function recuperacaoConjuntaDialog() {
+  const unidades = unidadesConjuntasDisponiveis();
+  if (!unidades.length) return toast('Não há, por agora, nenhuma unidade em atraso comum às turmas profissionais.', 5000);
+  const m = $('#modal');
+  const RC = { step: 1, chave: '', sids: new Set(), data: new Date().toISOString().slice(0, 10), hora: '', duracao: '', sala: '', modalidade: 'escrita', material: '', observacoes: '', forcar: false, aviso: null };
+  const STEPS = [[1, 'Selecionar a unidade'], [2, 'Selecionar os alunos'], [3, 'Agendar']];
+  const unidadeAtual = () => unidades.find(u => u.chave === RC.chave);
+  function turmasEnvolvidas() { const u = unidadeAtual(); if (!u) return []; const ids = new Set(u.linhas.filter(l => RC.sids.has(l.s.id)).map(l => l.c.id)); const out = []; u.linhas.forEach(l => { if (ids.has(l.c.id) && !out.some(c2 => c2.id === l.c.id)) out.push(l.c); }); return out; }
+  const stepsHTML = () => `<div class="wizsteps">${STEPS.map(([n, label]) => `<div class="wizstep ${RC.step === n ? 'on' : RC.step > n ? 'done' : ''}"><i>${RC.step > n ? ic('check') : String(n).padStart(2, '0')}</i><span>${esc(label)}</span></div>`).join('')}</div>`;
+  const step1HTML = () => `<p class="hint wizintro">Escolha a unidade (módulo, UFCD ou UC) a recuperar em conjunto — a compatibilidade nunca é decidida só pelo número do módulo: exige a mesma disciplina, o mesmo referencial (quando indicado) e o mesmo código ou nome.</p>
+    <div class="dlist">${unidades.map(u => `<label class="f check"><input type="radio" name="rcUnidade" value="${esc(u.chave)}" ${RC.chave === u.chave ? 'checked' : ''}><span><b>${esc(u.nome)}</b><small>${esc(u.disciplina)}${u.curso ? ' · ' + esc(u.curso) : ''}${u.referencial ? ' · ' + esc(u.referencial) : ''} · ${u.alunos} aluno${u.alunos === 1 ? '' : 's'} · turmas: ${esc(u.turmas.join(', '))}${u.anos.length ? ' · ano(s): ' + esc(u.anos.join(', ')) : ''}</small></span></label>`).join('')}</div>`;
+  const step2HTML = () => {
+    const u = unidadeAtual(); if (!u) return '<p class="hint">Escolha primeiro a unidade.</p>';
+    const porTurma = {}; u.linhas.forEach(l => (porTurma[l.c.id] ||= { c: l.c, linhas: [] }).linhas.push(l));
+    return `<div class="btnrow"><button type="button" class="btn xs" data-rc-sel-todos>Selecionar todos</button><button type="button" class="btn xs" data-rc-sel-nenhum>Limpar seleção</button></div>
+      ${Object.values(porTurma).map(({ c, linhas }) => `<div class="recgrp"><div class="recgrphead"><b>${esc(c.name)}</b><button type="button" class="btn xs" data-rc-sel-turma="${c.id}">Selecionar turma</button></div>
+        ${linhas.map(l => `<label class="f check"><input type="checkbox" data-rc-aluno="${l.s.id}" ${RC.sids.has(l.s.id) ? 'checked' : ''}><span>${esc(l.s.name)}${l.s.n ? ' · n.º ' + l.s.n : ''}</span></label>`).join('')}</div>`).join('')}`;
+  };
+  const step3HTML = () => {
+    const u = unidadeAtual(); const classes = turmasEnvolvidas();
+    const confl = conflitosHorario(classes, RC.data, RC.hora, RC.duracao, null).filter(x => !x.sobreposicao);
+    return `<div class="fgrid">
+      <label class="f">Data<input id="rcData" type="date" value="${esc(RC.data)}"></label>
+      <label class="f">Hora de início<input id="rcHora" type="time" value="${esc(RC.hora)}"></label>
+      <label class="f">Duração (min)<input id="rcDuracao" type="number" min="0" step="5" value="${esc(RC.duracao)}"></label>
+      <label class="f">Sala<input id="rcSala" value="${esc(RC.sala)}"></label>
+      <label class="f">Modalidade<select id="rcModalidade">${MODALIDADES_RECUP.map(([k, l]) => `<option value="${k}" ${RC.modalidade === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+      <label class="f">Material necessário<input id="rcMaterial" value="${esc(RC.material)}"></label>
+    </div>
+    <label class="f">Observações<textarea id="rcObs" rows="2">${esc(RC.observacoes)}</textarea></label>
+    ${conflitosHorarioHTML(confl)}
+    <div class="recsumo"><b>Resumo:</b> ${RC.sids.size} aluno${RC.sids.size === 1 ? '' : 's'} · ${classes.length} turma${classes.length === 1 ? '' : 's'} (${esc(classes.map(c => c.name).join(', '))}) · ${esc(u ? u.nome : '')}</div>`;
+  };
+  const footerHTML = () => RC.step === 1 ? `<button class="btn" data-rc-cancel type="button">Cancelar</button><button class="btn primary" data-rc-next type="button" ${RC.chave ? '' : 'disabled'}>Continuar</button>`
+    : RC.step === 2 ? `<button class="btn" data-rc-back type="button">Voltar</button><button class="btn primary" data-rc-next type="button" ${RC.sids.size ? '' : 'disabled'}>Continuar</button>`
+    : `<button class="btn" data-rc-back type="button">Voltar</button><button class="btn primary" data-rc-confirm type="button">Agendar recuperação conjunta</button>`;
+  function draw() {
+    m.innerHTML = `<div class="mbox wide wizwide" role="dialog" aria-modal="true" aria-labelledby="rcTitle">
+      <button class="mclose" data-rc-cancel type="button" aria-label="Fechar">${ic('x')}</button>
+      <h2 id="rcTitle">Agendar recuperação conjunta</h2>
+      ${stepsHTML()}<div class="mbody wizbody">${RC.step === 1 ? step1HTML() : RC.step === 2 ? step2HTML() : step3HTML()}</div>
+      <div class="merr" role="alert"></div><div class="mactions">${footerHTML()}</div></div>`;
+    m.classList.add('open');
+  }
+  const err = msg => { const e = m.querySelector('.merr'); if (e) e.textContent = msg; };
+  function sincronizarStep3() { if (RC.step !== 3) return; RC.data = $('#rcData')?.value || RC.data; RC.hora = $('#rcHora')?.value || ''; RC.duracao = parseNum($('#rcDuracao')?.value); RC.sala = $('#rcSala')?.value.trim() || ''; RC.modalidade = $('#rcModalidade')?.value || RC.modalidade; RC.material = $('#rcMaterial')?.value.trim() || ''; RC.observacoes = $('#rcObs')?.value.trim() || ''; }
+  function criar() {
+    const u = unidadeAtual(); const grupoId = uid(); let n = 0;
+    u.linhas.filter(l => RC.sids.has(l.s.id)).forEach(l => {
+      l.c.modRecup ||= [];
+      l.c.modRecup.push({ id: uid(), grupoId, refId: refId(l), studentId: l.s.id, modalidade: RC.modalidade, data: RC.data, hora: RC.hora, duracao: isNum(RC.duracao) ? RC.duracao : null, sala: RC.sala, material: RC.material, prazo: '', observacoes: RC.observacoes, comparencia: null, classificacaoObtida: null, estado: 'agendada', createdAt: Date.now() }); n++;
+    });
+    changed(); closeModal(); render(); toast(`Recuperação conjunta agendada para ${n} aluno${n === 1 ? '' : 's'}, em ${turmasEnvolvidas().length} turma(s).`, 5500);
+  }
+  m.onclick = e => {
+    if (e.target === m || e.target.closest('[data-rc-cancel]')) return closeModal();
+    if (e.target.closest('[data-rc-sel-todos]')) { const u = unidadeAtual(); u.linhas.forEach(l => RC.sids.add(l.s.id)); return draw(); }
+    if (e.target.closest('[data-rc-sel-nenhum]')) { RC.sids.clear(); return draw(); }
+    const selT = e.target.closest('[data-rc-sel-turma]'); if (selT) { const u = unidadeAtual(); u.linhas.filter(l => l.c.id === selT.dataset.rcSelTurma).forEach(l => RC.sids.add(l.s.id)); return draw(); }
+    if (e.target.closest('[data-rc-back]')) { if (RC.step === 3) sincronizarStep3(); RC.step -= 1; return draw(); }
+    if (e.target.closest('[data-rc-next]')) {
+      if (RC.step === 1) { if (!RC.chave) return; RC.step = 2; return draw(); }
+      if (RC.step === 2) { if (!RC.sids.size) return; RC.step = 3; return draw(); }
+    }
+    if (e.target.closest('[data-rc-confirm]')) {
+      sincronizarStep3();
+      if (!RC.data) return err('Indique a data.');
+      const classes = turmasEnvolvidas(); const confl = conflitosHorario(classes, RC.data, RC.hora, RC.duracao, null); const graves = confl.filter(x => x.sobreposicao);
+      if (graves.length && !RC.forcar) {
+        RC.aviso = confl;
+        m.innerHTML = `<div class="mbox" role="dialog" aria-modal="true"><button class="mclose" data-rc-cancel type="button" aria-label="Fechar">${ic('x')}</button><h2>Sobreposição de horário</h2>${conflitosHorarioHTML(confl)}
+          <div class="mactions"><button class="btn" data-rc-back type="button">Alterar horário</button><button class="btn primary" data-rc-forcar type="button">Prosseguir mesmo assim</button></div></div>`;
+        m.classList.add('open'); return;
+      }
+      return criar();
+    }
+    if (e.target.closest('[data-rc-forcar]')) { RC.forcar = true; return criar(); }
+  };
+  m.onchange = e => { if (e.target.matches('[data-rc-aluno]')) { if (e.target.checked) RC.sids.add(e.target.dataset.rcAluno); else RC.sids.delete(e.target.dataset.rcAluno); } };
+  draw();
+}
+/** Aplica, de forma isolada por aluno, o resultado de uma recuperação já confirmado na grelha de sessão — nunca
+ * converte falta em zero, nunca inventa uma classificação, e a atualização de um aluno nunca lê nem escreve nada
+ * dos restantes participantes da mesma sessão. */
+function aplicarResultadoRecuperacao(c, r) {
+  if (r.estado === 'cancelada') return;
+  if (r.comparencia === 'falta') { r.estado = 'faltou'; return; }
+  if (!isNum(r.classificacaoObtida)) { r.estado = 'realizada'; return; }
+  r.estado = r.classificacaoObtida >= modMin(c) ? 'aprovado' : 'naoAprovado';
+  if (r.estado !== 'aprovado') return;
+  const md = (c.modules || []).find(x => x.id === r.refId); const deb = (c.modDebitos || []).find(x => x.id === r.refId);
+  if (md) setModFinal(c, md.id, r.studentId, r.classificacaoObtida, 'recuperação');
+  if (deb) { deb.concluido = true; deb.semNotaConhecida = false; deb.classificacaoConhecida = r.classificacaoObtida; }
+}
+/** Grelha de utilização imediata de uma sessão de recuperação (individual ou conjunta): presença, classificações
+ * sequenciais pelo teclado, pode gravar-se incompleta e retomar-se depois; validar pede confirmação explícita, uma
+ * só vez para toda a sessão, e nunca faz um aluno interferir no resultado dos restantes. */
+function recuperacaoSessaoDialog(chave) {
+  const sessao = recupSessoes().find(x => x.chave === chave); if (!sessao) return toast('Sessão não encontrada (pode já ter sido alterada).');
+  const m = $('#modal');
+  function linhaInfo(reg) { const { c, r } = reg; const s = c.students.find(x => x.id === r.studentId); return { c, r, s }; }
+  function draw() {
+    const linhas = sessao.registos.map(linhaInfo).filter(x => x.s); sessao._linhas = linhas;
+    const fimHora = recupFimHora(sessao.hora, sessao.duracao);
+    m.innerHTML = `<div class="mbox wide" role="dialog" aria-modal="true" aria-labelledby="rsTitle">
+      <button class="mclose" data-rs-close type="button" aria-label="Fechar">${ic('x')}</button>
+      <h2 id="rsTitle">Sessão de recuperação</h2>
+      <p class="mintro">${fmtD(sessao.data)}${sessao.hora ? ', ' + sessao.hora + (fimHora ? ' às ' + fimHora : '') : ''}${sessao.sala ? ' · sala ' + esc(sessao.sala) : ''} · ${esc(MODALIDADES_RECUP.find(([k]) => k === sessao.modalidade)?.[1] || sessao.modalidade || '')} · ${linhas.length} aluno${linhas.length === 1 ? '' : 's'}${sessao.material ? ' · material: ' + esc(sessao.material) : ''}</p>
+      <div class="mbody">
+        <div class="btnrow"><button type="button" class="btn xs" data-rs-presentes-todos>${ic('check')}Marcar todos como presentes</button></div>
+        <div class="tablewrap"><table class="fichatbl"><thead><tr><th class="nm">Aluno</th><th>Turma</th><th>Presença</th><th>Classificação</th><th>Observações</th><th>Estado</th></tr></thead>
+          <tbody>${linhas.map((x, i) => `<tr>
+            <td class="nm">${esc(x.s.name)}</td><td>${esc(x.c.name)}</td>
+            <td><select data-rs-comp="${i}"><option value="">—</option><option value="presente" ${x.r.comparencia === 'presente' ? 'selected' : ''}>Presente</option><option value="falta" ${x.r.comparencia === 'falta' ? 'selected' : ''}>Faltou</option></select></td>
+            <td><input type="number" min="0" max="20" step="1" data-rs-class="${i}" data-rs-seq value="${isNum(x.r.classificacaoObtida) ? x.r.classificacaoObtida : ''}" ${x.r.comparencia === 'falta' ? 'disabled' : ''}></td>
+            <td><input type="text" data-rs-obs="${i}" value="${esc(x.r.obsIndividual || '')}"></td>
+            <td>${esc(ESTADO_MODRECUP_LABEL[x.r.estado] || x.r.estado)}</td></tr>`).join('')}</tbody>
+        </table></div>
+      </div>
+      <div class="merr" role="alert"></div>
+      <div class="mactions">
+        <button class="btn" data-rs-close type="button">Fechar e retomar depois</button>
+        <button class="btn" data-rs-folha type="button">${ic('print')}Folha de presenças</button>
+        <button class="btn" data-rs-excel type="button">${ic('excel')}Excel</button>
+        <button class="btn" data-rs-cancelar type="button">${ic('trash')}Cancelar recuperação</button>
+        <button class="btn primary" data-rs-validar type="button">${ic('check')}Validar resultados</button>
+      </div>
+    </div>`;
+    m.classList.add('open');
+  }
+  function syncDOM() {
+    (sessao._linhas || []).forEach((x, i) => {
+      const comp = m.querySelector(`[data-rs-comp="${i}"]`)?.value || '';
+      const classif = parseNum(m.querySelector(`[data-rs-class="${i}"]`)?.value);
+      const obs = m.querySelector(`[data-rs-obs="${i}"]`)?.value.trim() || '';
+      x.r.comparencia = comp || null; x.r.classificacaoObtida = comp === 'falta' ? null : (isNum(classif) ? classif : null); x.r.obsIndividual = obs;
+    });
+  }
+  m.onclick = e => {
+    if (e.target === m || e.target.closest('[data-rs-close]')) { syncDOM(); changed(); closeModal(); render(); return; }
+    if (e.target.closest('[data-rs-presentes-todos]')) { syncDOM(); (sessao._linhas || []).forEach(x => { if (!x.r.comparencia) x.r.comparencia = 'presente'; }); changed(); return draw(); }
+    if (e.target.closest('[data-rs-folha]')) { syncDOM(); changed(); return imprimirFolhaPresencasRecup(sessao); }
+    if (e.target.closest('[data-rs-excel]')) { syncDOM(); changed(); return exportarExcelResultadosRecup(sessao); }
+    if (e.target.closest('[data-rs-cancelar]')) {
+      confirmBox('Cancelar recuperação', 'A recuperação fica cancelada, mas o histórico de tentativas é sempre preservado — não apaga classificações nem recuperações já realizadas.', 'Cancelar recuperação', true).then(ok => {
+        if (!ok) return; (sessao._linhas || []).forEach(x => { x.r.estado = 'cancelada'; }); changed(); closeModal(); render(); toast('Recuperação cancelada; o histórico mantém-se.', 4500);
+      });
+      return;
+    }
+    if (e.target.closest('[data-rs-validar]')) {
+      syncDOM();
+      const linhas = sessao._linhas || [];
+      const semResultado = linhas.filter(x => x.r.comparencia !== 'falta' && !isNum(x.r.classificacaoObtida));
+      modal({ title: 'Validar resultados', intro: `Confirma a validação dos resultados de ${linhas.length} aluno${linhas.length === 1 ? '' : 's'}? Esta ação atualiza o estado de cada módulo/UFCD individualmente — a aprovação de um aluno nunca interfere nos restantes.`,
+        body: semResultado.length ? `<p class="hint">${semResultado.length} aluno(s) ficam sem classificação lançada — o resultado grava-se como «ainda por lançar», sem inventar nenhuma nota.</p>` : '',
+        actions: [{ label: 'Voltar', run: () => setTimeout(draw, 0) }, { label: 'Confirmar e validar', kind: 'primary', run: () => {
+          let aprovados = 0, naoAprovados = 0;
+          linhas.forEach(x => { aplicarResultadoRecuperacao(x.c, x.r); if (x.r.estado === 'aprovado') aprovados++; if (x.r.estado === 'naoAprovado') naoAprovados++; });
+          changed(); closeModal(); render(); toast(`Resultados validados: ${aprovados} aprovado(s), ${naoAprovados} sem aproveitamento.`, 5500);
+        } }] });
+    }
+  };
+  m.onchange = e => { if (e.target.matches('[data-rs-comp]')) { syncDOM(); return draw(); } };
+  m.onkeydown = e => {
+    if (e.key === 'Enter' && e.target.matches('[data-rs-seq]')) {
+      e.preventDefault();
+      const all = Array.from(m.querySelectorAll('[data-rs-seq]:not([disabled])'));
+      const i = all.indexOf(e.target); if (i >= 0 && all[i + 1]) all[i + 1].focus();
+    }
+  };
+  draw();
+}
+function imprimirFolhaPresencasRecup(sessao) {
+  const t = APP.state.teacher; const linhas = sessao._linhas || sessao.registos.map(reg => { const s = reg.c.students.find(x => x.id === reg.r.studentId); return { c: reg.c, r: reg.r, s }; }).filter(x => x.s);
+  const disciplinas = Array.from(new Set(linhas.map(x => x.c.subject))).join(', ');
+  const turmas = Array.from(new Set(linhas.map(x => x.c.name))).join(', ');
+  const l0 = linhas[0] ? modulosAtrasoLinhas([linhas[0].c]).find(ll => refId(ll) === linhas[0].r.refId && ll.s.id === linhas[0].s.id) : null;
+  const fimHora = recupFimHora(sessao.hora, sessao.duracao);
+  const rows = linhas.slice().sort((a, b) => a.s.name.localeCompare(b.s.name, 'pt')).map(x => `<tr><td class="nm">${esc(x.s.name)}</td><td>${esc(x.c.name)}</td><td style="height:34px"></td></tr>`).join('');
+  printDoc(`<div class="pdoc">
+    <header class="ph"><div class="phl">${t.logo ? `<img src="${t.logo}" alt="">` : ''}<div><b>${esc(t.school || '')}</b><span>Ano letivo ${esc(anoLetivo())}</span></div></div>
+    <div class="phc"><h1>Folha de presenças — Recuperação</h1><span>${esc(disciplinas)}${l0 ? ' · ' + esc(refNome(l0)) : ''} · Turma(s): ${esc(turmas)} · ${fmtD(sessao.data)}${sessao.hora ? ', ' + sessao.hora + (fimHora ? ' às ' + fimHora : '') : ''}${sessao.sala ? ' · sala ' + esc(sessao.sala) : ''}</span></div>
+    <div class="phr"><div><span>${esc(t.name ? 'Prof. ' + t.name : '')}</span></div>${t.teacherLogo ? `<img src="${t.teacherLogo}" alt="">` : ''}</div></header>
+    <table class="fichatbl"><thead><tr><th class="nm">Aluno</th><th>Turma</th><th>Assinatura</th></tr></thead><tbody>${rows}</tbody></table>
+    <div style="margin-top:34px"><p>Observações:</p><div style="height:60px;border-bottom:1px solid #ccc"></div></div>
+    <div style="margin-top:28px;display:flex;justify-content:flex-end"><div style="width:260px;border-top:1px solid #333;text-align:center;padding-top:4px">Assinatura do professor</div></div>
+    <footer class="pf"><span>${esc(licenseLine())}</span>${pautaMark()}</footer></div>`, { landscape: false, title: 'Folha de presenças — recuperação' });
+}
+function imprimirRelatorioResultadosRecup(sessao) {
+  const linhas = sessao._linhas || sessao.registos.map(reg => { const s = reg.c.students.find(x => x.id === reg.r.studentId); return { c: reg.c, r: reg.r, s }; }).filter(x => x.s);
+  const convocados = linhas.length, presentes = linhas.filter(x => x.r.comparencia === 'presente').length, ausentes = linhas.filter(x => x.r.comparencia === 'falta').length;
+  const comAproveitamento = linhas.filter(x => x.r.estado === 'aprovado').length, semAproveitamento = linhas.filter(x => x.r.estado === 'naoAprovado').length, porLancar = linhas.filter(x => x.r.estado === 'realizada').length;
+  const rows = linhas.map(x => { const l = modulosAtrasoLinhas([x.c]).find(ll => refId(ll) === x.r.refId && ll.s.id === x.s.id); return `<tr><td>${esc(x.s.name)}</td><td>${esc(x.c.name)}</td><td>${esc(l ? refNome(l) : '')}</td><td>${esc(x.r.comparencia === 'presente' ? 'Presente' : x.r.comparencia === 'falta' ? 'Faltou' : '—')}</td><td>${isNum(x.r.classificacaoObtida) ? x.r.classificacaoObtida : '—'}</td><td>${esc(x.r.estado === 'realizada' ? 'Por lançar' : ESTADO_MODRECUP_LABEL[x.r.estado] || x.r.estado)}</td></tr>`; }).join('');
+  printDoc(`<div class="pdoc pauta">${docHeaderGeral('Relatório de resultados da recuperação', `${fmtD(sessao.data)}${sessao.hora ? ', ' + sessao.hora : ''}${sessao.sala ? ' · sala ' + esc(sessao.sala) : ''}`)}
+    <div class="recupcards" style="margin:10px 0">
+      <div class="recupcard"><b>${convocados}</b><span>Convocados</span></div><div class="recupcard"><b>${presentes}</b><span>Presentes</span></div><div class="recupcard"><b>${ausentes}</b><span>Ausentes</span></div>
+      <div class="recupcard ok"><b>${comAproveitamento}</b><span>Com aproveitamento</span></div><div class="recupcard ${semAproveitamento ? 'bad' : ''}"><b>${semAproveitamento}</b><span>Sem aproveitamento</span></div><div class="recupcard"><b>${porLancar}</b><span>Por lançar</span></div>
+    </div>
+    <table class="fichatbl"><thead><tr><th>Aluno</th><th>Turma</th><th>Unidade</th><th>Presença</th><th>Classificação</th><th>Resultado</th></tr></thead><tbody>${rows}</tbody></table>
+    <footer class="pf"><span>${esc(licenseLine())}</span>${pautaMark()}</footer></div>`, { landscape: true, title: 'Resultados da recuperação' });
+}
+function imprimirListagemPorModulo() {
+  const linhas = modulosAtrasoLinhas(turmasProfissionaisFiltradas()).filter(l => MODULO_EM_ATRASO.has(l.estado));
+  const rows = linhas.slice().sort((a, b) => refNome(a).localeCompare(refNome(b), 'pt') || a.s.name.localeCompare(b.s.name, 'pt')).map(l => `<tr><td>${esc(l.c.subject)}</td><td>${esc(refNome(l))}</td><td>${esc(l.c.curso || '')}</td><td>${esc(l.s.name)}</td><td>${l.s.n ?? ''}</td><td>${esc(l.c.name)}</td><td>${esc(refAno(l))}</td><td>${modRecupList(l.c, refId(l), l.s.id).length}</td><td>${esc(ESTADO_MODULO_LABEL[l.estado] || l.estado)}</td></tr>`).join('');
+  printDoc(`<div class="pdoc pauta">${docHeaderGeral('Listagem de alunos por módulo', 'Todas as turmas do ensino profissional, de acordo com a modalidade selecionada')}
+    <table class="fichatbl"><thead><tr><th>Disciplina</th><th>Unidade</th><th>Curso</th><th>Aluno</th><th>N.º</th><th>Turma</th><th>Ano de origem</th><th>Tentativas</th><th>Estado</th></tr></thead><tbody>${rows || '<tr><td colspan="9">Sem registos.</td></tr>'}</tbody></table>
+    <footer class="pf"><span>${esc(licenseLine())}</span>${pautaMark()}</footer></div>`, { landscape: true, title: 'Listagem por módulo' });
+}
+function imprimirMapaRecuperacoes(dataIni, dataFim) {
+  let sessoes = recupSessoes(turmasProfissionaisFiltradas()).filter(x => x.registos.some(({ r }) => r.estado !== 'cancelada'));
+  if (dataIni) sessoes = sessoes.filter(x => x.data >= dataIni);
+  if (dataFim) sessoes = sessoes.filter(x => x.data <= dataFim);
+  const rows = sessoes.map(x => { const turmas = Array.from(new Set(x.registos.map(({ c }) => c.name))); const disciplinas = Array.from(new Set(x.registos.map(({ c }) => c.subject))); const l0 = modulosAtrasoLinhas([x.registos[0].c]).find(ll => refId(ll) === x.registos[0].r.refId); return `<tr><td>${fmtD(x.data)}</td><td>${esc(x.hora || '—')}</td><td>${esc(x.sala || '—')}</td><td>${esc(disciplinas.join(', '))}</td><td>${esc(l0 ? refNome(l0) : '')}</td><td>${esc(turmas.join(', '))}</td><td>${x.registos.length}</td></tr>`; }).join('');
+  printDoc(`<div class="pdoc pauta">${docHeaderGeral('Mapa de recuperações agendadas', dataIni || dataFim ? `De ${dataIni ? fmtD(dataIni) : '—'} a ${dataFim ? fmtD(dataFim) : '—'}` : 'Todas as recuperações agendadas')}
+    <table class="fichatbl"><thead><tr><th>Data</th><th>Hora</th><th>Sala</th><th>Disciplina</th><th>Unidade</th><th>Turmas envolvidas</th><th>N.º de alunos</th></tr></thead><tbody>${rows || '<tr><td colspan="7">Sem recuperações agendadas.</td></tr>'}</tbody></table>
+    <footer class="pf"><span>${esc(licenseLine())}</span>${pautaMark()}</footer></div>`, { landscape: true, title: 'Mapa de recuperações' });
+}
+function mapaRecuperacoesDialog() {
+  modal({ title: 'Mapa de recuperações agendadas', intro: 'Deixe as datas em branco para incluir todas as recuperações.', body: `<div class="fgrid"><label class="f">De<input id="mrDe" type="date"></label><label class="f">A<input id="mrAte" type="date"></label></div>`,
+    actions: [{ label: 'Cancelar', run: () => {} }, { label: `${ic('excel')}Excel`, run: () => exportarExcelRecuperacoes(), keepOpen: true }, { label: `${ic('print')}Imprimir`, kind: 'primary', run: () => imprimirMapaRecuperacoes($('#mrDe').value, $('#mrAte').value) }] });
+}
+function imprimirRelatorioFinalistas() {
+  const grupos = finalistasAtrasadosHTML();
+  const porTurma = {}; grupos.forEach(g => (porTurma[g.c.id] ||= { c: g.c, alunos: [] }).alunos.push(g));
+  const blocos = Object.values(porTurma).sort((a, b) => a.c.name.localeCompare(b.c.name, 'pt')).map(({ c, alunos }) => `<h3 style="margin:14px 0 6px">${esc(c.name)} · ${esc(c.subject)}${c.curso ? ' · ' + esc(c.curso) : ''}</h3>
+    <table class="fichatbl"><thead><tr><th>Aluno</th><th>Módulos/UFCD pendentes</th><th>Total</th></tr></thead><tbody>${alunos.slice().sort((x, y) => x.s.name.localeCompare(y.s.name, 'pt')).map(g => `<tr><td>${esc(g.s.name)}</td><td>${esc(g.itens.map(l => refCodigo(l) || refNome(l)).join(', '))}</td><td>${g.itens.length}</td></tr>`).join('')}</tbody></table>`).join('');
+  printDoc(`<div class="pdoc pauta">${docHeaderGeral('Relatório de pendências dos finalistas', 'Pendências conhecidas, nas disciplinas acompanhadas por este professor — para entrega ao diretor de curso ou conselho de turma')}
+    ${blocos || '<p class="hint">Sem finalistas com módulos em atraso.</p>'}
+    <footer class="pf"><span>${esc(licenseLine())}</span>${pautaMark()}</footer></div>`, { landscape: false, title: 'Pendências dos finalistas' });
+}
+async function exportarExcelModulosGeral() {
+  const linhas = modulosAtrasoLinhas(turmasProfissionaisFiltradas()).filter(l => MODULO_EM_ATRASO.has(l.estado));
+  const head = ['Disciplina', 'Unidade', 'Curso', 'Aluno', 'N.º', 'Turma', 'Ano de origem', 'Tentativas', 'Estado'];
+  const rows = [['Mapa geral de módulos em atraso'], [`Emitido em ${new Date().toLocaleDateString('pt-PT')}`], [], head];
+  linhas.forEach(l => rows.push([l.c.subject, refNome(l), l.c.curso || '', l.s.name, l.s.n ?? '', l.c.name, refAno(l), modRecupList(l.c, refId(l), l.s.id).length, ESTADO_MODULO_LABEL[l.estado] || l.estado]));
+  await saveSheet(rows, 'Módulos em atraso', 'PAUTA_Modulos_em_atraso.xlsx', { widths: [16, 22, 18, 26, 6, 10, 14, 10, 20] });
+  toast('Excel guardado nas Transferências.');
+}
+async function exportarExcelRecuperacoes() {
+  const sessoes = recupSessoes(turmasProfissionaisFiltradas()).filter(x => x.registos.some(({ r }) => r.estado !== 'cancelada'));
+  const head = ['Data', 'Hora', 'Sala', 'Disciplina', 'Unidade', 'Turmas', 'N.º de alunos'];
+  const rows = [['Mapa de recuperações agendadas'], [], head];
+  sessoes.forEach(x => { const turmas = Array.from(new Set(x.registos.map(({ c }) => c.name))); const disciplinas = Array.from(new Set(x.registos.map(({ c }) => c.subject))); const l0 = modulosAtrasoLinhas([x.registos[0].c]).find(ll => refId(ll) === x.registos[0].r.refId); rows.push([x.data, x.hora || '', x.sala || '', disciplinas.join(', '), l0 ? refNome(l0) : '', turmas.join(', '), x.registos.length]); });
+  await saveSheet(rows, 'Recuperações', 'PAUTA_Recuperacoes_agendadas.xlsx', { widths: [12, 8, 10, 18, 22, 22, 10] });
+  toast('Excel guardado nas Transferências.');
+}
+async function exportarExcelFinalistas() {
+  const grupos = finalistasAtrasadosHTML();
+  const head = ['Turma', 'Disciplina', 'Aluno', 'Módulos/UFCD pendentes', 'Total'];
+  const rows = [['Relatório de pendências dos finalistas'], [], head];
+  grupos.forEach(g => rows.push([g.c.name, g.c.subject, g.s.name, g.itens.map(l => refCodigo(l) || refNome(l)).join(', '), g.itens.length]));
+  await saveSheet(rows, 'Finalistas', 'PAUTA_Finalistas_pendencias.xlsx', { widths: [10, 18, 26, 30, 8] });
+  toast('Excel guardado nas Transferências.');
+}
+async function exportarExcelResultadosRecup(sessao) {
+  const linhas = sessao._linhas || sessao.registos.map(reg => { const s = reg.c.students.find(x => x.id === reg.r.studentId); return { c: reg.c, r: reg.r, s }; }).filter(x => x.s);
+  const head = ['Aluno', 'Turma', 'Presença', 'Classificação', 'Resultado'];
+  const rows = [['Resultados da recuperação'], [fmtD(sessao.data)], [], head];
+  linhas.forEach(x => rows.push([x.s.name, x.c.name, x.r.comparencia === 'presente' ? 'Presente' : x.r.comparencia === 'falta' ? 'Faltou' : '', isNum(x.r.classificacaoObtida) ? x.r.classificacaoObtida : '', x.r.estado === 'realizada' ? 'Por lançar' : (ESTADO_MODRECUP_LABEL[x.r.estado] || x.r.estado)]));
+  await saveSheet(rows, 'Resultados', 'PAUTA_Resultados_recuperacao.xlsx', { widths: [26, 10, 10, 12, 16] });
+  toast('Excel guardado nas Transferências.');
+}
+/** Recuperações de um dia, nesta turma (de qualquer unidade) — para integração no calendário de Testes. */
+function recupsDoDia(c, ds) { return (c.modRecup || []).filter(r => r.data === ds && r.estado !== 'cancelada'); }
+function testesFiltroChipsHTML(c) {
+  if (!(c.modRecup && c.modRecup.length)) return '';
+  const F = view.testesFiltro || 'todos';
+  const opts = [['todos', 'Todos os eventos'], ['testes', 'Testes'], ['recuperacoes', 'Recuperações']];
+  return `<div class="homefilters">${opts.map(([k, l]) => `<button type="button" class="hfchip ${F === k ? 'on' : ''}" data-teste-filtro="${k}">${esc(l)}</button>`).join('')}</div>`;
+}
+/** Próximas recuperações agendadas, agregadas (uma entrada por sessão, mesmo quando abrange várias turmas) — para a
+ * página geral «Módulos em atraso». */
+function recuperacoesAgendadasHTML() {
+  const sessoes = recupSessoes(turmasProfissionaisFiltradas()).filter(x => x.registos.some(({ r }) => r.estado === 'agendada' || r.estado === 'realizada'));
+  if (!sessoes.length) return '';
+  const rows = sessoes.map(x => { const turmas = Array.from(new Set(x.registos.map(({ c }) => c.name))); const disciplinas = Array.from(new Set(x.registos.map(({ c }) => c.subject))); const l0 = modulosAtrasoLinhas([x.registos[0].c]).find(ll => refId(ll) === x.registos[0].r.refId);
+    return `<div class="trow"><span class="tname"><b>${l0 ? esc(refNome(l0)) : ''}</b><small>${esc(disciplinas.join(', '))} · ${esc(turmas.join(', '))} · ${x.registos.length} aluno${x.registos.length === 1 ? '' : 's'}</small></span><span class="chip mut">${fmtD(x.data)}${x.hora ? ', ' + x.hora : ''}</span><button type="button" class="btn xs" data-matr-abrir-sessao="${esc(x.chave)}">${ic('open')}Abrir</button></div>`; }).join('');
+  return `<div class="tcard" style="margin-top:14px"><div class="tcardhead"><span class="ticon">${ic('calendar')}</span><b>Próximas recuperações agendadas</b></div><div class="tlist">${rows}</div></div>`;
+}
 
 // ---------------------------------------------------------------- registo das decisões do professor
 function logFinal(row, from, to, prop, how = '') {
