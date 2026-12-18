@@ -967,9 +967,29 @@ function newClass({ name, subject, level, regime, year }) {
     id: uid(), name, subject, level: level || 'secundario', regime: regime || 'periodos', year: year || anoLetivo(),
     cumulative: true, levelCuts: [20, 50, 70, 90], writing: { model: level === 'basico' ? 'prova91' : 'exame639' },
     domains: makeDomains(subject), students: [], moments: [], oralRubrics: [], created: new Date().toISOString(),
+    modalidade: level === 'profissional' ? 'profissional' : 'regular',
   };
   if (c.level === 'profissional') { c.modules = []; c.modMin = 10; }
   return c;
+}
+// ---------------------------------------------------------------- modalidades de ensino (preparação interna — fase 1)
+// A modalidade (regular / profissional / CEF) é um dado próprio da turma, independente do nível de ensino, do ano
+// de escolaridade, da designação da turma e da escala de classificação — nunca é inferida apenas pelo nome ou pela
+// escala. O ensino profissional já era inequivocamente identificado por c.level === 'profissional'. O CEF ainda não
+// tinha identificação própria (usa hoje a mesma escala do 3.º ciclo), por isso turmas antigas ambíguas mantêm-se
+// como 'regular' (configuração anterior preservada, cálculos inalterados) e ficam assinaladas para confirmação do
+// professor numa fase posterior. c.cefTipo fica reservado para a tipologia do curso CEF, quando essa funcionalidade
+// for implementada; não é usado nem lido em mais nenhum sítio desta fase.
+const MODALIDADE_LABEL = { regular: 'Ensino regular', profissional: 'Ensino profissional', cef: 'Cursos de Educação e Formação (CEF)' };
+const modalidadeOf = c => c?.modalidade || (isProf(c) ? 'profissional' : 'regular');
+function migrarModalidades(state) {
+  (state?.classes || []).forEach(c => {
+    if (c && !c.modalidade) {
+      if (isProf(c)) c.modalidade = 'profissional';
+      else { c.modalidade = 'regular'; c.modalidadePorConfirmar = true; }
+    }
+  });
+  return state;
 }
 // ---------------------------------------------------------------- níveis de ensino e escalas
 // Escala de COTAÇÃO dos instrumentos (pontos por domínio): 3.º ciclo 0–100; secundário e profissional 0–200.
@@ -4388,7 +4408,7 @@ async function desbloqueioPendente(vault) {
   try {
     const { data, key } = await decryptEnvelope(vault, pend.key);
     if (!validState(data)) return false;
-    APP.state = data; APP.key = key; APP.salt = unb64(vault.salt); APP.demo = false; APP.version = APP.savedVersion = 0;
+    APP.state = data; migrarModalidades(APP.state); APP.key = key; APP.salt = unb64(vault.salt); APP.demo = false; APP.version = APP.savedVersion = 0;
     closeGate(); go('home');
     try { restorePen(); } catch (e) { console.error(e); }
     setTimeout(() => mostrarNovidades(ofertaInstalar), 1200);
@@ -4459,7 +4479,7 @@ function lockScreen(msg = '') {
       env = rec.env; data = rec.data; key = rec.key;
       setTimeout(() => toast('Os dados mais recentes estavam danificados — foi aberta automaticamente a cópia de segurança de momentos antes. Verifique se falta alguma nota muito recente.', 9000), 1200);
     }
-    APP.state = data; APP.key = key; APP.salt = unb64(env.salt); APP.demo = false; APP.version = APP.savedVersion = 0;
+    APP.state = data; migrarModalidades(APP.state); APP.key = key; APP.salt = unb64(env.salt); APP.demo = false; APP.version = APP.savedVersion = 0;
     try { closeGate(); go('home'); }
     catch (e) { console.error(e); toast('Os dados abriram, mas houve um erro a mostrar o ecrã: ' + (e.message || e) + '. Os dados não se perderam.', 9000); }
     try { restorePen(pw); } catch (e) { console.error(e); }
@@ -4569,7 +4589,7 @@ function askPasswordFor(env, label, folder) {
     let data; try { data = await openAnyEnvelope(env, pw); } catch (e) { $('#gerr').textContent = e.message === 'Formato de dados desconhecido.' ? e.message : 'Palavra-passe errada.'; $('#pgo').disabled = false; return; }
     const n = data.classes.length, ns = sum(data.classes.map(c => c.students.length));
     if (wasOpen && APP.state?.classes?.length && !(await confirmBox('Substituir os dados deste computador?', `Os dados abertos têm ${n} turma(s) e ${ns} aluno(s). Os dados atuais deste computador são substituídos (a versão anterior fica guardada como recurso).`, 'Substituir'))) { $('#pgo').disabled = false; $('#gerr').textContent = ''; return; }
-    APP.state = data; APP.demo = false; APP.salt = folder ? unb64(env.salt) : crypto.getRandomValues(new Uint8Array(16)); APP.key = await deriveKey(pw, APP.salt);
+    APP.state = data; migrarModalidades(APP.state); APP.demo = false; APP.salt = folder ? unb64(env.salt) : crypto.getRandomValues(new Uint8Array(16)); APP.key = await deriveKey(pw, APP.salt);
     APP.folder = null; APP.remembered = null; APP.penIssue = '';
     if (folder) { try { await adoptFolder(folder.dir, folder.name, true); } catch (e) { } }
     APP.version++; await persist(); closeGate(); go('home'); setTimeout(() => mostrarNovidades(ofertaInstalar), 2000);
@@ -4627,7 +4647,7 @@ async function connectPen(cfg, file, at) {
   refreshSaveStatus();
 }
 async function applyPen(cfg, file, env, data, key) {
-  APP.state = data; APP.salt = unb64(env.salt); APP.key = key;   // passa a usar a mesma cifra da pen
+  APP.state = data; migrarModalidades(APP.state); APP.salt = unb64(env.salt); APP.key = key;   // passa a usar a mesma cifra da pen
   await connectPen(cfg, file, env.updatedAt); APP.version++; await persist(); render();
   toast(`Atualizado com a versão da pen (guardada a ${whenTxt(env.updatedAt)}).`, 4500);
   return 'loaded';
@@ -4737,7 +4757,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.14';
+const PAUTA_VERSAO = '5.15';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4949,6 +4969,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Primeira etapa da reorganização das modalidades de ensino (regular, profissional e CEF): preparação interna da estrutura de dados, sem qualquer alteração visual, de fórmulas ou de classificações. Todas as turmas já criadas continuam disponíveis exatamente como estavam.',
   'Fase 3 da revisão visual: tipografia uniformizada (variáveis comuns), barra lateral com botão para recolher/expandir, e separadores da turma reorganizados em grupos (Avaliação, Análise, Gestão).',
   'Cartões e páginas sem dados mais elegantes: já sem retângulos tracejados; nos Apoios, criar o primeiro apoio oferece já duas opções (escolher turma ou escrever lista).',
   'Novo: Modo de concentração na grelha de avaliação (recolhe a barra lateral e o cabeçalho; tecla Esc para sair) e cabeçalho mais compacto na correção.',
@@ -7073,7 +7094,7 @@ function undoButtons() {
   document.querySelectorAll('.jsRedo').forEach(b => b.disabled = dR);
 }
 function undoRestore(json, msg) {
-  const st = JSON.parse(json); APP.state = st; UNDO.owner = st; UNDO.base = json;
+  const st = JSON.parse(json); APP.state = st; migrarModalidades(APP.state); UNDO.owner = st; UNDO.base = json;
   _undoChanged(); render(); undoButtons(); toast(msg);
 }
 function undoDo() {
