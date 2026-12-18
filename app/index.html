@@ -1934,6 +1934,7 @@ function renderSide() {
     <div class="navlabel">Avaliação</div>
     <button class="nav ${view.name === 'testes' ? 'on' : ''}" data-go="testes">${ic('test')}<span>Testes</span></button>
     ${cls.some(isProf) ? `<button class="nav ${view.name === 'modulosAtraso' ? 'on' : ''}" data-go="modulosAtraso">${ic('sliders')}<span>Módulos em atraso</span></button>` : ''}
+    ${cls.some(c2 => FEATURE_SCOPE.cargaHoraria(c2)) ? `<button class="nav ${view.name === 'cargaHoraria' ? 'on' : ''}" data-go="cargaHoraria">${ic('calendar')}<span>Carga horária</span></button>` : ''}
     <div class="navlabel">Presenças</div>
     <button class="nav ${(view.name === 'apoios' || view.name === 'apoio') ? 'on' : ''}" data-go="apoios">${ic('cap')}<span>Apoios</span></button>
     <button class="nav ${view.name === 'estudo' ? 'on' : ''}" data-go="estudo">${ic('book')}<span>Sala de estudo</span></button>
@@ -1974,6 +1975,7 @@ function render() {
   else if (view.name === 'arquivadas') main.innerHTML = arquivadasHTML();
   else if (view.name === 'help') main.innerHTML = helpHTML();
   else if (view.name === 'modulosAtraso') main.innerHTML = modulosAtrasoGeralHTML();
+  else if (view.name === 'cargaHoraria') main.innerHTML = cargaHorariaGeralHTML();
 }
 function filterSituacoes(q) {
   const list = document.getElementById('situacoesList'); const nav = document.getElementById('topicnav');
@@ -2695,6 +2697,239 @@ function cefUnidadesHTML(c) {
     ${cefUnidadesCatalogoHTML(c)}`;
 }
 
+
+// ================================================================== ETAPA 9.1 — Carga horária do docente e horário semanal (ensino profissional e CEF) ==================================================================
+// Controlo do SERVIÇO LETIVO DO PROFESSOR — distinto da assiduidade dos alunos. Nesta primeira fase trabalha-se
+// só ao nível do planeamento: uma aula calendarizada nunca é tratada como lecionada, mesmo com a data já passada
+// (a confirmação de aulas lecionadas, o cálculo de horas cumpridas e a gestão de reposições ficam para outra etapa).
+const TEMPO_DURACOES = [45, 50, 60, 90, 100];
+const EXCECAO_TIPOS = [['ferias', 'Férias escolares'], ['interrupcao', 'Interrupção letiva'], ['feriadoNacional', 'Feriado nacional'], ['feriadoMunicipal', 'Feriado municipal'], ['semAtividades', 'Dia sem atividades letivas'], ['fct', 'Formação em contexto de trabalho'], ['visitaEstudo', 'Visita de estudo'], ['outra', 'Outra situação']];
+const EXCECAO_TIPO_LABEL = Object.fromEntries(EXCECAO_TIPOS);
+const DIAS_SEMANA = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
+const duracaoTempoPadrao = () => Number(APP.state.teacher.duracaoTempoPadrao) || 50;
+const cargaHorariaOf = c => (c.cargaHoraria ||= { anoLetivo: '', curso: '', disciplina: '', anoFrequencia: '', cargaTotalMin: null, cargaAtribuidaMin: null, dataInicio: '', dataPrevistaFim: '', duracaoTempoMin: null, dataRefAlternancia: '', observacoes: '' });
+const horarioBlocosOf = c => (c.horarioBlocos ||= []);
+const calendarioExcecoesList = () => (APP.state.calendarioExcecoes ||= []);
+const turmasCargaHorariaFiltradas = () => classesFiltradas(APP.state.classes.filter(c => !c.archived)).filter(c => FEATURE_SCOPE.cargaHoraria(c));
+/** Duração efetiva do tempo letivo desta turma: a configurada na turma ou, por omissão, a duração padrão do professor. */
+function duracaoTempoDe(c) { const v = Number(cargaHorariaOf(c).duracaoTempoMin); return Number.isFinite(v) && v > 0 ? v : duracaoTempoPadrao(); }
+// --- conversão entre horas, minutos e tempos letivos — NUNCA arredonda o resto para um tempo completo.
+function temposDeMinutos(totalMin, duracaoTempoMin) {
+  const d = Number(duracaoTempoMin) || 50;
+  const tempos = Math.floor(totalMin / d);
+  const restoMin = Math.round(totalMin - tempos * d);
+  return { tempos, restoMin };
+}
+const minutosDeHorasMin = (h, m = 0) => (Number(h) || 0) * 60 + (Number(m) || 0);
+function horasTxtDeMinutos(totalMin) {
+  const h = Math.floor(totalMin / 60); const m = Math.round(totalMin - h * 60);
+  if (!m) return h === 1 ? '1 hora' : `${h} horas`;
+  return `${h}h ${m}min`;
+}
+function temposTxt(totalMin, duracaoTempoMin) {
+  const { tempos, restoMin } = temposDeMinutos(totalMin, duracaoTempoMin);
+  const unidade = (Number(duracaoTempoMin) || 50) >= 90 ? 'bloco' : 'tempo';
+  let txt = `${tempos} ${unidade}${tempos === 1 ? '' : 's'}`;
+  if (restoMin) txt += ` + ${restoMin} min`;
+  return txt;
+}
+// --- horário semanal
+const hmParaMin = hm => { if (!hm) return null; const [h, m] = String(hm).split(':').map(Number); return Number.isFinite(h) ? h * 60 + (Number.isFinite(m) ? m : 0) : null; };
+const minParaHM = min => { const h = Math.floor(min / 60), m = min % 60; return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); };
+function duracaoBloco(b) { const i = hmParaMin(b.inicio), f = hmParaMin(b.fim); return (isNum(i) && isNum(f) && f > i) ? f - i : 0; }
+/** Dia da semana (0 = segunda … 6 = domingo) de uma data ISO. */
+const diaSemanaISO = data => (new Date(data + 'T12:00').getDay() + 6) % 7;
+/** Um bloco está em vigor nessa data se a data cair dentro do seu período de vigência (sem limites, aplica-se sempre). */
+function blocoVigente(b, data) { return (!b.vigenciaInicio || data >= b.vigenciaInicio) && (!b.vigenciaFim || data <= b.vigenciaFim); }
+/** Num horário quinzenal, decide se este bloco (semana A ou B) está ativo nessa data, a partir da data de referência
+ *  da alternância. Sem essa referência definida, nunca se assume — o bloco conta sempre, para nunca subestimar o serviço. */
+function blocoSemanaAtiva(c, b, data) {
+  if (!b.quinzenal) return true;
+  const ref = cargaHorariaOf(c).dataRefAlternancia;
+  if (!ref || !b.semana) return true;
+  const diffDias = Math.round((new Date(data + 'T12:00') - new Date(ref + 'T12:00')) / 86400000);
+  const semanasDesdeRef = Math.floor(diffDias / 7);
+  const ehParRef = ((semanasDesdeRef % 2) + 2) % 2 === 0;
+  return b.semana === 'A' ? ehParRef : !ehParRef;
+}
+/** Altera um bloco preservando o histórico: fecha o bloco atual na véspera da data de efeito e cria um novo, com os
+ *  campos atualizados, a partir dessa data — nunca reescreve nem apaga o registo anterior. */
+function alterarBlocoComVigencia(c, blocoId, novosCampos, dataEfeito) {
+  const blocos = horarioBlocosOf(c); const atual = blocos.find(b => b.id === blocoId); if (!atual) return null;
+  const vespera = new Date(dataEfeito + 'T12:00'); vespera.setDate(vespera.getDate() - 1);
+  atual.vigenciaFim = vespera.toISOString().slice(0, 10);
+  const novo = { ...atual, ...novosCampos, id: uid(), vigenciaInicio: dataEfeito, vigenciaFim: '', substituiId: atual.id };
+  blocos.push(novo);
+  return novo;
+}
+// --- calendário de exceções (férias, interrupções, feriados, FCT, visitas de estudo…) — partilhado entre turmas,
+// nunca um calendário escolar nacional fixo: cada escola/professor regista as suas próprias exceções.
+function excecaoAfetaData(e, data) { return data >= e.dataInicio && data <= (e.dataFim || e.dataInicio); }
+function excecaoAfetaTurma(e, c) { return e.turmasAll || (e.turmasIds || []).includes(c.id); }
+/** Minutos efetivamente letivos de uma turma nessa data — nunca conta um dia excluído (total ou parcialmente, por um
+ *  bloco específico) duas vezes, mesmo que várias exceções se sobreponham ao mesmo dia. */
+function minutosLetivosNoDia(c, data) {
+  const dia = diaSemanaISO(data);
+  const blocos = horarioBlocosOf(c).filter(b => b.dia === dia && blocoVigente(b, data) && blocoSemanaAtiva(c, b, data));
+  if (!blocos.length) return 0;
+  const excs = calendarioExcecoesList().filter(e => excecaoAfetaData(e, data) && excecaoAfetaTurma(e, c));
+  if (excs.some(e => !e.blocoId)) return 0; // exceção de dia completo — exclui tudo, uma só vez
+  let total = 0;
+  for (const b of blocos) { if (excs.some(e => e.blocoId === b.id)) continue; total += duracaoBloco(b); }
+  return total;
+}
+function calendarioTotalMinutos(c, dataIni, dataFim) {
+  if (!dataIni || !dataFim || dataFim < dataIni) return 0;
+  let total = 0; const fim = new Date(dataFim + 'T12:00');
+  for (let d = new Date(dataIni + 'T12:00'); d <= fim; d.setDate(d.getDate() + 1)) total += minutosLetivosNoDia(c, d.toISOString().slice(0, 10));
+  return total;
+}
+// --- distribuição por módulos/unidades de formação (facultativa; nunca atribui carga horária sem dados reais)
+function cargaDistribuidaMin(c) {
+  const unidades = FEATURE_SCOPE.cefUnidades(c) ? cefUnidadesList(c) : (isProf(c) ? (c.modules || []) : []);
+  return sum(unidades.map(u => { const h = parseNum(u.cargaHoraria ?? u.hours); return isNum(h) ? h * 60 : 0; }));
+}
+/** Aviso informativo quando a soma das horas distribuídas pelas unidades não bate certo com a carga atribuída ao
+ *  professor — nunca impede nem corrige nada sozinho, só avisa. */
+function avisoDistribuicaoUnidades(c) {
+  const CH = cargaHorariaOf(c); if (!isNum(CH.cargaAtribuidaMin)) return null;
+  const distribMin = cargaDistribuidaMin(c); const diffMin = CH.cargaAtribuidaMin - distribMin;
+  if (Math.abs(diffMin) < 1) return null;
+  return { distribMin, atribuidaMin: CH.cargaAtribuidaMin, diffMin };
+}
+function avisoDistribuicaoTxt(c) {
+  const a = avisoDistribuicaoUnidades(c); if (!a) return '';
+  if (a.diffMin > 0) return `Foram distribuídas ${horasTxtDeMinutos(a.distribMin)} pelas unidades de formação. A carga horária atribuída ao docente é de ${horasTxtDeMinutos(a.atribuidaMin)}. Faltam distribuir ${horasTxtDeMinutos(a.diffMin)}.`;
+  return `Foram distribuídas ${horasTxtDeMinutos(a.distribMin)} pelas unidades de formação — mais do que as ${horasTxtDeMinutos(a.atribuidaMin)} atribuídas ao docente (${horasTxtDeMinutos(-a.diffMin)} a mais). Reveja a distribuição.`;
+}
+/** Resumo automático da configuração de uma turma (secção 8) — tudo relativo ao planeamento, nunca ao que foi
+ *  efetivamente lecionado. */
+function resumoCargaHoraria(c, dataIni = cargaHorariaOf(c).dataInicio, dataFim = cargaHorariaOf(c).dataPrevistaFim) {
+  const CH = cargaHorariaOf(c); const dur = duracaoTempoDe(c);
+  const ativos = horarioBlocosOf(c).filter(b => blocoVigente(b, todayISO()));
+  const cargaSemanalMin = Math.round(sum(ativos.map(b => duracaoBloco(b) * (b.quinzenal ? 0.5 : 1))));
+  const totalCalendarizadoMin = calendarioTotalMinutos(c, dataIni, dataFim);
+  return {
+    cargaAtribuidaMin: CH.cargaAtribuidaMin,
+    temposEquivalentes: isNum(CH.cargaAtribuidaMin) ? temposDeMinutos(CH.cargaAtribuidaMin, dur).tempos : null,
+    cargaSemanalMin, numBlocos: ativos.length, totalCalendarizadoMin,
+    diferencaMin: isNum(CH.cargaAtribuidaMin) ? totalCalendarizadoMin - CH.cargaAtribuidaMin : null,
+  };
+}
+
+
+function excecaoNome(e) { return (EXCECAO_TIPO_LABEL[e.tipo] || e.tipo) + (e.dataFim && e.dataFim !== e.dataInicio ? ` (${fmtD(e.dataInicio)} a ${fmtD(e.dataFim)})` : ` (${fmtD(e.dataInicio)})`); }
+function cargaHorariaConfigHTML(c) {
+  const CH = cargaHorariaOf(c);
+  return `<section><h2>Carga horária atribuída</h2><div class="fgrid">
+    <label class="f">Ano letivo<input data-chf="anoLetivo" value="${esc(CH.anoLetivo)}" placeholder="${esc(c.year || '')}"></label>
+    <label class="f">Curso<input data-chf="curso" value="${esc(CH.curso)}" placeholder="${esc(c.cursoNome || '')}"></label>
+    <label class="f">Disciplina / componente<input data-chf="disciplina" value="${esc(CH.disciplina)}" placeholder="${esc(c.subject || '')}"></label>
+    <label class="f">Ano de frequência<input data-chf="anoFrequencia" value="${esc(CH.anoFrequencia)}" placeholder="Ex.: 1.º ano"></label>
+    <label class="f">Carga horária total da disciplina no curso<small class="hint" style="display:block">Quando conhecida — não tem de corresponder à sua parte.</small><input data-chf-min="cargaTotalMin" value="${isNum(CH.cargaTotalMin) ? Math.round(CH.cargaTotalMin / 60 * 100) / 100 : ''}" inputmode="decimal" placeholder="Horas"></label>
+    <label class="f">Carga horária atribuída ao professor<small class="hint" style="display:block">Só a parte que lhe compete, mesmo que a disciplina seja partilhada com outro(s) docente(s).</small><input data-chf-min="cargaAtribuidaMin" value="${isNum(CH.cargaAtribuidaMin) ? Math.round(CH.cargaAtribuidaMin / 60 * 100) / 100 : ''}" inputmode="decimal" placeholder="Horas"></label>
+    <label class="f">Duração habitual do tempo letivo<select data-chf="duracaoTempoMin"><option value="">Predefinida (${duracaoTempoPadrao()} min)</option>${TEMPO_DURACOES.map(d => `<option value="${d}" ${Number(CH.duracaoTempoMin) === d ? 'selected' : ''}>${d} min</option>`).join('')}<option value="outra" ${CH.duracaoTempoMin && !TEMPO_DURACOES.includes(Number(CH.duracaoTempoMin)) ? 'selected' : ''}>Outra duração</option></select></label>
+    ${CH.duracaoTempoMin === 'outra' || (CH.duracaoTempoMin && !TEMPO_DURACOES.includes(Number(CH.duracaoTempoMin))) ? `<label class="f">Duração personalizada (min)<input data-chf-min-raw="duracaoTempoMin" value="${esc(CH.duracaoTempoMin === 'outra' ? '' : CH.duracaoTempoMin)}" inputmode="numeric"></label>` : ''}
+    <label class="f">Data de início da lecionação<input type="date" data-chf="dataInicio" value="${esc(CH.dataInicio)}"></label>
+    <label class="f">Data prevista de conclusão<input type="date" data-chf="dataPrevistaFim" value="${esc(CH.dataPrevistaFim)}"></label>
+    <label class="f">Data de referência da alternância (semanas A/B)<input type="date" data-chf="dataRefAlternancia" value="${esc(CH.dataRefAlternancia)}"></label>
+    <label class="f wide">Observações<textarea data-chf="observacoes" rows="2">${esc(CH.observacoes)}</textarea></label>
+  </div></section>`;
+}
+function horarioBlocosHTML(c) {
+  const ativos = horarioBlocosOf(c).filter(b => blocoVigente(b, todayISO()));
+  return `<section><h2>Horário semanal</h2><p class="hint">Cada bloco pode ter a sua própria duração de tempo letivo, ser quinzenal (semana A ou B) e vigorar só a partir de certa data — alterar um bloco preserva sempre o horário anterior.</p>
+    <div class="dlist cefulist">${ativos.map(b => `<div class="drow cefurow" data-bloco="${b.id}">
+      <select class="mcode" style="max-width:130px" data-blocof="${b.id}|dia">${DIAS_SEMANA.map((d, i) => `<option value="${i}" ${b.dia === i ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select>
+      <input type="time" class="mcode" style="max-width:90px" data-blocof="${b.id}|inicio" value="${esc(b.inicio || '')}">
+      <input type="time" class="mcode" style="max-width:90px" data-blocof="${b.id}|fim" value="${esc(b.fim || '')}">
+      <span class="hint">${duracaoBloco(b)} min</span>
+      <label class="rubchk" style="margin:0"><input type="checkbox" data-blocoq="${b.id}" ${b.quinzenal ? 'checked' : ''}>Quinzenal</label>
+      ${b.quinzenal ? `<select class="mcode" style="max-width:80px" data-blocof="${b.id}|semana"><option value="A" ${b.semana === 'A' ? 'selected' : ''}>Semana A</option><option value="B" ${b.semana === 'B' ? 'selected' : ''}>Semana B</option></select>` : ''}
+      <button class="btn xs" data-bloco-vigencia="${b.id}" title="Alterar a partir de uma data, preservando o horário anterior">${ic('calendar')}Alterar c/ data</button>
+      <button class="btn xs icon danger" data-del-bloco="${b.id}" aria-label="Eliminar bloco">${ic('trash')}</button>
+    </div>`).join('') || '<p class="hint">Ainda não há blocos neste horário.</p>'}</div>
+    <div class="btnrow left"><button class="btn sm" data-add-bloco>${ic('plus')}Acrescentar bloco</button></div></section>`;
+}
+function addHorarioBloco(c) { horarioBlocosOf(c).push({ id: uid(), dia: 0, inicio: '', fim: '', quinzenal: false, semana: 'A', vigenciaInicio: todayISO(), vigenciaFim: '', substituiId: '' }); changed(); }
+async function delHorarioBloco(c, blocoId) {
+  const ok = await confirmBox('Eliminar este bloco do horário?', 'O bloco deixa de contar para o calendário de lecionação a partir de agora. O histórico de alterações anteriores não é afetado.', 'Eliminar bloco', true);
+  if (!ok) return;
+  c.horarioBlocos = horarioBlocosOf(c).filter(b => b.id !== blocoId);
+  changed(); render();
+}
+function blocoVigenciaDialog(c, blocoId) {
+  modal({
+    title: 'Alterar a partir de uma data', body: `<div class="fgrid"><label class="f wide">Esta alteração produz efeito a partir de<input type="date" id="bvData" value="${todayISO()}"></label><p class="hint">O horário anterior fica preservado (fecha nessa véspera); edite depois os campos do novo bloco criado.</p></div>`,
+    actions: [{ label: 'Cancelar', run: () => {} }, { label: 'Criar novo a partir da data', kind: 'primary', run: () => {
+      const data = $('#bvData').value; if (!data) return mErr('Indique a data de efeito.');
+      alterarBlocoComVigencia(c, blocoId, {}, data); changed(); render(); toast('Novo bloco criado a partir de ' + fmtD(data) + '. O horário anterior foi preservado.');
+    } }],
+  });
+}
+function excecoesListHTML(c) {
+  const list = calendarioExcecoesList().filter(e => excecaoAfetaTurma(e, c)).sort((a, b) => a.dataInicio.localeCompare(b.dataInicio));
+  return `<section><h2>Calendário de lecionação — exceções</h2><p class="hint">Férias, interrupções, feriados, FCT, visitas de estudo… nunca um calendário nacional fixo — registe aqui as exceções da sua escola.</p>
+    <div class="dlist">${list.map(e => `<div class="drow"><span style="min-width:170px">${esc(excecaoNome(e))}</span><span class="hint">${e.turmasAll ? 'Todas as turmas' : 'Turmas selecionadas'}${e.contaComoLetiva === true ? ' · conta como serviço letivo' : e.contaComoLetiva === false ? ' · não conta como serviço letivo' : ''}</span><button class="btn xs icon danger" data-del-excecao="${e.id}" aria-label="Eliminar">${ic('trash')}</button></div>`).join('') || '<p class="hint">Sem exceções registadas.</p>'}</div>
+    <div class="btnrow left"><button class="btn sm" data-new-excecao="${c.id}">${ic('plus')}Nova exceção</button></div></section>`;
+}
+function newExcecaoDialog(cAtual) {
+  const todas = APP.state.classes.filter(c2 => !c2.archived && FEATURE_SCOPE.cargaHoraria(c2));
+  const body = `<div class="fgrid">
+    <label class="f">Tipo<select id="exTipo">${EXCECAO_TIPOS.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></label>
+    <label class="f">Data de início<input type="date" id="exIni" value="${todayISO()}"></label>
+    <label class="f">Data de fim<small class="hint" style="display:block">Deixe igual à de início para um único dia.</small><input type="date" id="exFim" value="${todayISO()}"></label>
+    <label class="f check wide"><input type="checkbox" id="exTodas" checked><span>Aplica-se a todas as turmas</span></label>
+    <div id="exTurmasBox" class="f wide" hidden><label class="f wide">Turmas abrangidas<select id="exTurmas" multiple size="5">${todas.map(c2 => `<option value="${c2.id}" ${c2.id === cAtual?.id ? 'selected' : ''}>${esc(c2.name)}</option>`).join('')}</select></label></div>
+    <label class="f wide">Conta como serviço letivo?<small class="hint" style="display:block">Para uma atividade que possa contar (ex.: visita de estudo) — a PAUTA nunca decide isto sozinha.</small><select id="exConta"><option value="">Não decidido</option><option value="sim">Sim, conta</option><option value="nao">Não conta</option></select></label>
+    <label class="f wide">Observações<textarea id="exObs" rows="2"></textarea></label>
+  </div>`;
+  modal({
+    title: 'Nova exceção ao calendário', wide: true, body,
+    actions: [{ label: 'Cancelar', run: () => {} }, { label: 'Criar', kind: 'primary', run: () => {
+      const dataInicio = $('#exIni').value, dataFim = $('#exFim').value || dataInicio;
+      if (!dataInicio) return mErr('Indique a data de início.'); if (dataFim < dataInicio) return mErr('A data de fim não pode ser anterior à de início.');
+      const todasOn = $('#exTodas').checked;
+      const turmasIds = todasOn ? [] : Array.from($('#exTurmas').selectedOptions).map(o => o.value);
+      if (!todasOn && !turmasIds.length) return mErr('Escolha pelo menos uma turma, ou marque «Todas as turmas».');
+      const contaV = $('#exConta').value; const contaComoLetiva = contaV === 'sim' ? true : contaV === 'nao' ? false : null;
+      calendarioExcecoesList().push({ id: uid(), tipo: $('#exTipo').value, dataInicio, dataFim, blocoId: '', turmasAll: todasOn, turmasIds, contaComoLetiva, observacoes: $('#exObs').value.trim() });
+      changed(); render(); toast('Exceção registada.');
+    } }],
+    onOpen: () => { $('#exTodas').addEventListener('change', e => { $('#exTurmasBox').hidden = e.target.checked; }); },
+  });
+}
+function distribuicaoUnidadesHTML(c) {
+  if (!isProf(c) && !FEATURE_SCOPE.cefUnidades(c)) return '';
+  const distribMin = cargaDistribuidaMin(c); const aviso = avisoDistribuicaoTxt(c);
+  return `<section><h2>Distribuição por módulos / unidades de formação <small style="font-weight:500;color:var(--graph)">(facultativo)</small></h2>
+    <p>Soma das horas já atribuídas às unidades existentes: <b>${horasTxtDeMinutos(distribMin)}</b>.</p>
+    ${aviso ? `<div class="alert soft">${ic('help')}<span>${esc(aviso)}</span></div>` : ''}</section>`;
+}
+function resumoCargaHorariaHTML(c) {
+  const CH = cargaHorariaOf(c); const R = resumoCargaHoraria(c);
+  const card = (n, label) => `<div class="recupcard"><b>${n}</b><span>${label}</span></div>`;
+  return `<section><h2>Resumo</h2><p class="hint">Todos os valores são relativos ao planeamento — uma aula calendarizada nunca é considerada lecionada só por a data já ter passado.</p>
+    <div class="recupcards">
+      ${card(isNum(CH.cargaAtribuidaMin) ? horasTxtDeMinutos(CH.cargaAtribuidaMin) : '—', 'Carga horária atribuída')}
+      ${card(R.temposEquivalentes ?? '—', 'Tempos letivos equivalentes')}
+      ${card(horasTxtDeMinutos(R.cargaSemanalMin), 'Carga horária semanal')}
+      ${card(R.numBlocos, 'Blocos previstos no horário')}
+      ${card(horasTxtDeMinutos(R.totalCalendarizadoMin), 'Total de horas calendarizadas')}
+      ${card(R.diferencaMin === null ? '—' : (R.diferencaMin >= 0 ? '+' : '') + horasTxtDeMinutos(Math.abs(R.diferencaMin)), 'Diferença atribuído ↔ calendarizado')}
+    </div></section>`;
+}
+function cargaHorariaTurmaHTML(c) {
+  return `<div class="phead"><div><h2 style="margin:0">Carga horária</h2><p>Configuração do serviço letivo do professor nesta turma — não confundir com a assiduidade dos alunos.</p></div></div>
+    ${cargaHorariaConfigHTML(c)}${horarioBlocosHTML(c)}${excecoesListHTML(c)}${distribuicaoUnidadesHTML(c)}${resumoCargaHorariaHTML(c)}`;
+}
+function cargaHorariaGeralHTML() {
+  const turmas = turmasCargaHorariaFiltradas();
+  const rows = turmas.map(c => { const R = resumoCargaHoraria(c); return `<div class="recuprow"><div class="recupinfo"><b>${esc(c.name)}</b><small>${esc(c.subject)}${c.cursoNome ? ' · ' + esc(c.cursoNome) : ''}</small></div><span class="hint">${isNum(R.cargaAtribuidaMin) ? horasTxtDeMinutos(R.cargaAtribuidaMin) : 'sem carga atribuída'} · ${horasTxtDeMinutos(R.cargaSemanalMin)}/semana</span><div class="btnrow"><button class="btn xs" data-ch-abrir-turma="${c.id}">${ic('calendar')}Abrir</button></div></div>`; }).join('');
+  return `<section class="chead herohome"><div><h1>Carga horária</h1><p>Configure, por turma, a carga horária atribuída e o horário semanal do ensino profissional e dos cursos CEF. Organize aqui também o calendário de lecionação — férias, interrupções, feriados e outras exceções, partilhadas entre turmas.</p><div class="herobar"></div></div></section>
+    <section class="panel">${turmas.length ? `<div class="recuplist">${rows}</div>` : `<div class="empty sm"><p>Sem turmas profissionais ou CEF na modalidade selecionada.</p></div>`}
+    ${turmas.length ? excecoesListHTML(turmas[0]) : ''}</section>`;
+}
 // ---------------------------------------------------------------- CIF/CFD — Classificação Interna Final / Final da Disciplina (secundário regular, ensino científico-humanístico)
 const cifElegivel = c => FEATURE_SCOPE.cifExames(c);
 const PERCURSO_DURACOES = [['anual', 'Anual (1 ano)', 1], ['bienal', 'Bienal (2 anos)', 2], ['trienal', 'Trienal (3 anos)', 3]];
@@ -3435,12 +3670,13 @@ function classHTML() {
       ...(prof ? [['grelha', 'Grelha final · Profissional', 'excel']] : isBasic(c) ? [['grelha', 'Grelha final · ' + cic(c), 'excel']] : []),
       ...(prof ? [['modulosAtraso', 'Módulos em atraso', 'sliders']] : []),
       ...(cifU ? [['cefUnidades', 'Unidades', 'sliders']] : []),
-      ...(cef ? [['recuperacoes', 'Recuperações', 'sync']] : [])],
+      ...(cef ? [['recuperacoes', 'Recuperações', 'sync']] : []),
+      ...(FEATURE_SCOPE.cargaHoraria(c) ? [['cargaHoraria', 'Carga horária', 'calendar']] : [])],
     [['sinteses', 'Sínteses', 'text'], ['balanco', 'Balanço', 'chart'], ['evolucao', 'Evolução', 'spark']],
     [['aulas', 'PDA', 'calendar'], ['faltas', 'Faltas', 'x'], ['alunos', 'Alunos', 'users']],
   ];
   const tabs = tabGroups.flat();
-  if ((view.tab === 'pauta' && prof) || (view.tab === 'grelha' && !prof && !isBasic(c)) || (view.tab === 'recuperacoes' && !cef) || (view.tab === 'cif' && !cif) || (view.tab === 'modulosAtraso' && !prof) || (view.tab === 'cefUnidades' && !cifU)) view.tab = 'momentos';
+  if ((view.tab === 'pauta' && prof) || (view.tab === 'grelha' && !prof && !isBasic(c)) || (view.tab === 'recuperacoes' && !cef) || (view.tab === 'cif' && !cif) || (view.tab === 'modulosAtraso' && !prof) || (view.tab === 'cefUnidades' && !cifU) || (view.tab === 'cargaHoraria' && !FEATURE_SCOPE.cargaHoraria(c))) view.tab = 'momentos';
   const n = activeStudents(c).length; const ws = weightSum(c);
   const warn = !n ? `<div class="alert">${ic('users')}<span><b>Falta a lista de alunos.</b> Cole os nomes ou importe um ficheiro Word, Excel ou PDF.</span><button class="btn primary sm" data-tab="alunos">Adicionar alunos</button></div>`
     : Math.abs(ws - 100) > 0.01 ? `<div class="alert">${ic('sliders')}<span><b>Os pesos dos domínios somam ${fmtMax(ws)}%.</b> Têm de somar 100%.</span><button class="btn primary sm" data-tab="config">Corrigir pesos</button></div>` : '';
@@ -5108,7 +5344,9 @@ function settingsHTML() {
   return `<section class="chead herohome herodefinicoes"><div><h1>Definições</h1><p>Aparecem no cabeçalho das grelhas e pautas impressas.</p><div class="herobar"></div></div></section>
   <section class="panel cfg"><section><h2>Professor(a) e escola</h2><div class="fgrid">
     <label class="f wide">Nome do(a) professor(a)<input data-teacher="name" value="${esc(t.name)}"></label>
-    <label class="f wide">Escola / agrupamento<input data-teacher="school" value="${esc(t.school)}"></label></div>
+    <label class="f wide">Escola / agrupamento<input data-teacher="school" value="${esc(t.school)}"></label>
+    <label class="f wide">Duração habitual do tempo letivo<small class="hint" style="display:block">Serve de valor por omissão na «Carga horária» das turmas profissionais/CEF — pode ser sempre alterada por turma, disciplina ou bloco do horário.</small><select id="durTempoSel">${TEMPO_DURACOES.map(d => `<option value="${d}" ${Number(t.duracaoTempoPadrao) === d ? 'selected' : ''}>${d} min</option>`).join('')}<option value="outra" ${t.duracaoTempoPadrao && !TEMPO_DURACOES.includes(Number(t.duracaoTempoPadrao)) ? 'selected' : ''}>Outra duração</option></select>
+    ${t.duracaoTempoPadrao && !TEMPO_DURACOES.includes(Number(t.duracaoTempoPadrao)) ? `<input id="durTempoOutra" style="margin-top:6px;max-width:120px" value="${esc(t.duracaoTempoPadrao)}" inputmode="numeric" placeholder="minutos">` : '<input id="durTempoOutra" hidden>'}</label></div>
     <div class="logos">
       <div class="logo-row"><span class="lt">Logótipo da escola</span>${t.logo ? `<img src="${t.logo}" alt="Logótipo da escola">` : '<span class="nologo">Sem logótipo</span>'}<label class="btn sm">${ic('upload')}${t.logo ? 'Mudar' : 'Carregar'}<input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp" hidden></label>${t.logo ? '<button class="btn sm" data-del-logo>Retirar</button>' : ''}</div>
       <div class="logo-row"><span class="lt">Logótipo do professor <small>(opcional)</small></span>${t.teacherLogo ? `<img src="${t.teacherLogo}" alt="Logótipo do professor">` : '<span class="nologo">Sem logótipo</span>'}<label class="btn sm">${ic('upload')}${t.teacherLogo ? 'Mudar' : 'Carregar'}<input type="file" id="teacherLogoFile" accept="image/png,image/jpeg,image/webp" hidden></label>${t.teacherLogo ? '<button class="btn sm" data-del-tlogo>Retirar</button>' : ''}</div>
@@ -5368,6 +5606,18 @@ function helpHTML() {
     <li>No separador «Recuperações», já existente nas turmas CEF, pode associar opcionalmente uma recuperação a uma unidade de formação. Ao validar essa recuperação como concluída com aproveitamento, o estado da unidade atualiza-se automaticamente — só depois dessa confirmação explícita do professor.</li>
     <li>O separador «Unidades» mostra também cinco indicadores — unidades previstas, concluídas, em atraso, recuperações agendadas e alunos com recuperações pendentes. Uma unidade só conta como «em atraso» se já devia ter sido lecionada e ainda não foi concluída nem dispensada — nunca por ter uma nota em branco.</li>
     <li>O cabeçalho de uma turma CEF mostra sempre uma identificação discreta (tipologia, disciplina ou curso, componente, ano de formação e número de unidades), em azul-petróleo, sem criar nenhuma entrada nova permanente na barra lateral.</li>
+  </ol>
+  </div></details>
+  <details class="helpacc" id="passo-carga-horaria"><summary><b class="accnum">32</b><span class="acctitle">Carga horária do docente e horário semanal</span></summary><div class="accbody">
+  <ol class="steps">
+    <li>Nova entrada «Carga horária» na barra lateral (visível quando há turmas profissionais ou CEF) e um separador igual dentro de cada uma dessas turmas — os dois mostram sempre os mesmos dados. Serve para organizar o seu próprio serviço letivo, e não a assiduidade dos alunos.</li>
+    <li>Em cada turma, registe a carga horária atribuída a si (não necessariamente toda a carga da disciplina — se a lecionar com outro(s) colega(s), cada um regista só a sua parte), as datas de início e de conclusão prevista e, se quiser, a carga total da disciplina no curso.</li>
+    <li>A duração do tempo letivo (45, 50, 60, 90, 100 minutos ou outra) converte automaticamente entre horas e tempos — sempre nos dois sentidos e sem arredondar o resto para um tempo completo (ex.: 25 horas a 90 minutos dão 16 blocos mais 60 minutos, não 17 blocos). Pode mudar essa duração em qualquer altura; os registos anteriores não são recalculados.</li>
+    <li>No horário semanal, acrescente um ou vários blocos por dia (com a sua própria duração), marque os quinzenais (semana A ou B, a partir de uma data de referência) e, quando o horário mudar a meio do ano, use «Alterar c/ data»: o horário anterior fica sempre preservado, e só o novo entra em vigor a partir da data escolhida.</li>
+    <li>No calendário de lecionação, registe as exceções da sua escola (férias, interrupções, feriados nacionais ou municipais, dias sem atividades letivas, FCT, visitas de estudo ou outras) — para um dia inteiro ou só para um bloco, aplicadas a todas as turmas ou só às selecionadas. Pode indicar, para cada uma, se conta como serviço letivo — a PAUTA nunca decide isso sozinha.</li>
+    <li>Se a disciplina tiver módulos, UFCD ou unidades CEF, pode (facultativamente) distribuir por eles a carga horária atribuída; se a soma não bater certo, aparece um aviso informativo — nada é atribuído automaticamente.</li>
+    <li>O resumo mostra sempre valores de planeamento (carga atribuída, tempos equivalentes, carga semanal, blocos previstos, total calendarizado e a diferença): uma aula calendarizada nunca é considerada lecionada só por a data já ter passado — essa confirmação fica para uma etapa seguinte.</li>
+    <li>Nas Definições, escolha a duração habitual do tempo letivo que usa por omissão nas novas turmas; pode sempre mudá-la por turma, disciplina ou bloco do horário.</li>
   </ol>
   </div></details>
   </section>
@@ -5972,7 +6222,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.25';
+const PAUTA_VERSAO = '5.26';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -6184,6 +6434,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Etapa 9.1 — Carga horária do docente e horário semanal (ensino profissional e CEF): nova área «Carga horária» (barra lateral e em cada turma), que organiza o serviço letivo do professor — distinto da assiduidade dos alunos. Configuração por turma da carga horária atribuída (com conversão automática entre horas e tempos letivos, sempre nos dois sentidos e nunca arredondando o resto para um tempo completo: ex. 25h a 90min = 16 blocos + 60 min), do horário semanal (vários blocos por dia, duração própria de cada bloco, aulas quinzenais com semanas A/B a partir de uma data de referência, e alterações a meio do ano que preservam sempre o horário anterior) e do calendário de lecionação (férias, interrupções, feriados nacionais/municipais, FCT, visitas de estudo e outras situações — nunca um calendário nacional fixo, excluindo o dia todo ou só um bloco específico, sem nunca descontar duas vezes o mesmo tempo mesmo com exceções sobrepostas). Indicação, sempre explícita e nunca automática, de uma atividade contar ou não como serviço letivo. Distribuição facultativa da carga pelos módulos/UFCD ou unidades CEF já existentes, com aviso quando a soma não bate certo com a carga atribuída — nunca atribuída automaticamente. Resumo automático (carga atribuída, tempos equivalentes, carga semanal, blocos previstos, total calendarizado e diferença), sempre relativo ao planeamento: uma aula calendarizada nunca é tratada como lecionada, mesmo com a data já passada. Nas Definições, nova duração habitual do tempo letivo (45/50/60/90/100 min ou personalizada), usada por omissão nas novas turmas e sempre substituível por turma, disciplina ou bloco do horário, mostrando sempre tempos e horas em simultâneo. Ainda não implementados: confirmação das aulas efetivamente lecionadas, cálculo das horas cumpridas e gestão de reposições.',
   'Etapa 8.2 — Cursos CEF por componente de formação: a componente já existente (sociocultural, científica, tecnológica ou prática) passa a adaptar o que a turma mostra — sociocultural/científica continuam a avaliar-se por domínios, sem obrigar a criar UFCD; a tecnológica (ou a sociocultural/científica com organização modular explicitamente ativada) ganha um novo separador «Unidades», com código, designação, ano de formação, carga horária, datas previstas/efetivas, estado, observações e classificações individuais — sempre na escala própria da turma, nunca na fórmula do ensino profissional. Eliminar uma unidade pede sempre confirmação explícita. O separador «Recuperações» (já existente nas turmas CEF) passa a poder associar-se a uma unidade: validar essa recuperação como concluída com aproveitamento atualiza o estado da unidade, só após confirmação explícita do professor. Novo painel de indicadores (unidades previstas, concluídas, em atraso, recuperações agendadas e pendentes), nunca contabilizando como atraso uma unidade ainda não lecionada ou uma nota em branco. Identificação discreta em azul-petróleo no cabeçalho das turmas CEF, sem novas entradas na barra lateral. Ainda não implementada a gestão da formação em contexto de trabalho (componente prática/FCT).',
   'Etapa 8.1 — Conclusão do ensino profissional: recuperações conjuntas entre turmas (assistente de 3 passos, com deteção de módulos/UFCD compatíveis — nunca só pelo número — e de sobreposições de horário com testes ou outras recuperações); grelha de sessão para marcar presenças, lançar classificações pelo teclado, gravar incompleto e retomar depois, com validação explícita que nunca inventa uma classificação nem transforma uma falta em zero; as recuperações passam a aparecer no calendário de Testes de cada turma (com filtro Testes/Recuperações) e numa lista de próximas recuperações na página geral. Novos documentos: listagem de alunos por módulo, mapa de recuperações agendadas, folha de presenças, relatório de resultados da recuperação e relatório de pendências dos finalistas — todos com impressão e exportação para Excel. Ainda não implementados: unificação automática com os cursos CEF, controlo de carga horária, FCT e PAP.',
   'Etapa 3.1 — Modalidade de ensino: nova secção permanente na barra lateral, sempre visível em qualquer página, com todas as modalidades (Todas, Ensino Regular — com Básico e Secundário como subopções —, Ensino Profissional e Cursos CEF), incluindo as que ainda não têm turmas (mostrando 0), mesmo na versão experimental. A modalidade escolhida filtra, de forma coerente, as turmas da barra lateral e do Início e as funcionalidades específicas (como «Módulos em atraso»); nunca altera classificações, configurações ou modalidades das turmas. Uma modalidade sem turmas mostra uma página de acolhimento com um botão para criar logo a primeira turma dessa modalidade, já pré-selecionada no assistente. A modalidade escolhida e o estado da secção ficam guardados neste computador. Substitui o antigo filtro de turmas da página inicial, agora redundante.',
@@ -6845,6 +7096,9 @@ document.addEventListener('click', async e => {
   if ((el = a('[data-modrecup-cancelar]'))) { const c2 = cur(); const r = (c2.modRecup || []).find(x => x.id === el.dataset.modrecupCancelar); if (r) { r.estado = 'cancelada'; changed(); render(); } return; }
   if ((el = a('[data-new-class-from]'))) return APP.demo ? demoBlocked() : newClassDialog(el.dataset.newClassFrom);
   if ((el = a('[data-open-class]'))) return go('class', { classId: el.dataset.openClass, tab: 'momentos', term: bestTerm(APP.state.classes.find(c => c.id === el.dataset.openClass)) });
+  if ((el = a('[data-ch-abrir-turma]'))) return go('class', { classId: el.dataset.chAbrirTurma, tab: 'cargaHoraria', term: bestTerm(APP.state.classes.find(c => c.id === el.dataset.chAbrirTurma)) });
+  if (a('[data-new-excecao]')) { const classes = turmasCargaHorariaFiltradas(); return newExcecaoDialog(classes[0]); }
+  if ((el = a('[data-del-excecao]'))) { const ok = await confirmBox('Eliminar esta exceção?', 'Deixa de ser descontada no calendário de lecionação de todas as turmas a que se aplicava.', 'Eliminar', true); if (!ok) return; APP.state.calendarioExcecoes = calendarioExcecoesList().filter(x => x.id !== el.dataset.delExcecao); changed(); return render(); }
   if ((el = a('[data-goto-aluno]'))) {
     const [classId, sid] = el.dataset.gotoAluno.split('|');
     go('class', { classId, tab: 'evolucao', term: bestTerm(APP.state.classes.find(c => c.id === classId)) });
@@ -7117,6 +7371,11 @@ document.addEventListener('input', e => {
   if (t.dataset.orpdisc) { const [rid, pid] = t.dataset.orpdisc.split('|'); const r = (c.oralRubrics || []).find(x => x.id === rid); const p = r?.params.find(x => x.id === pid); if (p) { const v = parseNum(t.value); if (v === null) delete p.discount; else if (Number.isFinite(v) && v > 0) p.discount = v; changed(); } return; }
   if (t.dataset.teacher) { APP.state.teacher[t.dataset.teacher] = t.value; changed(); return; }
   if (t.dataset.cfg && t.tagName === 'INPUT' && t.type !== 'checkbox') { c[t.dataset.cfg] = t.value; changed(); renderSide(); return; }
+  // Etapa 9.1 — carga horária do docente e horário semanal
+  if (t.dataset.chf) { cargaHorariaOf(c)[t.dataset.chf] = t.value; changed(); return; }
+  if (t.dataset.chfMin) { const v = t.value.trim().replace(',', '.'); const n = v === '' ? null : Number(v); cargaHorariaOf(c)[t.dataset.chfMin] = (n === null || !Number.isFinite(n) || n < 0) ? null : Math.round(n * 60); changed(); return; }
+  if (t.dataset.chfMinRaw) { const n = Number(t.value.trim()); cargaHorariaOf(c)[t.dataset.chfMinRaw] = Number.isFinite(n) && n > 0 ? n : 'outra'; changed(); return; }
+  if (t.dataset.blocof) { const [bid, campo] = t.dataset.blocof.split('|'); const b = horarioBlocosOf(c).find(x => x.id === bid); if (b && (campo === 'inicio' || campo === 'fim')) { b[campo] = t.value; changed(); } return; }
 });
 document.addEventListener('change', async e => {
   const t = e.target; const c = cur();
@@ -8425,6 +8684,12 @@ document.addEventListener('click', async e => {
   if ((el = t.closest('[data-del-cefu]'))) return delCefUnidade(c, el.dataset.delCefu);
   if ((el = t.closest('[data-cefu-notas]'))) { const u = cefUnidadesList(c).find(x => x.id === el.dataset.cefuNotas); if (u) cefUnidadeNotasDialog(c, u); return; }
   if ((el = t.closest('[data-cefu-detalhes]'))) { const u = cefUnidadesList(c).find(x => x.id === el.dataset.cefuDetalhes); if (u) cefUnidadeObsDialog(c, u); return; }
+  // Etapa 9.1 — carga horária do docente e horário semanal
+  if (t.closest('[data-add-bloco]')) { addHorarioBloco(c); return render(); }
+  if ((el = t.closest('[data-del-bloco]'))) return delHorarioBloco(c, el.dataset.delBloco);
+  if ((el = t.closest('[data-bloco-vigencia]'))) { blocoVigenciaDialog(c, el.dataset.blocoVigencia); return; }
+  if (t.closest('[data-new-excecao]')) { newExcecaoDialog(c); return; }
+  if ((el = t.closest('[data-del-excecao]'))) { const ok = await confirmBox('Eliminar esta exceção?', 'Deixa de ser descontada no calendário de lecionação de todas as turmas a que se aplicava.', 'Eliminar', true); if (!ok) return; APP.state.calendarioExcecoes = calendarioExcecoesList().filter(x => x.id !== el.dataset.delExcecao); changed(); return render(); }
 });
 document.addEventListener('input', e => {
   const t = e.target; const c = cur(); if (!c) return;
@@ -8440,6 +8705,15 @@ document.addEventListener('change', e => {
   if (t.dataset.mf) { const v = t.value === '' ? null : Number(t.value); const r = modStatus(c, c.students.find(x => x.id === t.dataset.mf), view.gmod); setModFinal(c, view.gmod, t.dataset.mf, v, v !== null && v === r.prop ? 'validar' : 'ajuste'); changed(); return render(); }
   if (t.dataset.modmin !== undefined) { const v = parseNum(t.value); if (!Number.isFinite(v) || v < 0 || v > 20) { t.value = modMin(c); return toast('Escreva um valor entre 0 e 20.'); } c.modMin = v; changed(); return; }
   if (t.dataset.cefuf && t.dataset.cefuf.endsWith('|estado')) { const [uidu] = t.dataset.cefuf.split('|'); const u = cefUnidadesList(c).find(x => x.id === uidu); if (u) { u.estado = t.value; changed(); render(); } return; }
+  // Etapa 9.1 — carga horária do docente e horário semanal
+  if (t.dataset.chf) { cargaHorariaOf(c)[t.dataset.chf] = t.value; changed(); return render(); }
+  if (t.dataset.blocof) { const [bid, campo] = t.dataset.blocof.split('|'); const b = horarioBlocosOf(c).find(x => x.id === bid); if (b) { b[campo] = campo === 'dia' ? Number(t.value) : t.value; changed(); } return; }
+  if (t.dataset.blocoq) { const b = horarioBlocosOf(c).find(x => x.id === t.dataset.blocoq); if (b) { b.quinzenal = t.checked; if (b.quinzenal && !b.semana) b.semana = 'A'; changed(); render(); } return; }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'durTempoSel') { const v = t.value; APP.state.teacher.duracaoTempoPadrao = v === 'outra' ? '' : Number(v); changed(); return render(); }
+  if (t.id === 'durTempoOutra') { const n = Number(t.value.trim()); if (Number.isFinite(n) && n > 0) { APP.state.teacher.duracaoTempoPadrao = n; changed(); } return; }
 });
 
 // =====================================================================================
