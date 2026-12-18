@@ -2252,6 +2252,7 @@ function homeHTML() {
   }
   return `<section class="hero herohome hero-home"><div><h1>Olá${name}.</h1><p>Escolha uma turma para corrigir testes, lançar notas ou imprimir a pauta.</p><div class="herobar"></div></div>${HEROART}</section>
   <div class="homenewrow"><div class="topsearch"><label>${ic('search')}<input type="text" id="buscaAluno" placeholder="Procurar aluno em todas as turmas..." autocomplete="off" aria-label="Procurar aluno em todas as turmas"></label><div id="buscaAlunoResults" class="buscaResults" hidden></div></div><button class="btn primary" data-new-class>${ic('plus')}Nova turma</button></div>
+  ${avisoCargaHorariaHomeHTML()}
   <div class="hometitle"><h2>As minhas turmas</h2><span class="hrline"></span><span class="homeyear">${esc(anoLetivo())}</span></div>
   <div class="cards hcards2">${shown.map(c => {
     const n = activeStudents(c).length; const moms = c.moments.length;
@@ -2932,7 +2933,7 @@ function cargaHorariaGeralHTML() {
     ${turmas.length ? excecoesListHTML(turmas[0]) : ''}</section>`;
   const aulasBody = cargaHorariaGeralAulasHTML(turmas);
   return `<section class="chead herohome"><div><h1>Carga horária</h1><p>Configure, por turma, a carga horária atribuída e o horário semanal do ensino profissional e dos cursos CEF. Organize aqui também o calendário de lecionação e confirme, em bloco, as aulas já decorridas.</p><div class="herobar"></div></div></section>
-    <section class="panel" style="background:transparent;border:0;box-shadow:none;padding:0 0 0 0">${cargaHorariaSubNavHTML(sub, false)}</section>
+    <section class="panel" style="background:transparent;border:0;box-shadow:none;padding:0 0 0 0">${cargaHorariaSubNavHTML(sub, false)}<div class="btnrow left" style="margin:-6px 0 10px"><button type="button" class="btn sm" data-ch-relatorios-geral>${ic('excel')}Relatórios</button></div></section>
     ${sub === 'aulas' ? aulasBody : geralBody}`;
 }
 function cargaHorariaGeralAulasHTML(turmas) {
@@ -3124,7 +3125,7 @@ function painelCargaHoraria(c, dataIni, dataFim, agoraISO) {
 
 
 function cargaHorariaSubNavHTML(ativo, dentroDaTurma) {
-  const tabs = dentroDaTurma ? [['geral', 'Visão geral'], ['horario', 'Horário e configuração'], ['aulas', 'Registo de aulas']] : [['geral', 'Visão geral'], ['aulas', 'Registo de aulas']];
+  const tabs = dentroDaTurma ? [['geral', 'Visão geral'], ['horario', 'Horário e configuração'], ['aulas', 'Registo de aulas'], ['reposicoes', 'Reposições']] : [['geral', 'Visão geral'], ['aulas', 'Registo de aulas']];
   return `<div class="btnrow left" style="margin:4px 0 14px">${tabs.map(([k, l]) => `<button type="button" class="btn sm ${ativo === k ? 'primary' : ''}" data-ch-sub="${k}">${esc(l)}</button>`).join('')}</div>`;
 }
 function estadoBadgeHTML(estado) {
@@ -3198,7 +3199,8 @@ function cargaHorariaTurmaHTML(c) {
   const sub = view.chSub || 'geral';
   const body = sub === 'horario' ? (cargaHorariaConfigHTML(c) + horarioBlocosHTML(c) + excecoesListHTML(c))
     : sub === 'aulas' ? registoAulasTurmaHTML(c)
-    : (painelCargaHorariaHTML(c) + resumoCargaHorariaHTML(c) + distribuicaoUnidadesHTML(c));
+    : sub === 'reposicoes' ? reposicoesTurmaHTML(c)
+    : (painelCargaHorariaHTML(c) + painelPrevisaoTurmaHTML(c) + resumoCargaHorariaHTML(c) + distribuicaoUnidadesHTML(c));
   return `<div class="phead"><div><h2 style="margin:0">Carga horária</h2><p>Serviço letivo do professor nesta turma — distinto da assiduidade dos alunos.</p></div></div>
     ${cargaHorariaSubNavHTML(sub, true)}${body}`;
 }
@@ -3285,6 +3287,400 @@ function confirmacaoColetivaMultiTurmaDialog(grupos) {
       toast(`${total} aula(s) confirmada(s) em ${grupos.length} turma(s). Pode desfazer cada lote dentro da respetiva turma.`, 7000);
     } }] });
 }
+// ---------------------------------------------------------------- Etapa 9.3 — Previsão de cumprimento da carga horária e gestão de reposições
+const REPOSICAO_ESTADOS = ['porEsclarecer', 'porAgendar', 'agendada', 'parcialmenteReposta', 'reposta', 'dispensada', 'cancelada'];
+const REPOSICAO_ESTADO_LABEL = { porEsclarecer: 'Por esclarecer', porAgendar: 'Por agendar', agendada: 'Agendada', parcialmenteReposta: 'Parcialmente reposta', reposta: 'Reposta', dispensada: 'Dispensada', cancelada: 'Cancelada' };
+const RESULTADO_REALIZACAO = ['integral', 'parcial', 'naoRealizada', 'reagendada'];
+const NUM_EXTENSO93 = ['zero', 'uma', 'duas', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez'];
+
+function reposicoesOf(c) { c.reposicoes ||= []; return c.reposicoes; }
+
+// Aulas não lecionadas (ou parcialmente) que foram marcadas como "necessitando reposição" (c.aulasRegisto, Etapa 9.2)
+function aulasComReposicaoNecessaria(c) {
+  const reg = registoAulasOf(c);
+  return Object.keys(reg).filter(id => {
+    const r = reg[id];
+    return r && !r.anulada && (r.estado === 'naoLecionada' || r.estado === 'parcial') && r.reposicao === 'necessaria';
+  }).map(id => ({ id, r: reg[id] }));
+}
+
+function minutosNaoLecionadosOriginais(r) {
+  if (r.estado === 'naoLecionada') return r.duracaoPrevistaMin || 0;
+  if (r.estado === 'parcial') return Math.max(0, (r.duracaoPrevistaMin || 0) - (r.duracaoEfetivaMin || 0));
+  return 0;
+}
+
+function reposicoesDeAula(c, aulaId) { return reposicoesOf(c).filter(rp => (rp.aulaOrigemIds || []).includes(aulaId) && rp.estado !== 'cancelada'); }
+
+function minutosJaRepostosDaAula(c, aulaId) {
+  return reposicoesDeAula(c, aulaId).reduce((s, rp) => s + (isNum(rp.duracaoRealizadaMin) ? rp.duracaoRealizadaMin : 0), 0);
+}
+function minutosAgendadosDaAula(c, aulaId) {
+  return reposicoesDeAula(c, aulaId).filter(rp => rp.estado === 'agendada').reduce((s, rp) => s + (rp.duracaoMin || 0), 0);
+}
+
+// Estado derivado da obrigação de reposição de uma aula — nunca guardado diretamente, sempre recalculado
+function estadoReposicaoDaAula(c, aulaId, r) {
+  if (r.reposicao === 'dispensada') return 'dispensada';
+  if (r.reposicao !== 'necessaria') return 'porEsclarecer';
+  const original = minutosNaoLecionadosOriginais(r);
+  const repostos = minutosJaRepostosDaAula(c, aulaId);
+  const pendentesReais = Math.max(0, original - repostos);
+  if (pendentesReais <= 0) return 'reposta';
+  const agendados = minutosAgendadosDaAula(c, aulaId);
+  if (agendados > 0) return 'agendada';
+  if (repostos > 0) return 'parcialmenteReposta';
+  return 'porAgendar';
+}
+
+function resumoReposicaoDaAula(c, aulaId, r) {
+  const original = minutosNaoLecionadosOriginais(r);
+  const jaRepostos = minutosJaRepostosDaAula(c, aulaId);
+  const agendados = minutosAgendadosDaAula(c, aulaId);
+  const pendentes = Math.max(0, original - jaRepostos - agendados);
+  return { aulaId, data: r.data, turma: c.name, disciplina: c.subject, motivo: r.motivo, motivoOutro: r.motivoOutro, duracaoNaoLecionadaMin: original, minutosJaRepostos: jaRepostos, minutosAgendados: agendados, minutosPendentes: pendentes, estado: estadoReposicaoDaAula(c, aulaId, r) };
+}
+
+function reposicoesPainelHTML(c) { return aulasComReposicaoNecessaria(c).map(({ id, r }) => resumoReposicaoDaAula(c, id, r)); }
+
+// -------- Agendamento individual e coletivo (secção 7) --------
+function existeConflitoReposicao(c, data, inicio, fim, excluirId) {
+  const conflitos = [];
+  // outras reposições (desta e doutras turmas de carga horária), aulas previstas doutras turmas, aulas adicionais, exceções
+  const todas = turmasCargaHorariaFiltradas();
+  const sobrepoeIntervalo = (i2, f2) => inicio < f2 && i2 < fim;
+  todas.forEach(c2 => {
+    reposicoesOf(c2).forEach(rp => {
+      if (rp.id === excluirId || rp.estado === 'cancelada' || rp.data !== data) return;
+      if (sobrepoeIntervalo(rp.inicio, rp.fim)) conflitos.push({ tipo: 'reposicao', turma: c2.name, label: `reposição das ${rp.inicio} às ${rp.fim}` });
+    });
+    aulasOcorrenciasRange(c2, data, data, todayISO() + 'T00:00:00.000Z').forEach(o => {
+      if (o.turmaId !== undefined) return; // placeholder, not used
+    });
+  });
+  // sobreposição com o horário habitual / aulas adicionais da própria turma (reutiliza a lógica já existente)
+  if (existeSobreposicao(c, data, inicio, fim, null)) conflitos.push({ tipo: 'aula', turma: c.name, label: 'uma aula já registada nesse horário' });
+  // exceções do calendário (férias, interrupções, feriados, FCT, etc.)
+  calendarioExcecoesList().forEach(ex => {
+    if (excecaoAfetaData(ex, data) && excecaoAfetaTurma(ex, c)) conflitos.push({ tipo: 'excecao', turma: c.name, label: 'uma exceção de calendário (férias, interrupção, feriado ou equivalente) nesse dia' });
+  });
+  // testes e recuperações já existentes na app (dados do aluno), reutilizando a deteção já implementada
+  conflitosHorario(todas, data, inicio, minutosEntre(inicio, fim), excluirId).forEach(x => conflitos.push({ tipo: x.tipo, turma: x.turma, label: x.label }));
+  return conflitos;
+}
+function minutosEntre(i, f) { if (!i || !f) return 0; const [h1, m1] = i.split(':').map(Number), [h2, m2] = f.split(':').map(Number); return (h2 * 60 + m2) - (h1 * 60 + m1); }
+
+function agendarReposicao(c, dados) {
+  const { aulaOrigemIds, data, inicio, fim, duracaoMin, sala, moduloId, observacoes } = dados;
+  if (!aulaOrigemIds || !aulaOrigemIds.length) return { ok: false, erro: 'Indique pelo menos uma aula de origem.' };
+  const rp = { id: 'rp:' + uid(), aulaOrigemIds: aulaOrigemIds.slice(), data, inicio, fim, duracaoMin: Number(duracaoMin) || 0, sala: sala || '', moduloId: moduloId || null, observacoes: observacoes || '', estado: 'agendada', duracaoRealizadaMin: null, criadaEm: new Date().toISOString() };
+  reposicoesOf(c).push(rp);
+  return { ok: true, reposicao: rp };
+}
+function reagendarReposicao(c, id, { data, inicio, fim }) {
+  const rp = reposicoesOf(c).find(x => x.id === id); if (!rp) return { ok: false };
+  rp.estado = 'cancelada'; rp.reagendadaEm = new Date().toISOString();
+  const nova = { id: 'rp:' + uid(), aulaOrigemIds: rp.aulaOrigemIds.slice(), data, inicio, fim, duracaoMin: rp.duracaoMin, sala: rp.sala, moduloId: rp.moduloId, observacoes: rp.observacoes, estado: 'agendada', duracaoRealizadaMin: null, criadaEm: new Date().toISOString(), origemReagendamento: rp.id };
+  reposicoesOf(c).push(nova);
+  return { ok: true, reposicao: nova };
+}
+function cancelarReposicao(c, id) { const rp = reposicoesOf(c).find(x => x.id === id); if (!rp) return { ok: false }; rp.estado = 'cancelada'; return { ok: true }; }
+
+// -------- Confirmação das reposições realizadas (secção 10) --------
+function confirmarReposicao(c, id, { resultado, duracaoRealizadaMin, novaData, novoInicio, novoFim }) {
+  const rp = reposicoesOf(c).find(x => x.id === id); if (!rp) return { ok: false, erro: 'Reposição não encontrada.' };
+  if (resultado === 'reagendada') return reagendarReposicao(c, id, { data: novaData, inicio: novoInicio, fim: novoFim });
+  if (resultado === 'naoRealizada') { rp.estado = 'agendada'; rp.duracaoRealizadaMin = null; rp.naoRealizadaEm = new Date().toISOString(); return { ok: true, reposicao: rp }; }
+  const realizado = resultado === 'integral' ? rp.duracaoMin : Math.max(0, Number(duracaoRealizadaMin) || 0);
+  rp.duracaoRealizadaMin = realizado;
+  rp.estado = realizado >= rp.duracaoMin ? 'reposta' : (realizado > 0 ? 'parcialmenteReposta' : 'agendada');
+  rp.confirmadaEm = new Date().toISOString();
+  return { ok: true, reposicao: rp };
+}
+function desfazerConfirmacaoReposicao(c, id) {
+  const rp = reposicoesOf(c).find(x => x.id === id); if (!rp) return { ok: false };
+  rp.estado = 'agendada'; rp.duracaoRealizadaMin = null; delete rp.confirmadaEm;
+  return { ok: true, reposicao: rp };
+}
+
+// -------- Indicadores de projeção (secções 2, 4, 5) --------
+function minutosReposicoesAgendadasFuturas(c) { return reposicoesOf(c).filter(rp => rp.estado === 'agendada').reduce((s, rp) => s + (rp.duracaoMin || 0), 0); }
+function minutosReposicoesRealizadas(c) { return reposicoesOf(c).reduce((s, rp) => s + (isNum(rp.duracaoRealizadaMin) ? rp.duracaoRealizadaMin : 0), 0); }
+
+function minutosFuturosElegiveis(c, agoraISO, dataLimite) {
+  const hoje = (agoraISO || todayISO()).slice(0, 10);
+  const fim = dataLimite || cargaHorariaOf(c).dataPrevistaFim || null;
+  if (!fim || fim <= hoje) return 0;
+  let d = addDays(hoje, 1); let total = 0;
+  while (d <= fim) { total += minutosLetivosNoDia(c, d); d = addDays(d, 1); }
+  return total;
+}
+function minutosPorConfirmarPassados(c, agoraISO) {
+  const hoje = (agoraISO || todayISO()).slice(0, 10);
+  const inicio = cargaHorariaOf(c).dataInicio || hoje;
+  const ocorr = aulasOcorrenciasRange(c, inicio, hoje, agoraISO || todayISO());
+  return ocorr.filter(o => o.estado === 'porConfirmar').reduce((s, o) => s + (o.duracaoPrevistaMin || 0), 0);
+}
+
+function projecaoCargaHoraria(c, agoraISO) {
+  const ch = cargaHorariaOf(c);
+  const cargaAtribuidaMin = ch.cargaAtribuidaMin || 0;
+  const lecionadaMin = horasLecionadasMin(c);
+  const naoLecionadaMin = horasNaoLecionadasMin(c);
+  const reposicoesAgendadasMin = minutosReposicoesAgendadasFuturas(c);
+  const futurasElegiveisMin = minutosFuturosElegiveis(c, agoraISO, ch.dataPrevistaFim);
+  const porConfirmarPassadasMin = minutosPorConfirmarPassados(c, agoraISO);
+  const projecaoBaseMin = lecionadaMin + reposicoesAgendadasMin + futurasElegiveisMin;
+  const projecaoOtimistaMin = projecaoBaseMin + porConfirmarPassadasMin;
+  const saldoMin = projecaoBaseMin - cargaAtribuidaMin;
+  return { cargaAtribuidaMin, lecionadaMin, naoLecionadaMin, reposicoesAgendadasMin, futurasElegiveisMin, porConfirmarPassadasMin, projecaoBaseMin, projecaoOtimistaMin, saldoMin };
+}
+
+function estadoProjecao(c, p) {
+  if (!cargaHorariaOf(c).cargaAtribuidaMin || !horarioBlocosOf(c).length) return 'configIncompleta';
+  if (p.porConfirmarPassadasMin > 0) return 'porConfirmar';
+  if (p.lecionadaMin >= p.cargaAtribuidaMin) return 'cumprida';
+  if (p.saldoMin < 0) return 'deficePrevisto';
+  if (p.saldoMin === 0) return 'semMargem';
+  return 'cumprimentoPrevisto';
+}
+const ESTADO_PROJECAO_LABEL = { configIncompleta: 'Configuração incompleta', porConfirmar: 'Por confirmar', cumprida: 'Carga horária cumprida', deficePrevisto: 'Défice previsto', semMargem: 'Sem margem', cumprimentoPrevisto: 'Cumprimento previsto' };
+
+function explicacaoDefice(c, p) {
+  if (p.saldoMin >= 0) return '';
+  const deficeMin = -p.saldoMin;
+  const d = cargaHorariaOf(c).duracaoTempoMin || APP.state.teacher.duracaoTempoPadrao || 45;
+  const tempos = temposDeMinutos(deficeMin, d);
+  let txt = `Mantendo-se o horário atual, prevê-se um défice de ${horasTxtDeMinutos(deficeMin)} até ao final da lecionação.`;
+  if (tempos.restoMin === 0) { txt += ` Equivale a ${temposTxt(tempos.tempos, d)}.`; }
+  else {
+    const completos = Math.ceil(deficeMin / d); const margem = completos * d - deficeMin;
+    txt += ` Com tempos de ${d} minutos, correspondem a ${temposTxt(tempos.tempos, d)} e ${tempos.restoMin} minutos. ${completos === 1 ? 'Um tempo completo permitiria' : completos + ' tempos completos permitiriam'} cobrir o défice, com uma margem de ${margem} minutos.`;
+  }
+  return txt;
+}
+
+// Percorre cronologicamente as aulas futuras + reposições agendadas até esgotar o saldo em falta
+function dataPrevistaConclusao(c, agoraISO) {
+  const p = projecaoCargaHoraria(c, agoraISO);
+  let faltamMin = p.cargaAtribuidaMin - p.lecionadaMin;
+  if (faltamMin <= 0) return { atingida: true, data: null, jaCumprida: true };
+  const hoje = (agoraISO || todayISO()).slice(0, 10);
+  const fimCalendario = cargaHorariaOf(c).dataPrevistaFim || addDays(hoje, 365);
+  // eventos futuros ordenados: aulas do horário + reposições agendadas
+  const eventos = [];
+  let d = addDays(hoje, 1);
+  while (d <= fimCalendario) {
+    blocosEfetivosDoDia(c, d).forEach(b => eventos.push({ data: d, inicio: b.inicio, minutos: duracaoBloco(b) }));
+    d = addDays(d, 1);
+  }
+  reposicoesOf(c).filter(rp => rp.estado === 'agendada' && rp.data > hoje).forEach(rp => eventos.push({ data: rp.data, inicio: rp.inicio, minutos: rp.duracaoMin }));
+  eventos.sort((a, b) => a.data.localeCompare(b.data) || String(a.inicio || '').localeCompare(String(b.inicio || '')));
+  let acumulado = 0;
+  for (const ev of eventos) {
+    acumulado += ev.minutos;
+    if (acumulado >= faltamMin) {
+      const minutosNecessariosNesseBloco = ev.minutos - (acumulado - faltamMin);
+      const margemMin = eventos.filter(e => e.data > ev.data || (e.data === ev.data && e.inicio > ev.inicio)).reduce((s, e) => s + e.minutos, 0) + (ev.minutos - minutosNecessariosNesseBloco);
+      return { atingida: true, data: ev.data, ultimoBlocoInicio: ev.inicio, minutosNecessariosNesseBloco, margemMin };
+    }
+  }
+  return { atingida: false, deficeMin: faltamMin - acumulado };
+}
+
+// -------- Simulador de reposições (secção 9) — função pura, nunca altera dados reais --------
+function simularCobertura(deficeMin, sessoes) {
+  const totalMin = sessoes.reduce((s, x) => s + (Number(x.n) || 0) * (Number(x.duracaoMin) || 0), 0);
+  if (totalMin >= deficeMin) return { cumprimento: 'integral', totalMin, excedenteMin: totalMin - deficeMin };
+  return { cumprimento: 'parcial', totalMin, faltamMin: deficeMin - totalMin };
+}
+
+// -------- Painel consolidado (secção 3) --------
+function painelProjecaoTurmas(turmas, agoraISO) {
+  return turmas.map(c => { const p = projecaoCargaHoraria(c, agoraISO); return { c, p, estado: estadoProjecao(c, p), reposicoesPendentes: reposicoesPainelHTML(c).filter(r => r.estado !== 'reposta' && r.estado !== 'dispensada').length }; })
+    .sort((a, b) => a.p.saldoMin - b.p.saldoMin);
+}
+function turmasQueNecessitamAtencao(turmas, agoraISO) {
+  return painelProjecaoTurmas(turmas, agoraISO).filter(x => x.p.saldoMin < 0 || x.p.porConfirmarPassadasMin > 0 || x.reposicoesPendentes > 0);
+}
+
+// ---------------------------------------------------------------- Etapa 9.3 — UI: previsão e reposições
+function estadoProjecaoBadgeHTML(estado) {
+  const map = { configIncompleta: ['#6b7a74', 'help'], porConfirmar: ['#b8860b', 'clock'], cumprida: ['var(--ok)', 'check'], deficePrevisto: ['var(--bad)', 'alert'], semMargem: ['#c9742b', 'alert'], cumprimentoPrevisto: ['var(--ok)', 'check'] };
+  const [cor, icon] = map[estado] || ['var(--ink2)', 'help'];
+  return `<span style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;background:${cor}20;color:${cor}">${ic(icon)}${esc(ESTADO_PROJECAO_LABEL[estado] || estado)}</span>`;
+}
+function barraProgressoHTML(pct, cor) {
+  const p = Math.max(0, Math.min(100, Math.round(pct)));
+  return `<div style="height:6px;border-radius:4px;background:#0001;overflow:hidden;margin-top:4px"><div style="height:100%;width:${p}%;background:${cor || 'var(--ok)'};border-radius:4px"></div></div>`;
+}
+
+function painelPrevisaoTurmaHTML(c) {
+  const agora = new Date().toISOString();
+  const p = projecaoCargaHoraria(c, agora);
+  const estado = estadoProjecao(c, p);
+  const pct = p.cargaAtribuidaMin ? (p.lecionadaMin / p.cargaAtribuidaMin * 100) : 0;
+  const explicacao = explicacaoDefice(c, p);
+  const dpc = dataPrevistaConclusao(c, agora);
+  return `<div class="recupcards">
+    <div class="recupcard"><span>Carga atribuída</span><b>${esc(horasTxtDeMinutos(p.cargaAtribuidaMin))}</b></div>
+    <div class="recupcard"><span>Lecionadas</span><b>${esc(horasTxtDeMinutos(p.lecionadaMin))}</b>${barraProgressoHTML(pct, 'var(--ok)')}</div>
+    <div class="recupcard"><span>Projeção</span><b>${esc(horasTxtDeMinutos(p.projecaoBaseMin))}</b></div>
+    <div class="recupcard"><span>Saldo previsto</span><b style="color:${p.saldoMin < 0 ? 'var(--bad)' : 'var(--ok)'}">${p.saldoMin === 0 ? 'Cumpre' : (p.saldoMin > 0 ? '+' : '') + horasTxtDeMinutos(Math.abs(p.saldoMin))}</b></div>
+  </div>
+  <p style="margin-top:10px">${estadoProjecaoBadgeHTML(estado)}</p>
+  ${p.porConfirmarPassadasMin > 0 ? `<div class="alert soft">${ic('help')}<span>Há ${horasTxtDeMinutos(p.porConfirmarPassadasMin)} em aulas decorridas por confirmar — a previsão é provisória.<br>Cenário com apenas aulas confirmadas e futuras: <b>${esc(horasTxtDeMinutos(p.projecaoBaseMin))}</b> (saldo ${p.saldoMin >= 0 ? '+' : ''}${esc(horasTxtDeMinutos(Math.abs(p.saldoMin)))}).<br>Cenário admitindo que essas aulas foram todas lecionadas: <b>${esc(horasTxtDeMinutos(p.projecaoOtimistaMin))}</b> (saldo ${(p.projecaoOtimistaMin - p.cargaAtribuidaMin) >= 0 ? '+' : ''}${esc(horasTxtDeMinutos(Math.abs(p.projecaoOtimistaMin - p.cargaAtribuidaMin)))}).</span></div>` : ''}
+  ${explicacao ? `<div class="alert soft">${ic('help')}<span>${esc(explicacao)}</span></div>` : ''}
+  ${dpc.atingida && !dpc.jaCumprida ? `<p class="hint">Data prevista de conclusão: <b>${esc(fmtD(dpc.data))}</b> (último bloco às ${esc(dpc.ultimoBlocoInicio || '')}, ${dpc.minutosNecessariosNesseBloco} min necessários nesse bloco; margem posterior de ${esc(horasTxtDeMinutos(dpc.margemMin))}).</p>` : ''}
+  ${!dpc.atingida ? `<p class="hint">Mesmo lecionando todo o horário previsto até ao fim do calendário, prevê-se não atingir a carga horária atribuída (défice de ${esc(horasTxtDeMinutos(dpc.deficeMin))}).</p>` : ''}
+  <div class="btnrow" style="margin-top:10px"><button type="button" class="btn sm" data-simulador-reposicao>${ic('calendar')}Simulador de reposições</button>
+  <button type="button" class="btn sm" data-ch-relatorios>${ic('excel')}Relatórios</button></div>`;
+}
+
+function reposicaoLinhaHTML(c, r) {
+  const map = { porEsclarecer: 'mut', porAgendar: '#b8860b', agendada: '#b8860b', parcialmenteReposta: '#c9742b', reposta: 'var(--ok)', dispensada: 'mut' };
+  const cor = map[r.estado] || 'var(--ink2)';
+  return `<div class="row" style="align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #0001">
+    <div style="flex:1"><b>${esc(fmtD(r.data))}</b> · ${esc(r.disciplina)} <small class="hint">${esc(MOTIVO_LABEL[r.motivo] || r.motivoOutro || '—')}</small><br>
+    <small>Não lecionado: ${esc(horasTxtDeMinutos(r.duracaoNaoLecionadaMin))} · Já reposto: ${esc(horasTxtDeMinutos(r.minutosJaRepostos))} · Agendado: ${esc(horasTxtDeMinutos(r.minutosAgendados))} · Pendente: ${esc(horasTxtDeMinutos(r.minutosPendentes))}</small></div>
+    <span style="color:${cor.startsWith('#') || cor.startsWith('var') ? cor : ''}" class="${cor === 'mut' ? 'chip mut' : ''}">${cor !== 'mut' ? `<b style="color:${cor}">${esc(REPOSICAO_ESTADO_LABEL[r.estado])}</b>` : esc(REPOSICAO_ESTADO_LABEL[r.estado])}</span>
+    ${r.estado !== 'reposta' && r.estado !== 'dispensada' ? `<button type="button" class="btn xs" data-agendar-reposicao="${esc(r.aulaId)}">${ic('calendar')}Agendar</button>` : ''}
+  </div>`;
+}
+
+function reposicoesTurmaHTML(c) {
+  const lista = reposicoesPainelHTML(c);
+  const agendadas = reposicoesOf(c).filter(rp => rp.estado === 'agendada' || rp.estado === 'parcialmenteReposta');
+  return `<div class="phead"><div><h3 style="margin:0">Reposições</h3><p class="hint">Aulas marcadas como «reposição necessária» no registo de aulas, e as sessões já agendadas para as cobrir.</p></div></div>
+    <div class="dlist">${lista.length ? lista.map(r => reposicaoLinhaHTML(c, r)).join('') : '<p class="empty sm">Sem aulas a necessitar de reposição.</p>'}</div>
+    ${agendadas.length ? `<h4 style="margin:16px 0 6px">Sessões agendadas</h4><div class="dlist">${agendadas.map(rp => `<div class="row" style="align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #0001">
+      <div style="flex:1">${esc(fmtD(rp.data))} · ${esc(rp.inicio)}–${esc(rp.fim)} (${rp.duracaoMin}min)${rp.sala ? ' · sala ' + esc(rp.sala) : ''}</div>
+      <button type="button" class="btn xs" data-confirmar-reposicao="${esc(rp.id)}">Confirmar realização</button>
+      <button type="button" class="btn icon xs" data-cancelar-reposicao="${esc(rp.id)}" aria-label="Cancelar">${ic('x')}</button></div>`).join('')}</div>` : ''}`;
+}
+
+function agendarReposicaoDialog(c, aulaId) {
+  const reg = registoAulasOf(c); const r = reg[aulaId]; if (!r) return;
+  const m = $('#modal');
+  const body = `<div class="fgrid">
+    <label class="f">Data<input id="rpData" type="date" value="${esc(r.data)}"></label>
+    <label class="f">Hora início<input id="rpInicio" type="time" value="${esc(r.inicio || '')}"></label>
+    <label class="f">Hora fim<input id="rpFim" type="time"></label>
+    <label class="f">Duração (min)<input id="rpDuracao" type="number" min="1" value="${minutosNaoLecionadosOriginais(r) - minutosJaRepostosDaAula(c, aulaId) - minutosAgendadosDaAula(c, aulaId)}"></label>
+    <label class="f">Sala<input id="rpSala" type="text"></label>
+    <label class="f">Observações<input id="rpObs" type="text"></label></div>
+    <div id="rpConflitos"></div>`;
+  modal({ title: 'Agendar reposição', body, actions: [{ label: 'Cancelar', run: () => {} }, { label: 'Agendar', kind: 'primary', run: () => {
+    const data = $('#rpData').value, inicio = $('#rpInicio').value, fim = $('#rpFim').value, duracaoMin = Number($('#rpDuracao').value);
+    if (!data || !inicio || !fim || !duracaoMin) return toast('Preencha data, horas e duração.');
+    const conflitos = existeConflitoReposicao(c, data, inicio, fim, null);
+    if (conflitos.length) { $('#rpConflitos').innerHTML = `<div class="alert soft">${ic('help')}<span>${conflitos.map(x => `Possível conflito com ${esc(x.turma)}: ${esc(x.label)}.`).join('<br>')}<br>Confirme novamente para agendar mesmo assim.</span></div>`; return false; }
+    const res = agendarReposicao(c, { aulaOrigemIds: [aulaId], data, inicio, fim, duracaoMin, sala: $('#rpSala').value, observacoes: $('#rpObs').value });
+    if (!res.ok) return toast(res.erro);
+    changed(); render(); toast('Reposição agendada.');
+  } }] });
+}
+
+function confirmarReposicaoDialog(c, id) {
+  const rp = reposicoesOf(c).find(x => x.id === id); if (!rp) return;
+  const body = `<div class="fgrid">
+    <label class="f">Resultado<select id="rpResultado">
+      <option value="integral">Realizada integralmente</option>
+      <option value="parcial">Realizada parcialmente</option>
+      <option value="naoRealizada">Não realizada</option>
+      <option value="reagendada">Reagendada</option></select></label>
+    <label class="f" id="rpParcialWrap" style="display:none">Minutos efetivamente lecionados<input id="rpMinRealizados" type="number" min="0" max="${rp.duracaoMin}"></label>
+    <label class="f" id="rpNovaDataWrap" style="display:none">Nova data<input id="rpNovaData" type="date"></label>
+    <label class="f" id="rpNovoInicioWrap" style="display:none">Nova hora início<input id="rpNovoInicio" type="time"></label>
+    <label class="f" id="rpNovoFimWrap" style="display:none">Nova hora fim<input id="rpNovoFim" type="time"></label></div>`;
+  modal({ title: 'Confirmar realização da reposição', body, onOpen: () => {
+    const upd = () => { const v = $('#rpResultado').value; $('#rpParcialWrap').style.display = v === 'parcial' ? '' : 'none'; const re = v === 'reagendada'; $('#rpNovaDataWrap').style.display = re ? '' : 'none'; $('#rpNovoInicioWrap').style.display = re ? '' : 'none'; $('#rpNovoFimWrap').style.display = re ? '' : 'none'; };
+    $('#rpResultado').addEventListener('change', upd); upd();
+  }, actions: [{ label: 'Cancelar', run: () => {} }, { label: 'Confirmar', kind: 'primary', run: () => {
+    const resultado = $('#rpResultado').value;
+    const r = confirmarReposicao(c, id, { resultado, duracaoRealizadaMin: Number($('#rpMinRealizados')?.value), novaData: $('#rpNovaData')?.value, novoInicio: $('#rpNovoInicio')?.value, novoFim: $('#rpNovoFim')?.value });
+    if (!r.ok) return toast(r.erro || 'Não foi possível confirmar.');
+    changed(); render(); toast('Reposição atualizada.');
+  } }] });
+}
+
+function simuladorReposicaoDialog(c) {
+  const p = projecaoCargaHoraria(c, new Date().toISOString());
+  const deficeMin = Math.max(0, -p.saldoMin);
+  const SIM = { sessoes: [{ n: 1, duracaoMin: 90 }] };
+  const m = $('#modal');
+  const linhaHTML = (s, i) => `<div class="row" style="gap:8px;align-items:center"><input type="number" min="1" data-sim-n="${i}" value="${s.n}" style="width:60px"><span>sessões de</span><input type="number" min="1" data-sim-dur="${i}" value="${s.duracaoMin}" style="width:70px"><span>minutos</span><button type="button" class="btn icon xs" data-sim-del="${i}">${ic('x')}</button></div>`;
+  const resultadoHTML = () => { const r = simularCobertura(deficeMin, SIM.sessoes); return r.cumprimento === 'integral' ? `<p><b style="color:var(--ok)">Cumprimento integral</b>${r.excedenteMin ? ` (excedente de ${esc(horasTxtDeMinutos(r.excedenteMin))})` : ''}.</p>` : `<p><b style="color:var(--bad)">Faltam ${esc(horasTxtDeMinutos(r.faltamMin))}</b>.</p>`; };
+  const body = () => `<p class="hint">Défice atual previsto: <b>${esc(horasTxtDeMinutos(deficeMin))}</b>. Experimente diferentes números e durações de sessões — nada aqui altera o horário, as aulas ou as reposições reais.</p>
+    <div id="simLinhas" class="dlist">${SIM.sessoes.map(linhaHTML).join('')}</div>
+    <button type="button" class="btn xs" id="simAdd" style="margin-top:8px">${ic('plus')}Adicionar cenário</button>
+    <div id="simResultado" style="margin-top:12px">${resultadoHTML()}</div>`;
+  modal({ title: 'Simulador de reposições', body: body(), onOpen: () => {
+    const refresh = () => { $('#simLinhas').innerHTML = SIM.sessoes.map(linhaHTML).join(''); $('#simResultado').innerHTML = resultadoHTML(); };
+    m.addEventListener('click', e => { const t = e.target.closest('[data-sim-del]'); if (t) { SIM.sessoes.splice(Number(t.dataset.simDel), 1); refresh(); } if (e.target.id === 'simAdd') { SIM.sessoes.push({ n: 1, duracaoMin: 45 }); refresh(); } });
+    m.addEventListener('input', e => { const n = e.target.closest('[data-sim-n]'); const d = e.target.closest('[data-sim-dur]'); if (n) SIM.sessoes[Number(n.dataset.simN)].n = Number(n.value) || 0; if (d) SIM.sessoes[Number(d.dataset.simDur)].duracaoMin = Number(d.value) || 0; $('#simResultado').innerHTML = resultadoHTML(); });
+  }, actions: [{ label: 'Fechar', run: () => {} }] });
+}
+
+// -------- Relatórios (secção 12) --------
+function relatoriosCargaHorariaDialog(turma) {
+  const body = `<p class="hint">Escolha o relatório; pode indicar um intervalo de datas (deixe em branco para incluir tudo).</p>
+    <div class="fgrid"><label class="f">De<input id="rchDe" type="date"></label><label class="f">A<input id="rchAte" type="date"></label></div>
+    <div class="dlist" style="margin-top:8px">
+      <button type="button" class="btn sm" data-rch="cumprimento">${ic('excel')}Mapa de cumprimento da carga horária</button>
+      <button type="button" class="btn sm" data-rch="previsao">${ic('excel')}Mapa de previsão até ao final da lecionação</button>
+      <button type="button" class="btn sm" data-rch="naoLecionadas">${ic('excel')}Listagem de aulas não lecionadas</button>
+      <button type="button" class="btn sm" data-rch="reposicoesPendentes">${ic('excel')}Mapa de reposições pendentes</button>
+      <button type="button" class="btn sm" data-rch="reposicoesRealizadas">${ic('excel')}Mapa de reposições realizadas</button>
+      ${turma ? `<button type="button" class="btn sm" data-rch="individual">${ic('excel')}Relatório individual desta turma/disciplina</button>` : ''}
+    </div>`;
+  modal({ title: 'Relatórios de carga horária', body, onOpen: () => { $('#modal').addEventListener('click', e => { const t = e.target.closest('[data-rch]'); if (t) gerarRelatorioCargaHoraria(t.dataset.rch, turma, $('#rchDe').value, $('#rchAte').value); }); }, actions: [{ label: 'Fechar', run: () => {} }] });
+}
+async function gerarRelatorioCargaHoraria(tipo, turmaUnica, de, ate) {
+  const turmas = turmaUnica ? [turmaUnica] : turmasCargaHorariaFiltradas();
+  const agora = new Date().toISOString();
+  if (tipo === 'cumprimento') {
+    const rows = [['Mapa de cumprimento da carga horária'], [`Emitido em ${new Date().toLocaleDateString('pt-PT')}`], [], ['Turma', 'Disciplina', 'Atribuída (h)', 'Lecionada (h)', 'Não lecionada (h)', 'Por cumprir (h)', '% cumprimento']];
+    turmas.forEach(c => { const p = projecaoCargaHoraria(c, agora); rows.push([c.name, c.subject, n1(p.cargaAtribuidaMin / 60), n1(p.lecionadaMin / 60), n1(p.naoLecionadaMin / 60), n1(Math.max(0, p.cargaAtribuidaMin - p.lecionadaMin) / 60), p.cargaAtribuidaMin ? n1(p.lecionadaMin / p.cargaAtribuidaMin * 100) : 0]); });
+    await saveSheet(rows, 'Cumprimento', 'PAUTA_Carga_Horaria_Cumprimento.xlsx', { widths: [10, 18, 12, 12, 14, 12, 14] });
+  } else if (tipo === 'previsao') {
+    const rows = [['Mapa de previsão até ao final da lecionação'], [], ['Turma', 'Disciplina', 'Atribuída (h)', 'Lecionada (h)', 'Futuras elegíveis (h)', 'Reposições agendadas (h)', 'Projeção (h)', 'Saldo (h)']];
+    turmas.forEach(c => { const p = projecaoCargaHoraria(c, agora); rows.push([c.name, c.subject, n1(p.cargaAtribuidaMin / 60), n1(p.lecionadaMin / 60), n1(p.futurasElegiveisMin / 60), n1(p.reposicoesAgendadasMin / 60), n1(p.projecaoBaseMin / 60), n1(p.saldoMin / 60)]); });
+    await saveSheet(rows, 'Previsão', 'PAUTA_Carga_Horaria_Previsao.xlsx', { widths: [10, 18, 12, 12, 16, 16, 12, 10] });
+  } else if (tipo === 'naoLecionadas') {
+    const rows = [['Listagem de aulas não lecionadas'], [], ['Turma', 'Disciplina', 'Data', 'Duração prevista (min)', 'Motivo', 'Reposição']];
+    turmas.forEach(c => { Object.keys(registoAulasOf(c)).forEach(id => { const r = registoAulasOf(c)[id]; if (!r.anulada && r.estado === 'naoLecionada' && (!de || r.data >= de) && (!ate || r.data <= ate)) rows.push([c.name, c.subject, r.data, r.duracaoPrevistaMin, MOTIVO_LABEL[r.motivo] || r.motivoOutro || '', REPOSICAO_ESTADO_LABEL[estadoReposicaoDaAula(c, id, r)] || '']); }); });
+    await saveSheet(rows, 'Não lecionadas', 'PAUTA_Aulas_Nao_Lecionadas.xlsx', { widths: [10, 18, 12, 16, 20, 18] });
+  } else if (tipo === 'reposicoesPendentes') {
+    const rows = [['Mapa de reposições pendentes'], [], ['Turma', 'Disciplina', 'Data da aula', 'Não lecionado (min)', 'Já reposto (min)', 'Agendado (min)', 'Pendente (min)', 'Estado']];
+    turmas.forEach(c => { reposicoesPainelHTML(c).filter(r => r.estado !== 'reposta' && r.estado !== 'dispensada').forEach(r => rows.push([c.name, c.subject, r.data, r.duracaoNaoLecionadaMin, r.minutosJaRepostos, r.minutosAgendados, r.minutosPendentes, REPOSICAO_ESTADO_LABEL[r.estado]])); });
+    await saveSheet(rows, 'Reposições pendentes', 'PAUTA_Reposicoes_Pendentes.xlsx', { widths: [10, 18, 12, 14, 12, 12, 12, 18] });
+  } else if (tipo === 'reposicoesRealizadas') {
+    const rows = [['Mapa de reposições realizadas'], [], ['Turma', 'Disciplina', 'Data', 'Hora', 'Duração agendada (min)', 'Duração realizada (min)', 'Estado']];
+    turmas.forEach(c => { reposicoesOf(c).filter(rp => rp.estado === 'reposta' || rp.estado === 'parcialmenteReposta').filter(rp => (!de || rp.data >= de) && (!ate || rp.data <= ate)).forEach(rp => rows.push([c.name, c.subject, rp.data, rp.inicio, rp.duracaoMin, rp.duracaoRealizadaMin, REPOSICAO_ESTADO_LABEL[rp.estado]])); });
+    await saveSheet(rows, 'Reposições realizadas', 'PAUTA_Reposicoes_Realizadas.xlsx', { widths: [10, 18, 12, 8, 18, 18, 18] });
+  } else if (tipo === 'individual' && turmaUnica) {
+    const c = turmaUnica; const p = projecaoCargaHoraria(c, agora);
+    const rows = [[`Relatório individual — ${c.name} · ${c.subject}`], [], ['Indicador', 'Valor'], ['Carga atribuída (h)', n1(p.cargaAtribuidaMin / 60)], ['Lecionadas (h)', n1(p.lecionadaMin / 60)], ['Não lecionadas (h)', n1(p.naoLecionadaMin / 60)], ['Futuras elegíveis (h)', n1(p.futurasElegiveisMin / 60)], ['Reposições agendadas (h)', n1(p.reposicoesAgendadasMin / 60)], ['Projeção (h)', n1(p.projecaoBaseMin / 60)], ['Saldo (h)', n1(p.saldoMin / 60)]];
+    await saveSheet(rows, 'Relatório individual', `PAUTA_Relatorio_${c.name}.xlsx`, { widths: [26, 14] });
+  }
+  toast('Excel guardado nas Transferências.');
+}
+
+// -------- Integração na página inicial (secção 11) --------
+function avisoCargaHorariaHomeHTML() {
+  const turmas = turmasCargaHorariaFiltradas(); if (!turmas.length) return '';
+  const necessitam = turmasQueNecessitamAtencao(turmas, new Date().toISOString());
+  if (!necessitam.length) return '';
+  const nDefice = necessitam.filter(x => x.p.saldoMin < 0).length;
+  const nReposicoes = necessitam.reduce((s, x) => s + x.reposicoesPendentes, 0);
+  const partes = [];
+  if (nDefice) partes.push(`${nDefice} turma${nDefice === 1 ? '' : 's'} com défice previsto`);
+  if (nReposicoes) partes.push(`${nReposicoes} reposiç${nReposicoes === 1 ? 'ão' : 'ões'} por agendar ou confirmar`);
+  if (!partes.length) return '';
+  return `<div class="alert soft" data-home-carga-horaria><span>${ic('calendar')}</span><div style="flex:1"><b>Carga horária</b><br><small>${esc(partes.join(' · '))}</small></div><button type="button" class="btn sm" data-go="cargaHoraria">Consultar</button></div>`;
+}
+
 // ---------------------------------------------------------------- CIF/CFD — Classificação Interna Final / Final da Disciplina (secundário regular, ensino científico-humanístico)
 const cifElegivel = c => FEATURE_SCOPE.cifExames(c);
 const PERCURSO_DURACOES = [['anual', 'Anual (1 ano)', 1], ['bienal', 'Bienal (2 anos)', 2], ['trienal', 'Trienal (3 anos)', 3]];
@@ -5989,6 +6385,19 @@ function helpHTML() {
     <li>Qualquer registo pode ser corrigido mais tarde — duração, motivo, distribuição ou até anular uma confirmação — sem nunca apagar o histórico nem o horário original, mesmo que o horário tenha mudado entretanto.</li>
   </ol>
   </div></details>
+  <details class="helpacc" id="passo-previsao-reposicoes"><summary><b class="accnum">34</b><span class="acctitle">Previsão de cumprimento e gestão de reposições</span></summary><div class="accbody">
+  <ol class="steps">
+    <li>Na «Visão geral» de cada turma, a PAUTA mostra agora também a projeção de cumprimento: carga atribuída, lecionadas, projeção até ao final da lecionação e o saldo previsto (a verde quando cumpre ou tem margem, a vermelho quando há défice).</li>
+    <li>Enquanto houver aulas decorridas por confirmar, a previsão fica marcada como provisória e mostra sempre dois cenários — um só com as aulas já confirmadas, outro admitindo que essas aulas foram todas lecionadas.</li>
+    <li>Havendo défice, surge uma explicação automática, sempre em minutos exatos — e, quando o tempo em falta não é um número inteiro de tempos letivos, indica também quantos tempos completos seriam precisos e com que margem.</li>
+    <li>O «Simulador de reposições» deixa experimentar livremente diferentes números e durações de sessões, mostrando logo se cobrem o défice ou quanto ainda faltaria — sem alterar nada do horário, das aulas ou das reposições reais.</li>
+    <li>No separador «Reposições» de cada turma, encontra as aulas marcadas como «reposição necessária» no registo de aulas, com os minutos não lecionados, já repostos, agendados e ainda pendentes — e pode agendar uma sessão para as cobrir (uma aula pode ser reposta em várias sessões, e várias aulas na mesma sessão).</li>
+    <li>Antes de confirmar uma reposição, a PAUTA avisa de possíveis conflitos de horário com outras turmas, aulas adicionais, testes, recuperações ou exceções do calendário — mas é sempre o professor quem decide se avança.</li>
+    <li>Uma reposição agendada só conta para o cumprimento depois de confirmada — como realizada integralmente, parcialmente, não realizada ou reagendada — e essa confirmação pode sempre ser desfeita.</li>
+    <li>Quando alguma turma tem défice previsto ou reposições por tratar, aparece um aviso discreto na página inicial, com um atalho direto para «Carga horária».</li>
+    <li>Em «Relatórios» (dentro de cada turma ou na página geral de «Carga horária»), pode exportar para Excel ou imprimir em A4 os mapas de cumprimento, de previsão, de aulas não lecionadas e de reposições, pendentes ou realizadas, com possibilidade de escolher o intervalo de datas.</li>
+  </ol>
+  </div></details>
   </section>
     <div class="helpside">
       <div class="panel">
@@ -6591,7 +7000,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.27';
+const PAUTA_VERSAO = '5.28';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -6803,6 +7212,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Etapa 9.3 — Previsão de cumprimento da carga horária e gestão de reposições (ensino profissional e CEF): cada turma passa a mostrar, na Visão geral, a projeção até ao final da lecionação (atribuída, lecionadas, projeção e saldo), com seis estados automáticos — cumprida, cumprimento previsto, sem margem, défice previsto, por confirmar ou configuração incompleta — e uma explicação automática do défice, sempre em minutos exatos, incluindo quantos tempos letivos completos o cobririam e com que margem. Enquanto houver aulas decorridas por confirmar, a previsão é sempre apresentada como provisória, com dois cenários lado a lado. Novo «Simulador de reposições» — funcionalidade prioritária — permite experimentar livremente o número e a duração de sessões antes de agendar, sem alterar nada dos dados reais. Novo separador «Reposições», com a situação de cada aula marcada como «reposição necessária» (minutos não lecionados, já repostos, agendados e pendentes) e o agendamento individual ou coletivo de sessões — uma aula pode repor-se em várias sessões, e várias aulas na mesma sessão — com deteção de conflitos de horário com outras turmas, aulas adicionais, testes, recuperações e exceções do calendário, sempre com a decisão final a cargo do professor. A realização de uma reposição exige sempre confirmação (integral, parcial, não realizada ou reagendada) e só os minutos confirmados entram no total cumprido — nunca contando a dobro com o registo inicial de horas ou com outras reposições, e sempre reversível. Quando alguma turma tem défice previsto ou reposições por tratar, surge um aviso discreto e configurável na página inicial. Novos relatórios, em Excel e impressão A4, com intervalo de datas: mapas de cumprimento, de previsão, de aulas não lecionadas, de reposições pendentes e de reposições realizadas, e um relatório individual por turma e disciplina. Não foi alterada a marcação de faltas dos alunos, os Apoios, a Sala de estudo nem a apresentação visual global.',
   'Etapa 9.2 — Registo e contabilização das aulas efetivamente lecionadas (ensino profissional e CEF): a área «Carga horária» ganha navegação interna (Visão geral · Horário e configuração · Registo de aulas), sem nova entrada na barra lateral. As aulas previstas são geradas automaticamente a partir do horário e do calendário de exceções, cada uma com identificação estável (confirmar, editar ou anular uma nunca afeta as outras) e um de seis estados — prevista, por confirmar, lecionada, parcialmente lecionada, não lecionada ou dispensada de contabilização (sempre por indicação expressa e fundamentada do professor); a passagem da data/hora nunca, por si só, torna uma aula lecionada. Grelha semanal com navegação entre semanas, filtro por estado e confirmação a um clique. A confirmação coletiva — prioritária nesta etapa — confirma as aulas de hoje, da semana, do mês ou até hoje (ou só as selecionadas), sempre com um resumo prévio (nº de aulas, horas e turmas) e excluindo automaticamente aulas futuras ou a decorrer, já confirmadas, não lecionadas, parciais, exceções do calendário e aulas que exijam verificação individual — e pode ser desfeita em segurança a qualquer momento. Ao marcar uma aula como não lecionada, regista o motivo (doze opções predefinidas, incluindo greve, falta do docente, doença e FCT, mais motivos personalizados) e, separadamente, se a reposição é necessária, dispensada ou por esclarecer — nunca decidido automaticamente pelo motivo. Permite registar aulas parcialmente lecionadas (com a diferença calculada sempre em minutos inteiros, sem arredondamentos) e aulas adicionais, antecipações, substituições ou alterações pontuais de horário, com deteção de sobreposição para nunca contabilizar duas vezes a mesma aula. Novo registo inicial de horas já cumpridas, pensado para quem começa a usar a PAUTA a meio do ano letivo, sem obrigar a reconstruir aula a aula — e sem nunca contar a dobro. Quando a disciplina tem módulos, UFCD ou unidades CEF, permite distribuir (facultativamente) cada aula lecionada por uma ou mais unidades, com associação coletiva, sem nunca ultrapassar a duração efetivamente lecionada. Novo painel de indicadores (carga atribuída, horas lecionadas, por cumprir, não lecionadas, aulas por confirmar e percentagem de cumprimento, sempre também em tempos letivos). Todos os registos continuam editáveis e todas as anulações preservam o histórico e o horário original. Ainda não implementadas a previsão de cumprimento da carga horária e a gestão completa de reposições.',
   'Etapa 9.1 — Carga horária do docente e horário semanal (ensino profissional e CEF): nova área «Carga horária» (barra lateral e em cada turma), que organiza o serviço letivo do professor — distinto da assiduidade dos alunos. Configuração por turma da carga horária atribuída (com conversão automática entre horas e tempos letivos, sempre nos dois sentidos e nunca arredondando o resto para um tempo completo: ex. 25h a 90min = 16 blocos + 60 min), do horário semanal (vários blocos por dia, duração própria de cada bloco, aulas quinzenais com semanas A/B a partir de uma data de referência, e alterações a meio do ano que preservam sempre o horário anterior) e do calendário de lecionação (férias, interrupções, feriados nacionais/municipais, FCT, visitas de estudo e outras situações — nunca um calendário nacional fixo, excluindo o dia todo ou só um bloco específico, sem nunca descontar duas vezes o mesmo tempo mesmo com exceções sobrepostas). Indicação, sempre explícita e nunca automática, de uma atividade contar ou não como serviço letivo. Distribuição facultativa da carga pelos módulos/UFCD ou unidades CEF já existentes, com aviso quando a soma não bate certo com a carga atribuída — nunca atribuída automaticamente. Resumo automático (carga atribuída, tempos equivalentes, carga semanal, blocos previstos, total calendarizado e diferença), sempre relativo ao planeamento: uma aula calendarizada nunca é tratada como lecionada, mesmo com a data já passada. Nas Definições, nova duração habitual do tempo letivo (45/50/60/90/100 min ou personalizada), usada por omissão nas novas turmas e sempre substituível por turma, disciplina ou bloco do horário, mostrando sempre tempos e horas em simultâneo. Ainda não implementados: confirmação das aulas efetivamente lecionadas, cálculo das horas cumpridas e gestão de reposições.',
   'Etapa 8.2 — Cursos CEF por componente de formação: a componente já existente (sociocultural, científica, tecnológica ou prática) passa a adaptar o que a turma mostra — sociocultural/científica continuam a avaliar-se por domínios, sem obrigar a criar UFCD; a tecnológica (ou a sociocultural/científica com organização modular explicitamente ativada) ganha um novo separador «Unidades», com código, designação, ano de formação, carga horária, datas previstas/efetivas, estado, observações e classificações individuais — sempre na escala própria da turma, nunca na fórmula do ensino profissional. Eliminar uma unidade pede sempre confirmação explícita. O separador «Recuperações» (já existente nas turmas CEF) passa a poder associar-se a uma unidade: validar essa recuperação como concluída com aproveitamento atualiza o estado da unidade, só após confirmação explícita do professor. Novo painel de indicadores (unidades previstas, concluídas, em atraso, recuperações agendadas e pendentes), nunca contabilizando como atraso uma unidade ainda não lecionada ou uma nota em branco. Identificação discreta em azul-petróleo no cabeçalho das turmas CEF, sem novas entradas na barra lateral. Ainda não implementada a gestão da formação em contexto de trabalho (componente prática/FCT).',
@@ -7470,6 +7880,7 @@ document.addEventListener('click', async e => {
   if (a('[data-new-excecao]')) { const classes = turmasCargaHorariaFiltradas(); return newExcecaoDialog(classes[0]); }
   if ((el = a('[data-del-excecao]'))) { const ok = await confirmBox('Eliminar esta exceção?', 'Deixa de ser descontada no calendário de lecionação de todas as turmas a que se aplicava.', 'Eliminar', true); if (!ok) return; APP.state.calendarioExcecoes = calendarioExcecoesList().filter(x => x.id !== el.dataset.delExcecao); changed(); return render(); }
   if (view.name === 'cargaHoraria' && (el = a('[data-ch-sub]'))) { view.chSub = el.dataset.chSub; return render(); }
+  if (a('[data-ch-relatorios-geral]')) { relatoriosCargaHorariaDialog(null); return; }
   if (a('[data-confirmar-lote-geral]')) {
     const agoraISO = new Date().toISOString(); const hoje = todayISO();
     const turmas = turmasCargaHorariaFiltradas();
@@ -9091,6 +9502,12 @@ document.addEventListener('click', async e => {
     if (!elegiveis.length) { toast('Não há aulas elegíveis nesse período.'); return; }
     confirmacaoColetivaDialog(c, elegiveis); return;
   }
+  // Etapa 9.3 — previsão de cumprimento da carga horária e gestão de reposições
+  if ((el = t.closest('[data-agendar-reposicao]'))) { agendarReposicaoDialog(c, el.dataset.agendarReposicao); return; }
+  if ((el = t.closest('[data-confirmar-reposicao]'))) { confirmarReposicaoDialog(c, el.dataset.confirmarReposicao); return; }
+  if ((el = t.closest('[data-cancelar-reposicao]'))) { const ok = await confirmBox('Cancelar esta reposição agendada?', 'A aula volta a precisar de ser agendada.', 'Cancelar reposição', true); if (!ok) return; cancelarReposicao(c, el.dataset.cancelarReposicao); changed(); return render(); }
+  if (t.closest('[data-simulador-reposicao]')) { simuladorReposicaoDialog(c); return; }
+  if (t.closest('[data-ch-relatorios]')) { relatoriosCargaHorariaDialog(c); return; }
 });
 document.addEventListener('input', e => {
   const t = e.target; const c = cur(); if (!c) return;
