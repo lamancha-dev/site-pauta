@@ -1001,6 +1001,14 @@ html.sidecollapsed .sidecollapsebtn .ic{transform:rotate(180deg)}
 .admissaobadge svg{width:12px;height:12px}
 .admissaobadge.bad{color:var(--bad)}
 .admissaobadge.warn{color:#c98a1f}
+.simbtn{all:unset;display:inline-flex;vertical-align:middle;margin-left:5px;cursor:pointer;color:var(--ink2);opacity:.55}
+.simbtn:hover{opacity:1;color:var(--pen)}
+.simbtn svg{width:12px;height:12px}
+.simrow{display:flex;align-items:center;gap:8px;margin:6px 0}
+.simcompare{display:flex;gap:16px;margin:10px 0}
+.simcompare>div{flex:1;background:var(--card2,#f4f1ea);border-radius:10px;padding:10px 12px}
+.simcompare b{display:block;font-size:11px;color:var(--ink2);text-transform:uppercase;letter-spacing:.03em;margin-bottom:3px}
+tr.scenatual td{background:#eef6ee}
 </style><script>window.pautaLib=(function(){const cache={};return function(key){if(!cache[key])cache[key]=(async()=>{const el=document.getElementById('lib-'+key);
 const bytes=Uint8Array.from(atob(el.textContent.trim()),c=>c.charCodeAt(0));if(!('DecompressionStream' in window))throw new Error('Navegador desatualizado: use o Chrome ou o Edge.');
 const blob=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).blob();return URL.createObjectURL(new Blob([blob],{type:'text/javascript'}));})().catch(e=>{delete cache[key];throw e;});return cache[key];};})();</script></head>
@@ -2563,8 +2571,8 @@ function cifEstadoLabel(r) { return r.estado === 'prevista' || r.estado === 'def
 function cifHTML(c) {
   if (!cifElegivel(c)) return '<div class="empty sm"><p>Esta área só está disponível em turmas do ensino secundário regular.</p></div>';
   view.cifSub ||= 'cif';
-  const nav = `<div class="cifsubnav"><button type="button" class="${view.cifSub === 'cif' ? 'on' : ''}" data-cif-sub="cif">Classificação interna final</button><button type="button" class="${view.cifSub === 'admissao' ? 'on' : ''}" data-cif-sub="admissao">Admissão a exame</button></div>`;
-  return nav + (view.cifSub === 'admissao' ? admissaoExameHTML(c) : cifInternaHTML(c));
+  const nav = `<div class="cifsubnav"><button type="button" class="${view.cifSub === 'cif' ? 'on' : ''}" data-cif-sub="cif">Classificação interna final</button><button type="button" class="${view.cifSub === 'admissao' ? 'on' : ''}" data-cif-sub="admissao">Admissão a exame</button><button type="button" class="${view.cifSub === 'simulador' ? 'on' : ''}" data-cif-sub="simulador">Simulador</button></div>`;
+  return nav + (view.cifSub === 'admissao' ? admissaoExameHTML(c) : view.cifSub === 'simulador' ? simuladorHTML(c) : cifInternaHTML(c));
 }
 function cifInternaHTML(c) {
   const p = percursoOf(c); const anos = percursoAnos(c); const anoAtual = anoAtualTurma(c);
@@ -2640,16 +2648,32 @@ const ESTADO_ADMISSAO_INFO = {
   verificacao: { label: 'Verificação individual', desc: 'Verificação individual — situação especial ou regime que exige análise própria.', cls: 'info' },
   naoAplicavel: { label: 'Não aplicável', desc: 'Esta disciplina ainda não está no ano terminal do seu percurso.', cls: '' },
 };
-/** Testa, através da própria calcularCIFdeAnos (nunca reimplementada), cada classificação inteira do ano terminal até encontrar
- * a mais baixa que reúne simultaneamente as duas condições classificativas. Devolve null quando faltam classificações anteriores. */
+/** Substitui, numa cópia da lista de anos do aluno, o valor do ano atual por um valor hipotético — nunca grava nada; usada quer
+ * pela admissão a exame quer pelo simulador para testar hipóteses através da mesma função real de cálculo. */
+function anosComHipotese(c, s, valor) {
+  const anoAtual = anoAtualTurma(c);
+  return cifAnosAluno(c, s).map(a => a.ano === anoAtual ? { ano: a.ano, valor, origem: 'proposta' } : a);
+}
+/** Recalcula a CIF/CFD do aluno substituindo o ano atual por uma classificação hipotética — delega sempre em calcularCIFdeAnos,
+ * nunca numa reprodução paralela da fórmula. O resultado nunca é apresentado como definitivo (é sempre uma hipótese/projeção). */
+function calcularHipotese(c, s, valor) {
+  const p = percursoOf(c); const anoAtual = anoAtualTurma(c);
+  return calcularCIFdeAnos(anosComHipotese(c, s, valor), { exame: exameConclusaoOf(c, s), situacaoEspecial: situacaoOf(c, s.id), terminal: anoAtual >= p.anoFim });
+}
+/** Verificação simples e única das duas condições cumulativas do regime de alunos internos — usada quer na admissão a exame
+ * real quer nas simulações, para nunca duplicar o limiar legal em dois sítios diferentes. */
+function cumpreCondicoes(cifValor, anualValor) {
+  return isNum(cifValor) && isNum(anualValor) && cifValor >= REGRA_ADMISSAO_ATUAL.cifMin && anualValor >= REGRA_ADMISSAO_ATUAL.anualTerminalMin;
+}
+/** Testa, através da própria calcularHipotese/calcularCIFdeAnos (nunca reimplementada), cada classificação inteira do ano
+ * terminal até encontrar a mais baixa que reúne simultaneamente as duas condições classificativas. Devolve null quando faltam
+ * classificações anteriores ao ano terminal. */
 function minimoAdmissaoExame(c, s) {
-  const p = percursoOf(c); const anoFim = p.anoFim;
-  const anosBase = cifAnosAluno(c, s).filter(a => a.ano !== anoFim);
-  if (anosBase.some(a => !isNum(a.valor))) return null;
-  const exame = exameConclusaoOf(c, s);
+  const p = percursoOf(c);
+  if (cifAnosAluno(c, s).some(a => a.ano !== p.anoFim && !isNum(a.valor))) return null;
   for (let v = REGRA_ADMISSAO_ATUAL.anualTerminalMin; v <= 20; v++) {
-    const r = calcularCIFdeAnos([...anosBase, { ano: anoFim, valor: v, origem: 'proposta' }], { exame, terminal: true });
-    if ((r.estado === 'prevista' || r.estado === 'definitiva') && r.valor >= REGRA_ADMISSAO_ATUAL.cifMin) return v;
+    const r = calcularHipotese(c, s, v);
+    if (cumpreCondicoes(r.estado === 'prevista' || r.estado === 'definitiva' ? r.valor : null, v)) return v;
   }
   return null;
 }
@@ -2662,17 +2686,27 @@ function admissaoEstado(c, s) {
   const r = calcularCIF(c, s);
   if (r.estado !== 'prevista' && r.estado !== 'definitiva') return { estado: 'dadosIncompletos', r };
   const anoFimInfo = cifAnosAluno(c, s).find(a => a.ano === p.anoFim);
-  const cifOk = r.valor >= REGRA_ADMISSAO_ATUAL.cifMin;
-  const anualOk = isNum(anoFimInfo?.valor) && anoFimInfo.valor >= REGRA_ADMISSAO_ATUAL.anualTerminalMin;
-  const cumpre = cifOk && anualOk; const definitiva = r.estado === 'definitiva';
+  const cumpre = cumpreCondicoes(r.valor, anoFimInfo?.valor); const definitiva = r.estado === 'definitiva';
   if (cumpre) {
     if (definitiva) return { estado: 'cumpre', r };
-    const anosBase = cifAnosAluno(c, s).filter(a => a.ano !== p.anoFim);
-    const menosUm = calcularCIFdeAnos([...anosBase, { ano: p.anoFim, valor: anoFimInfo.valor - 1, origem: 'proposta' }], { exame: exameConclusaoOf(c, s), terminal: true });
-    const aindaCumpre = (menosUm.estado === 'prevista' || menosUm.estado === 'definitiva') && menosUm.valor >= REGRA_ADMISSAO_ATUAL.cifMin && (anoFimInfo.valor - 1) >= REGRA_ADMISSAO_ATUAL.anualTerminalMin;
+    const menosUm = calcularHipotese(c, s, anoFimInfo.valor - 1);
+    const aindaCumpre = cumpreCondicoes((menosUm.estado === 'prevista' || menosUm.estado === 'definitiva') ? menosUm.valor : null, anoFimInfo.valor - 1);
     return { estado: aindaCumpre ? 'cumpre' : 'noLimite', r };
   }
   return { estado: definitiva ? 'naoReune' : 'emRisco', r };
+}
+/** Simulação inversa: classificação anual mínima (0–20) que atinge ou ultrapassa uma CIF pretendida, sempre através da função
+ * real de cálculo. Distingue dados insuficientes (faltam anos anteriores) de objetivo matematicamente impossível (devolve
+ * também a CIF máxima alcançável, com a classificação anual no máximo da escala). */
+function classificacaoNecessariaParaCIF(c, s, cifAlvo) {
+  const anoAtual = anoAtualTurma(c);
+  if (cifAnosAluno(c, s).some(a => a.ano !== anoAtual && !isNum(a.valor))) return { minimo: null, impossivel: false, dadosInsuficientes: true };
+  for (let v = 0; v <= 20; v++) {
+    const r = calcularHipotese(c, s, v);
+    if ((r.estado === 'prevista' || r.estado === 'definitiva') && r.valor >= cifAlvo) return { minimo: v, impossivel: false, dadosInsuficientes: false };
+  }
+  const max = calcularHipotese(c, s, 20);
+  return { minimo: null, impossivel: true, dadosInsuficientes: false, maximo: (max.estado === 'prevista' || max.estado === 'definitiva') ? max.valor : null };
 }
 function explicarAdmissaoDialog(c, s) {
   const p = percursoOf(c); const info = admissaoEstado(c, s);
@@ -2757,6 +2791,124 @@ function imprimirRelatorioAdmissao(c, filtro) {
     <footer class="pf"><span>${esc(licenseLine())}</span>${pautaMark()}</footer></div>`, { landscape: true, title: 'Admissão a exame — ' + c.name });
 }
 const fmtMax2 = v => isNum(v) ? (Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')) : '';
+// ---------------------------------------------------------------- Simulador de classificações (apoio à reflexão — nunca altera dados reais)
+/** Frase em linguagem natural explicando o impacto de uma classificação simulada, sem nunca recomendar subir ou descer notas. */
+function explicacaoNaturalSimulacao(c, s, valorSimulado, rAtual, rSim) {
+  const label = rAtual.label;
+  const valAtual = (rAtual.estado === 'prevista' || rAtual.estado === 'definitiva') ? rAtual.valor : null;
+  const valSim = (rSim.estado === 'prevista' || rSim.estado === 'definitiva') ? rSim.valor : (rSim.estado === 'emFrequencia' ? null : null);
+  if (rSim.estado === 'dadosIncompletos') return `Faltam classificações anteriores para calcular a ${label} com esta hipótese.`;
+  if (rSim.estado === 'emFrequencia') return `Com ${valorSimulado} valores, a média parcial consideraria ${fmtMax2(round(rSim.mediaParcial, 2))} valores (a disciplina ainda não está no ano terminal).`;
+  if (valAtual == null || valSim == null) return 'Dados insuficientes para comparar os dois cenários.';
+  if (valSim === valAtual) return `Uma classificação anual de ${valorSimulado} valores manteria a classificação ${rAtual.estado === 'situacaoEspecial' ? '' : 'interna final'} (${label}) em ${valAtual} valores.`;
+  const verbo = valSim > valAtual ? 'subir' : 'descer';
+  return `Uma classificação anual de ${valorSimulado} valores faria ${verbo} a classificação interna final (${label}) de ${valAtual} para ${valSim} valores.`;
+}
+function simuladorHTML(c) {
+  const p = percursoOf(c); const anoAtual = anoAtualTurma(c); const terminal = anoAtual === p.anoFim;
+  const studs = activeStudents(c).slice().sort((x, y) => (x.n || 999) - (y.n || 999) || x.name.localeCompare(y.name, 'pt'));
+  const linhas = studs.map(s => {
+    const rAtual = calcularCIF(c, s); const atualInfo = cifAnosAluno(c, s).find(a => a.ano === anoAtual);
+    const valAtual = isNum(atualInfo?.valor) ? atualInfo.valor : null;
+    if (valAtual == null) return { s, semDados: true };
+    const maisUm = valAtual < 20 ? calcularHipotese(c, s, valAtual + 1) : null;
+    const menosUm = valAtual > 0 ? calcularHipotese(c, s, valAtual - 1) : null;
+    const indicadores = [];
+    const cifVal = r => (r && (r.estado === 'prevista' || r.estado === 'definitiva')) ? r.valor : null;
+    const atualCifVal = cifVal(rAtual);
+    if (maisUm && cifVal(maisUm) != null && atualCifVal != null && cifVal(maisUm) !== atualCifVal) indicadores.push('cifSobe');
+    if (menosUm && cifVal(menosUm) != null && atualCifVal != null && cifVal(menosUm) !== atualCifVal) indicadores.push('cifDesce');
+    if (terminal) {
+      const estAtual = admissaoEstado(c, s).estado;
+      if (menosUm) { const admMenos = cumpreCondicoes(cifVal(menosUm), valAtual - 1); if (!admMenos && (estAtual === 'cumpre' || estAtual === 'noLimite')) indicadores.push('riscoDesce'); }
+      if (maisUm) { const admMais = cumpreCondicoes(cifVal(maisUm), valAtual + 1); if (admMais && (estAtual === 'emRisco' || estAtual === 'naoReune' || estAtual === 'dadosIncompletos')) indicadores.push('reuneSobe'); }
+    }
+    if (!indicadores.includes('cifSobe') && !indicadores.includes('cifDesce')) indicadores.push('semAlteracao');
+    return { s, rAtual, valAtual, indicadores };
+  });
+  view.simFiltro ||= '';
+  const F = view.simFiltro;
+  const contagem = key => linhas.filter(x => !x.semDados && x.indicadores?.includes(key)).length;
+  const card = (key, label) => `<button type="button" class="recupcard ${F === key ? 'on' : ''}" data-sim-quick="${key}"><b>${contagem(key)}</b><span>${label}</span></button>`;
+  const cardsHTML = `<div class="recupcards">
+    ${card('cifSobe', 'CIF sobe com +1')}${card('cifDesce', 'CIF desce com −1')}
+    ${terminal ? card('riscoDesce', 'Admissão em risco com −1') + card('reuneSobe', 'Reúne condições com +1') : ''}
+    ${card('semAlteracao', 'Sem alteração da CIF')}
+  </div>`;
+  const shown = linhas.filter(x => !F || (!x.semDados && x.indicadores?.includes(F)));
+  const rows = shown.map(({ s, rAtual, valAtual, semDados, indicadores }) => {
+    if (semDados) return `<tr><td class="n">${s.n ?? ''}</td><td class="nm">${esc(s.name)}</td><td colspan="4" class="hint">Sem classificação atual — dados insuficientes para simular.</td><td></td></tr>`;
+    const cifTxt = (rAtual.estado === 'prevista' || rAtual.estado === 'definitiva') ? `${rAtual.valor}` : (rAtual.estado === 'emFrequencia' ? `média parcial ${fmtMax2(round(rAtual.mediaParcial, 2))}` : '—');
+    const impacto = terminal ? (indicadores.includes('riscoDesce') ? '<span class="recupbadge bad">Risco com −1</span>' : indicadores.includes('reuneSobe') ? '<span class="recupbadge ok">Reúne com +1</span>' : '—') : '—';
+    return `<tr><td class="n">${s.n ?? ''}</td><td class="nm">${esc(s.name)}</td><td>${valAtual}</td><td>${esc(cifTxt)}</td><td>${impacto}</td>
+      <td><button type="button" class="btn xs" data-sim-abrir="${s.id}">${ic('play')}Simular</button></td></tr>`;
+  }).join('');
+  return `<div class="phead"><div><h2 style="margin:0">Simulador de classificações</h2><p>Experimente o impacto de uma classificação anual diferente — nunca altera classificações reais.</p></div></div>
+    ${studs.length ? `${cardsHTML}<div class="tablewrap"><table class="ciftbl"><thead><tr><th class="n">N.º</th><th class="nm">Aluno</th><th>Anual atual</th><th>${p.exame === 'nao' ? 'CFD' : 'CIF'} atual</th><th>Impacto na admissão</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="hint" style="margin-top:10px">${ic('help')}Os valores simulados não alteram as classificações registadas.</p>`
+    : `<div class="empty sm"><p>Adicione alunos à turma.</p></div>`}`;
+}
+function simuladorIndividualDialog(c, s, voltarPara) {
+  const p = percursoOf(c); const anoAtual = anoAtualTurma(c); const terminal = anoAtual === p.anoFim;
+  const atualInfo = cifAnosAluno(c, s).find(a => a.ano === anoAtual);
+  const valAtualReal = isNum(atualInfo?.valor) ? atualInfo.valor : 10;
+  const render2 = valSim => {
+    const rAtual = calcularCIF(c, s); const rSim = calcularHipotese(c, s, valSim);
+    const cifTxt = r => (r.estado === 'prevista' || r.estado === 'definitiva') ? `${r.valor} valores` : (r.estado === 'emFrequencia' ? `em frequência (média parcial ${fmtMax2(round(r.mediaParcial, 2))})` : r.estado === 'dadosIncompletos' ? 'Dados incompletos' : '—');
+    const admAtual = terminal ? admissaoEstado(c, s) : null;
+    const anosHist = cifAnosAluno(c, s).filter(a => a.ano !== anoAtual);
+    const percursoTxt = anosHist.map(a => `${a.ano}.º ano: ${isNum(a.valor) ? fmtMax2(a.valor) : '—'}`).join(' · ') || 'Sem anos anteriores registados.';
+    const scenarios = [-2, -1, 0, 1, 2].map(d => valAtualReal + d).filter(v => v >= 0 && v <= 20);
+    const scenRows = scenarios.map(v => { const r = calcularHipotese(c, s, v); return `<tr class="${v === valAtualReal ? 'scenatual' : ''}"><td>${v}</td><td>${esc(cifTxt(r))}</td></tr>`; }).join('');
+    const corpo = `
+      <h3 style="margin:14px 0 6px">A — Percurso escolar</h3>
+      <p>${esc(percursoTxt)}</p>
+      <p>Classificação anual atual (${anoAtual}.º ano): <b>${isNum(atualInfo?.valor) ? fmtMax2(atualInfo.valor) : '—'}</b> &nbsp; Média aritmética: <b>${(rAtual.estado === 'prevista' || rAtual.estado === 'definitiva') ? fmtMax2(rAtual.media) : '—'}</b></p>
+      <p>${rAtual.label} ${rAtual.estado === 'definitiva' ? 'definitiva' : 'atual/projetada'}: <b>${esc(cifTxt(rAtual))}</b>${admAtual ? ` &nbsp; Situação de admissão: <span class="recupbadge ${ESTADO_ADMISSAO_INFO[admAtual.estado]?.cls || ''}">${esc(ESTADO_ADMISSAO_INFO[admAtual.estado]?.label || '')}</span>` : ''}</p>
+      <h3 style="margin:18px 0 6px">B — Experimentar outra classificação</h3>
+      <div class="simrow"><button type="button" class="btn xs" data-sim-dec>−</button><input id="simVal" type="number" min="0" max="20" value="${valSim}" style="width:70px;text-align:center"><button type="button" class="btn xs" data-sim-inc>+</button></div>
+      <div class="simcompare"><div><b>Atual</b><div>${isNum(atualInfo?.valor) ? fmtMax2(atualInfo.valor) : '—'} valores → ${esc(cifTxt(rAtual))}</div></div><div><b>Simulado</b><div>${valSim} valores → ${esc(cifTxt(rSim))}</div></div></div>
+      <p>${esc(explicacaoNaturalSimulacao(c, s, valSim, rAtual, rSim))}</p>
+      ${terminal ? `<p class="hint">Impacto na admissão a exame: ${(() => { const admSim = cumpreCondicoes((rSim.estado === 'prevista' || rSim.estado === 'definitiva') ? rSim.valor : null, valSim); const admAt = admAtual && (admAtual.estado === 'cumpre' || admAtual.estado === 'noLimite'); return admSim === admAt ? 'sem alteração nas condições de admissão.' : admSim ? 'passaria a reunir as condições classificativas de admissão como interno.' : 'deixaria de reunir as condições classificativas de admissão como interno.'; })()}</p>` : ''}
+      <h3 style="margin:18px 0 6px">C — Tabela de cenários</h3>
+      <div class="tablewrap"><table class="fichatbl"><thead><tr><th>Classificação anual</th><th>${rAtual.label}</th></tr></thead><tbody>${scenRows}</tbody></table></div>
+      <button type="button" class="btn xs" data-sim-expandir style="margin-top:8px">${ic('chev')}Ver todos os valores (0–20)</button>
+      <div id="simExpand" style="display:none;margin-top:8px"></div>
+      ${terminal ? `<h3 style="margin:18px 0 6px">6 — Classificação necessária para atingir uma determinada CIF</h3>
+      <div class="simrow"><label>CIF pretendida<input id="simAlvo" type="number" min="0" max="20" value="${(rAtual.estado === 'prevista' || rAtual.estado === 'definitiva') ? rAtual.valor : 10}" style="width:70px;margin-left:8px"></label><button type="button" class="btn xs" data-sim-inverso>Calcular</button></div>
+      <div id="simInverso" style="margin-top:8px"></div>` : ''}
+      <p class="hint" style="margin-top:14px">${ic('help')}Os valores simulados não alteram as classificações registadas.</p>`;
+    return corpo;
+  };
+  const m = modal({ title: `Simulador — ${esc(s.name)}${s.n ? ' · n.º ' + s.n : ''}`, wide: true,
+    intro: `${esc(c.name)} · ${esc(c.subject)}`,
+    body: render2(valAtualReal),
+    actions: [{ label: 'Fechar', run: () => { if (voltarPara) window.scrollTo(0, voltarPara); } }],
+    onOpen: box => {
+      const atualizar = v => { v = Math.max(0, Math.min(20, v)); box.querySelector('.mbody').innerHTML = render2(v); ligar(); };
+      const ligar = () => {
+        box.querySelector('#simVal')?.addEventListener('change', e => atualizar(parseInt(e.target.value, 10) || 0));
+        box.querySelector('[data-sim-inc]')?.addEventListener('click', () => atualizar(parseInt(box.querySelector('#simVal').value, 10) + 1));
+        box.querySelector('[data-sim-dec]')?.addEventListener('click', () => atualizar(parseInt(box.querySelector('#simVal').value, 10) - 1));
+        box.querySelector('[data-sim-expandir]')?.addEventListener('click', () => {
+          const ex = box.querySelector('#simExpand'); const v = parseInt(box.querySelector('#simVal').value, 10) || 0;
+          const linhas = Array.from({ length: 21 }, (_, i) => i).map(vv => { const r = calcularHipotese(c, s, vv); const txt = (r.estado === 'prevista' || r.estado === 'definitiva') ? r.valor : (r.estado === 'emFrequencia' ? `parcial ${fmtMax2(round(r.mediaParcial, 2))}` : '—'); return `<tr class="${vv === v ? 'scenatual' : ''}"><td>${vv}</td><td>${esc(String(txt))}</td></tr>`; }).join('');
+          ex.innerHTML = `<div class="tablewrap"><table class="fichatbl"><thead><tr><th>Classificação anual</th><th>${calcularCIF(c, s).label}</th></tr></thead><tbody>${linhas}</tbody></table></div>`;
+          ex.style.display = ex.style.display === 'none' ? 'block' : 'none';
+        });
+        box.querySelector('[data-sim-inverso]')?.addEventListener('click', () => {
+          const alvo = parseInt(box.querySelector('#simAlvo').value, 10); const out = box.querySelector('#simInverso');
+          if (!isNum(alvo)) { out.textContent = 'Indique uma CIF válida.'; return; }
+          const r = classificacaoNecessariaParaCIF(c, s, alvo);
+          out.innerHTML = r.dadosInsuficientes ? '<p class="hint">Dados insuficientes — faltam classificações de anos anteriores.</p>'
+            : r.impossivel ? `<p class="hint">Objetivo matematicamente impossível com a escala 0–20. CIF máxima alcançável: <b>${r.maximo != null ? r.maximo : '—'}</b>.</p>`
+            : `<p>Classificação anual mínima necessária no ${anoAtual}.º ano para atingir ou superar ${alvo} valores: <b>${r.minimo} valores</b>.</p>`;
+        });
+      };
+      ligar();
+    } });
+}
+
 /** Pequeno indicador opcional, junto ao nome do aluno na pauta do período, para turmas no ano terminal com risco de admissão a exame. */
 function admissaoBadgeHTML(c, s) {
   if (!cifElegivel(c) || c.admissaoIndicadoresPauta === false) return '';
@@ -2765,6 +2917,14 @@ function admissaoBadgeHTML(c, s) {
   const p = percursoOf(c); const min = minimoAdmissaoExame(c, s); const anoFimInfo = cifAnosAluno(c, s).find(a => a.ano === p.anoFim);
   if (min == null) return '';
   return ` <span class="admissaobadge ${info.estado === 'emRisco' ? 'bad' : 'warn'}" title="Necessita de ${min} valores na classificação anual para reunir as condições de admissão como aluno interno. Classificação atual de ${isNum(anoFimInfo?.valor) ? fmtMax2(anoFimInfo.valor) : '—'} valores.">${ic('help')}</span>`;
+}
+/** Botão discreto que abre o simulador individual diretamente a partir da pauta do período, sem obrigar o professor a
+ * sair da grelha; ao fechar, a posição de scroll é restaurada (ver window.scrollY em data-simular). */
+function simularBtnHTML(c, s) {
+  if (!cifElegivel(c)) return '';
+  const info = cifAnosAluno(c, s).find(a => a.ano === anoAtualTurma(c));
+  if (!isNum(info?.valor)) return '';
+  return ` <button type="button" class="simbtn" data-simular="${s.id}" title="Simular classificação anual">${ic('play')}</button>`;
 }
 function validarAtualDialog(c, s) {
   const info = anoCorrenteInfo(c, s);
@@ -4557,7 +4717,7 @@ function pautaScreenHTML(c) {
   const head2 = cols.map(({ d, ms }) => d.direct ? `<th class="dt" title="Sem testes: escreva aqui a nota deste período">Nota${basic ? ' (%)' : ' (0–20)'}</th>` : compact ? `<th class="dt">Nota</th>` : ms.map(m => `<th class="q" title="${esc(m.name)}">${esc(shortName(m))}${m.term !== t ? `<small>${m.term + 1}.º</small>` : ''}</th>`).join('') + '<th class="dt">Média</th><th class="dt">Pond.</th>').join('') + `${basic ? '<th class="fin">%</th><th class="fin">Nível</th>' : '<th class="fin">/20</th><th class="fin">%</th>'}<th class="fin2">Autoavaliação</th><th class="fin2">${basic ? 'Nível final' : 'Classificação final'}</th><th class="fin2">Observações</th><th class="fin2"></th>`;
   const rows = students.map(s => {
     const fg = finalGrade(c, s, t);
-    return `<tr><td class="n">${s.n || ''}</td><td class="nm">${esc(s.name)}${medBadge(s)}${admissaoBadgeHTML(c, s)}</td>${cols.map(({ d, ms }) => {
+    return `<tr><td class="n">${s.n || ''}</td><td class="nm">${esc(s.name)}${medBadge(s)}${admissaoBadgeHTML(c, s)}${simularBtnHTML(c, s)}</td>${cols.map(({ d, ms }) => {
       if (d.direct) {
         const v = c.termNotes?.[t]?.[s.id]?.direct?.[d.id];
         if (domainSubWeightSum(d) > 0) return `<td class="dt"><button class="rubbtn ${isNum(v) ? 'has' : ''}" data-directsub="${s.id}|${d.id}" title="Classificar por critérios" ${locked ? 'disabled' : ''}>${isNum(v) ? fmt(v, 1) : 'Critérios'}</button></td>`;
@@ -4926,7 +5086,18 @@ function helpHTML() {
   </ol>
   <p class="hint">Esta etapa não inclui ainda a admissão a exame nem o simulador de classificações — serão desenvolvidos posteriormente, aproveitando a mesma função de cálculo.</p>
   </div></details>
-  <details class="helpacc" id="passo-admissao"><summary><b class="accnum">25</b><span class="acctitle">Admissão a exame (CIF e Exames)</span></summary><div class="accbody">
+  <details class="helpacc" id="passo-simulador"><summary><b class="accnum">25</b><span class="acctitle">Simulador de classificações</span></summary><div class="accbody">
+  <ol class="steps">
+    <li>Dentro de «CIF e Exames», abra a sub-navegação «Simulador» para ver, de relance, alunos cujo resultado mudaria com mais ou menos um valor na classificação anual.</li>
+    <li>Os cartões no topo contam alunos cuja CIF sobe/desce com ±1, cujas condições de admissão a exame ficam em risco ou passam a ser reunidas, e os que não teriam qualquer alteração — um aluno pode aparecer em mais do que um cartão.</li>
+    <li>Clique em «Simular» junto a um aluno (na lista do simulador ou diretamente na pauta do período) para abrir o simulador individual, sem perder o lugar na grelha.</li>
+    <li>No painel individual, ajuste a classificação hipotética com os botões +/− ou digitando um valor; veja lado a lado a situação atual e a simulada, com uma frase em linguagem simples a explicar o impacto.</li>
+    <li>A tabela de cenários mostra automaticamente −2 a +2 valores (pode expandir para 0–20); a classificação atual aparece destacada a verde muito suave.</li>
+    <li>No ano terminal, use «Classificação necessária para atingir uma determinada CIF» para saber qual a nota mínima no ano atual que atinge um objetivo — se for impossível, é indicada a CIF máxima alcançável.</li>
+    <li>O simulador é apenas uma ferramenta de reflexão: nunca altera classificações reais, nunca recomenda subir ou descer notas e nunca grava os cenários hipotéticos.</li>
+  </ol>
+  </div></details>
+  <details class="helpacc" id="passo-admissao"><summary><b class="accnum">26</b><span class="acctitle">Admissão a exame (CIF e Exames)</span></summary><div class="accbody">
   <ol class="steps">
     <li>Dentro do separador «CIF e Exames», use a navegação interna para passar de «Classificação interna final» para «Admissão a exame» (o Simulador fica reservado para uma etapa futura).</li>
     <li>Esta área só avalia as condições de admissão no ano terminal da disciplina, para o regime de alunos internos: CIF (ou CFD) igual ou superior a 10 valores e classificação anual do ano terminal igual ou superior a 8 valores (Despacho Normativo n.º 3/2026, art.º 49.º e quadro II).</li>
@@ -4938,7 +5109,7 @@ function helpHTML() {
   </ol>
   <p class="hint">Esta etapa não inclui ainda o Simulador, módulos em atraso nem controlo da carga horária.</p>
   </div></details>
-  <details class="helpacc" id="passo-cef"><summary><b class="accnum">26</b><span class="acctitle">Cursos CEF</span></summary><div class="accbody">
+  <details class="helpacc" id="passo-cef"><summary><b class="accnum">27</b><span class="acctitle">Cursos CEF</span></summary><div class="accbody">
   <ol class="steps">
     <li>Ao criar ou editar uma turma CEF, indique a tipologia do curso (Tipos 1 a 7 ou formação complementar), a duração e a componente de formação (sociocultural, científica, tecnológica ou prática) — a aplicação sugere a escala de classificação habitual para a tipologia escolhida (níveis 1 a 5 para os Tipos 1 a 3; 0 a 20 valores para os restantes), mas pode sempre confirmar ou alterar.</li>
     <li>Mudar a modalidade de uma turma, ou a escala dentro de um curso CEF, pede sempre confirmação explícita: nenhuma nota é apagada nem recalculada automaticamente.</li>
@@ -5549,7 +5720,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.20';
+const PAUTA_VERSAO = '5.21';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -5761,6 +5932,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Etapa 7 — Simulador de classificações: dentro de «CIF e Exames», nova aba «Simulador» para testar, sem gravar nada, o impacto de uma classificação anual diferente — cartões de resumo (CIF sobe/desce, admissão em risco ou reunida, sem alteração), simulador individual com controlo +/-, tabela de cenários (−2 a +2, expansível a 0–20) e simulação inversa (classificação mínima para atingir uma CIF pretendida, com indicação da CIF máxima alcançável quando o objetivo é impossível). Acesso direto a partir da pauta do período, sem perder o lugar na grelha. Nunca altera classificações reais.',
   'Etapa 6 — Admissão a exame: dentro de «CIF e Exames», nova área «Admissão a exame» que monitoriza, no ano terminal de cada disciplina do secundário regular, as condições de admissão como aluno interno (CIF/CFD ≥ 10 valores e classificação anual ≥ 8 valores, Despacho Normativo n.º 3/2026). Calcula automaticamente a classificação anual mínima que falta a cada aluno, com cartões de resumo, explicação individual do cálculo, indicador opcional na pauta do período e relatório para conselho de turma. Corrigida também a recuperação de classificações de anos anteriores: passa a priorizar sempre o número de processo do aluno e nunca associa automaticamente apenas pelo nome ou pela posição — pede sempre confirmação.',
   'Etapa 5 — CIF e Exames: novo separador nas disciplinas do ensino secundário regular (científico-humanístico) para a Classificação Interna Final (CIF) ou Classificação Final da Disciplina (CFD), de acordo com a Portaria n.º 226-A/2018. Configure o percurso da disciplina (anual, bienal ou trienal) em «Editar turma»; a classificação do ano atual é lida automaticamente da pauta e as dos anos anteriores podem ser escritas à mão, coladas do Excel, importadas ou recuperadas de turmas anteriores. Inclui explicação do cálculo por aluno, situações especiais, cartões de resumo com filtros, impressão e exportação para Excel.',
   'Etapa 4 — Cursos CEF: a criação e edição de turmas CEF ganhou tipologia (Tipo 1 a 7 e formação complementar, com sugestão automática da escala de classificação), duração do curso e componente de formação (sociocultural, científica, tecnológica ou prática). Mudar de modalidade, ou de escala dentro do CEF, passa a pedir sempre confirmação explícita — nunca é feita qualquer conversão automática de notas. Novo separador «Recuperações», nas turmas CEF, para registar e acompanhar as recuperações das aprendizagens (individuais ou de vários alunos em simultâneo), com cartões de resumo, filtros e impressão da ficha individual.',
@@ -6392,6 +6564,9 @@ document.addEventListener('click', async e => {
   if ((el = a('[data-admissao-quick]'))) { const k = el.dataset.admissaoQuick; view.admissaoFiltro = view.admissaoFiltro === k ? '' : k; return render(); }
   if ((el = a('[data-admissao-explicar]'))) { const c2 = cur(); const s = activeStudents(c2).find(x => x.id === el.dataset.admissaoExplicar); if (s) explicarAdmissaoDialog(c2, s); return; }
   if (a('[data-admissao-relatorio]')) return relatorioAdmissaoDialog(cur());
+  if ((el = a('[data-sim-quick]'))) { const k = el.dataset.simQuick; view.simFiltro = view.simFiltro === k ? '' : k; return render(); }
+  if ((el = a('[data-sim-abrir]'))) { const c2 = cur(); const s = activeStudents(c2).find(x => x.id === el.dataset.simAbrir); if (s) simuladorIndividualDialog(c2, s); return; }
+  if ((el = a('[data-simular]'))) { const c2 = cur(); const s = activeStudents(c2).find(x => x.id === el.dataset.simular); if (s) simuladorIndividualDialog(c2, s, window.scrollY); return; }
   if ((el = a('[data-new-class-from]'))) return APP.demo ? demoBlocked() : newClassDialog(el.dataset.newClassFrom);
   if ((el = a('[data-open-class]'))) return go('class', { classId: el.dataset.openClass, tab: 'momentos', term: bestTerm(APP.state.classes.find(c => c.id === el.dataset.openClass)) });
   if ((el = a('[data-goto-aluno]'))) {
