@@ -352,7 +352,7 @@ table.grade{border-collapse:separate;border-spacing:0;width:100%;font-size:13.5p
 .sn{width:56px;text-align:center;color:var(--graph)}.sname{flex:1;font-weight:600}
 .leftlist{margin-top:18px;color:var(--graph)}.leftlist .srow{justify-content:space-between;max-width:640px;padding:5px 0}
 .apgroup{border:1px solid var(--line);border-radius:var(--r);padding:12px 16px;background:#fff;box-shadow:var(--shadow-sm);transition:box-shadow .15s}.apgroup[open]{box-shadow:var(--shadow-md)}.apgroup+.apgroup{margin-top:12px}.apgroup summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:9px;font:600 16px var(--serif);color:var(--ink);padding:2px 0}.apgroup summary::-webkit-details-marker{display:none}.apgroup summary::before{content:'▸';display:inline-flex;align-items:center;justify-content:center;color:#fff;background:var(--ink);width:18px;height:18px;border-radius:50%;font-size:10px;transition:transform .18s}.apgroup[open] summary::before{transform:rotate(90deg)}.apgroup .slist{border:none;max-width:none;padding:0;margin-top:10px}.apgroup .slist .srow:nth-child(odd){background:#17211d08}.apavatar{flex:none;min-width:38px;height:38px;padding:0 7px;border-radius:7px;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#ff7e35,var(--pen));color:#fff;font:800 12px/1 var(--sans);letter-spacing:-.01em;white-space:nowrap;box-shadow:0 1px 4px #e8590c3a}.apavatar .ic{width:15px;height:15px;stroke:#fff}.apavatar.aplogo{background:none;box-shadow:none;min-width:0;height:auto;padding:0}.apavatar.aplogo img.ic{width:44px;height:auto;object-fit:contain}.appill{margin-left:auto;font:600 11px var(--sans);color:var(--ok);background:#1f8a5c17;padding:3px 9px;border-radius:99px}
-.studgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 14px}
+.studgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:6px 16px}
 .studrow{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;cursor:pointer;min-height:38px}.studrow:hover{background:var(--mark2)}.studrow:has(input:checked){background:#e4f5e8}.studrow input{flex:none}.studrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .apoiocard{padding-bottom:6px}.apoiocard.archived{opacity:.72}.apoiocard .cardmenu{position:absolute;top:10px;right:10px}.apoiocard .cardmenu>button{background:#ffffff2e;color:#fff}.cardopen{all:unset;box-sizing:border-box;display:flex;flex-direction:column;cursor:pointer;width:100%}
 .importbox{display:flex;align-items:center;gap:12px;margin-bottom:10px}
@@ -2095,7 +2095,7 @@ function apoioCardHTML(a) {
 function apoioTabsHTML(a) {
   const tabs = [['presencas', 'Presenças', 'check'], ['alunos', 'Alunos', 'users'], ['historico', 'Histórico', 'calendar'], ['estatisticas', 'Estatísticas', 'chart']];
   view.apoioTab ||= 'presencas';
-  return `<nav class="tabs">${tabs.map(([k, l, i]) => `<button class="${view.apoioTab === k ? 'on' : ''}" data-apoiotab="${k}">${ic(i)}${l}</button>`).join('')}</nav>`;
+  return `<nav class="tabs">${tabs.map(([k, l, i]) => `<button class="${view.apoioTab === k ? 'on' : ''}" data-apoiotab="${k}">${ic(i)}${l}</button>`).join('')}<button class="btn sm" style="margin-left:auto" data-relatorios-apoio="${a.id}">${ic('print')}Relatórios</button></nav>`;
 }
 function apoioHTML() {
   const a = curApoio();
@@ -2151,7 +2151,7 @@ function apoioHistoricoTabHTML(a) {
 function apoioEstatisticasTabHTML(a) {
   const e = apoioEstatisticas(a);
   return `<div class="panel">
-    <div class="phead"><h2>Estatísticas</h2><button class="btn sm" data-print-apoio="${a.id}">${ic('print')}Imprimir relatório</button></div>
+    <div class="phead"><h2>Estatísticas</h2></div>
     <div class="kpis"><div class="kpi"><span class="kpilabel">Sessões realizadas</span><b>${e.sessoesRealizadas}</b></div><div class="kpi"><span class="kpilabel">Alunos inscritos</span><b>${e.alunosInscritos}</b></div><div class="kpi"><span class="kpilabel">Presenças</span><b>${e.totalPres}</b></div><div class="kpi"><span class="kpilabel">Ausências</span><b>${e.totalAus}</b></div><div class="kpi"><span class="kpilabel">Taxa de assiduidade</span><b>${e.taxa === null ? '—' : e.taxa + '%'}</b></div></div>
     ${e.porAluno.length ? `<div class="tablewrap" style="margin-top:14px"><table class="grade"><thead><tr><th class="nm">Aluno</th><th>Presenças</th><th>Ausências</th><th>% assiduidade</th><th class="nm">Datas em que foi (clique para ver)</th></tr></thead>
     <tbody>${e.porAluno.map(r => `<tr><td class="nm">${esc(r.s.name)}</td><td>${r.pres}</td><td>${r.aus}</td><td class="res ${r.pct !== null && r.pct < 50 ? 'gneg' : ''}">${r.pct === null ? '<span class="mut">—</span>' : `<b>${r.pct}%</b>`}</td><td class="nm"><details><summary class="mut">${r.presDates.length} data${r.presDates.length === 1 ? '' : 's'}</summary><span style="white-space:normal">${r.presDates.map(fmtDateShort).join(' · ') || '—'}</span></details></td></tr>`).join('')}</tbody></table></div>` : ''}
@@ -2213,7 +2213,7 @@ function apoioAddCustomDialog(a) {
 function estudoTabsHTML() {
   const tabs = [['marcar', 'Marcar presenças', 'check'], ['historico', 'Histórico de sessões', 'calendar'], ['estatisticas', 'Estatísticas', 'chart']];
   view.estudoTab ||= 'marcar';
-  return `<nav class="tabs">${tabs.map(([k, l, i]) => `<button class="${view.estudoTab === k ? 'on' : ''}" data-estudotab="${k}">${ic(i)}${l}</button>`).join('')}</nav>`;
+  return `<nav class="tabs">${tabs.map(([k, l, i]) => `<button class="${view.estudoTab === k ? 'on' : ''}" data-estudotab="${k}">${ic(i)}${l}</button>`).join('')}<button class="btn sm" style="margin-left:auto" data-relatorios-estudo>${ic('print')}Relatórios</button></nav>`;
 }
 function estudoKeyName(key, est, classes) {
   const p = key.split('|');
@@ -2227,13 +2227,18 @@ function estudoHTML() {
   return `<section class="chead herohome herobook herosaladeestudo hbook3head"><div><h1>Sala de estudo.</h1><p>Registe a participação voluntária dos alunos e acompanhe a frequência das sessões ao longo do ano letivo.</p><div class="herobar"></div></div></section>
   ${estudoTabsHTML()}${body}`;
 }
+function buscaMatch(nameNorm, numero, q) {
+  const termos = q.split(/\s+/).filter(Boolean);
+  return termos.every(t => nameNorm.includes(t) || (numero != null && String(numero) === t));
+}
 function estudoBuscaBoxHTML(busca, date, sessaoAtual, presentSet) {
   if (!busca || busca.trim().length < 2) return '';
   const est = estudoOf(); const classes = APP.state.classes;
   const nq = normalize(busca); const out = [];
-  classes.forEach(c => activeStudents(c).forEach(s => { if (normalize(s.name).includes(nq)) out.push({ key: `c|${c.id}|${s.id}`, name: s.name, turma: c.name }); }));
-  est.externos.filter(e => e.ativo).forEach(e => { if (normalize(e.name).includes(nq)) out.push({ key: `x|${e.id}`, name: e.name, turma: 'Externo' }); });
-  return `<div class="slist" style="margin-top:8px">${out.length ? out.map(r => `<label class="srow" style="cursor:pointer"><input type="checkbox" data-estudo-pres="${date}|${sessaoAtual ? sessaoAtual.id : ''}|${r.key}" ${presentSet.has(r.key) ? 'checked' : ''}><span style="flex:1;margin-left:10px">${esc(r.name)} <small class="mut">· ${esc(r.turma)}</small></span></label>`).join('') : `<p class="hint">Nenhum aluno encontrado.</p>`}</div>`;
+  classes.forEach(c => activeStudents(c).forEach(s => { if (buscaMatch(normalize(s.name), s.n, nq)) out.push({ key: `c|${c.id}|${s.id}`, name: s.name, numero: s.n, turma: c.name }); }));
+  est.externos.filter(e => e.ativo).forEach(e => { if (buscaMatch(normalize(e.name), null, nq)) out.push({ key: `x|${e.id}`, name: e.name, numero: null, turma: 'Externo' }); });
+  out.sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+  return `<div class="slist" style="margin-top:8px">${out.length ? out.map(r => `<label class="srow" style="cursor:pointer"><input type="checkbox" data-estudo-pres="${date}|${sessaoAtual ? sessaoAtual.id : ''}|${r.key}" ${presentSet.has(r.key) ? 'checked' : ''}><span style="flex:1;margin-left:10px">${esc(r.name)}${r.numero ? ` <small class="mut">n.º ${r.numero}</small>` : ''} <small class="mut">· ${esc(r.turma)}</small></span></label>`).join('') : `<p class="hint">Nenhum aluno encontrado.</p>`}</div>`;
 }
 function estudoMarcarTabHTML() {
   const est = estudoOf(); const date = view.estudoDate || todayISO();
@@ -2292,7 +2297,7 @@ function estudoEstatisticasTabHTML() {
   return `<div class="panel"><div class="phead"><h2>Estatísticas</h2></div>
     <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" data-estudo-incluir-recup ${incluirRecup ? 'checked' : ''}><span>Incluir sessões de recuperação de avaliação nas estatísticas gerais</span></label>
     <div class="kpis"><div class="kpi"><span class="kpilabel">Sessões realizadas</span><b>${sess.length}</b></div><div class="kpi"><span class="kpilabel">Total de presenças</span><b>${rows.reduce((a2, r) => a2 + r.n, 0)}</b></div><div class="kpi"><span class="kpilabel">Alunos diferentes</span><b>${rows.length}</b></div><div class="kpi"><span class="kpilabel">Média por sessão</span><b>${media}</b></div><div class="kpi"><span class="kpilabel">Maior participação</span><b>${maior}</b></div></div>
-    ${rowGroups.map(g => `<div class="phead" style="margin-top:14px;align-items:center"><p class="hint" style="margin:0"><b>${esc(g.label)}</b> · ${g.rows.length} aluno${g.rows.length === 1 ? '' : 's'}</p><button class="btn xs" data-print-estudo="${g.gid}">${ic('print')}Imprimir relatório desta turma</button></div>
+    ${rowGroups.map(g => `<div class="phead" style="margin-top:14px;align-items:center"><p class="hint" style="margin:0"><b>${esc(g.label)}</b> · ${g.rows.length} aluno${g.rows.length === 1 ? '' : 's'}</p></div>
     <div class="tablewrap"><table class="grade"><thead><tr><th class="nm">Aluno</th><th>Presenças</th><th class="nm">Datas (clique para ver)</th></tr></thead>
     <tbody>${g.rows.map(r => `<tr><td class="nm">${esc(r.name)}</td><td><b>${r.n}</b></td><td class="nm"><details><summary class="mut">${r.presDates.length} data${r.presDates.length === 1 ? '' : 's'}</summary><span style="white-space:normal">${r.presDates.map(fmtDateShort).join(' · ')}</span></details></td></tr>`).join('')}</tbody></table>`).join('') || '<p class="hint" style="margin-top:12px">Ainda não há presenças registadas.</p>'}
   </div>`;
@@ -2326,37 +2331,254 @@ function estudoExternosDialog() {
     } }] });
 }
 
-function printApoioRelatorio(a) {
-  const e = apoioEstatisticas(a);
-  if (!e.sessoesRealizadas) return toast('Ainda não há presenças registadas para imprimir.');
-  const t = APP.state.teacher;
-  const body = `<table class="pt"><thead><tr><th class="nm">Aluno</th><th>Presenças</th><th>Ausências</th><th>%</th><th>Datas em que foi</th></tr></thead>
-    <tbody>${e.porAluno.map(r => `<tr><td class="nm">${esc(r.s.name)}</td><td>${r.pres}</td><td>${r.aus}</td><td><b>${r.pct === null ? '—' : r.pct + '%'}</b></td><td style="text-align:left">${r.presDates.map(fmtDateShort).join(' · ') || '—'}</td></tr>`).join('')}</tbody></table>`;
-  printDoc(`<div class="pdoc">
-    <header class="ph"><div class="phl">${t.logo ? `<img src="${t.logo}" alt="">` : ''}<div><b>${esc(t.school || '')}</b><span>Ano letivo ${esc(anoLetivo())}</span></div></div>
-    <div class="phc"><h1>${esc(a.name)} — relatório de presenças</h1><span>${e.sessoesRealizadas} sessão${e.sessoesRealizadas === 1 ? '' : 'ões'} registada${e.sessoesRealizadas === 1 ? '' : 's'}</span></div>
-    <div class="phr"><div><span>${esc(t.name ? 'Prof. ' + t.name : '')}</span></div>${t.teacherLogo ? `<img src="${t.teacherLogo}" alt="">` : ''}</div></header>
-    ${body}
-    <footer class="pf"><span>Apoio de frequência obrigatória — assiduidade de cada aluno, com as datas das sessões em que esteve presente.</span>${pautaMark()}</footer></div>`, { landscape: false, title: 'Relatório — ' + a.name });
+// ---------------------------------------------------------------- Etapa 10.2.1 — relatórios (dados)
+function apoioRegistoSessaoDados(a, sessaoId) {
+  const s = a.sessoes.find(x => x.id === sessaoId); if (!s) return null;
+  const ativos = apoioStudentsAtivosEm(a, s.data);
+  const presentSet = new Set(s.presentes);
+  const rows = ativos.map(al => ({ name: al.name, presente: presentSet.has(al.id) }))
+    .sort((x, y) => (x.presente === y.presente ? 0 : (x.presente ? -1 : 1)) || x.name.localeCompare(y.name, 'pt'));
+  return { data: s.data, preenchida: s.preenchida, presentes: s.presentes.length, total: ativos.length, rows };
 }
-function printEstudoRelatorio(gid) {
+function estudoRegistoSessaoDados(sessaoId) {
   const est = estudoOf(); const classes = APP.state.classes;
-  const incluirRecup = !!view.estudoIncluirRecup;
-  const sess = estudoSessoesRealizadas(incluirRecup);
-  const datesByKey = {}; sess.forEach(s => s.presentes.forEach(k => { (datesByKey[k] ||= []).push(s.data); }));
-  let label, rows;
-  if (gid === 'ext') { label = 'Alunos externos'; rows = est.externos.filter(e => e.ativo).map(e => { const ds = datesByKey[`x|${e.id}`] || []; return { name: e.name, n: ds.length, dates: ds }; }).filter(r => r.n > 0).sort((x, y) => y.n - x.n || x.name.localeCompare(y.name, 'pt')); }
-  else { const c = classes.find(x => x.id === gid); if (!c) return; label = c.name; rows = activeStudents(c).map(s => { const ds = datesByKey[`c|${c.id}|${s.id}`] || []; return { name: s.name, n: ds.length, dates: ds }; }).filter(r => r.n > 0).sort((x, y) => y.n - x.n || x.name.localeCompare(y.name, 'pt')); }
-  if (!rows.length) return toast('Ainda não há presenças registadas para esta turma.');
+  const s = est.sessoes.find(x => x.id === sessaoId); if (!s) return null;
+  const presentSet = new Set(s.presentes);
+  const rows = [];
+  classes.forEach(c => activeStudents(c).forEach(al => { const key = `c|${c.id}|${al.id}`; rows.push({ name: al.name, turma: c.name, presente: presentSet.has(key) }); }));
+  est.externos.filter(e => e.ativo).forEach(e => { const key = `x|${e.id}`; rows.push({ name: e.name, turma: 'Externo', presente: presentSet.has(key) }); });
+  rows.sort((x, y) => (x.presente === y.presente ? 0 : (x.presente ? -1 : 1)) || x.name.localeCompare(y.name, 'pt'));
+  return { data: s.data, finalidade: s.finalidade, preenchida: s.preenchida, presentes: s.presentes.length, total: rows.length, rows };
+}
+function apoioHistoricoDados(a, dataInicio, dataFim) {
+  let sess = a.sessoes.slice();
+  if (dataInicio) sess = sess.filter(s => s.data >= dataInicio);
+  if (dataFim) sess = sess.filter(s => s.data <= dataFim);
+  return sess.sort((x, y) => y.data.localeCompare(x.data)).map(s => ({ data: s.data, presentes: s.presentes.length, total: apoioStudentsAtivosEm(a, s.data).length, preenchida: s.preenchida }));
+}
+function estudoHistoricoDados(dataInicio, dataFim) {
+  const est = estudoOf(); let sess = est.sessoes.slice();
+  if (dataInicio) sess = sess.filter(s => s.data >= dataInicio);
+  if (dataFim) sess = sess.filter(s => s.data <= dataFim);
+  return sess.sort((x, y) => y.data.localeCompare(x.data)).map(s => ({ data: s.data, presentes: s.presentes.length, finalidade: s.finalidade ? FINALIDADE_ESTUDO_LABEL[s.finalidade] : '', preenchida: s.preenchida }));
+}
+function apoioAlunoRelatorioDados(a, studentId) {
+  const s = a.students.find(x => x.id === studentId); if (!s) return null;
+  const sess = apoioSessoesRealizadas(a).filter(x => apoioStudentAtivoEm(s, x.data)).sort((x, y) => x.data.localeCompare(y.data));
+  const presDates = sess.filter(x => x.presentes.includes(s.id)).map(x => x.data);
+  const ausDates = sess.filter(x => !x.presentes.includes(s.id)).map(x => x.data);
+  return { nome: s.name, turmaId: s.turmaId, entrada: s.entrada, saida: s.saida,
+    consideradas: sess.length, pres: presDates.length, aus: ausDates.length,
+    pct: sess.length ? Math.round(presDates.length / sess.length * 100) : null, presDates, ausDates };
+}
+function estudoAlunoRelatorioDados(key, incluirRecup, dataInicio, dataFim) {
+  const est = estudoOf(); const classes = APP.state.classes;
+  const info = estudoKeyName(key, est, classes); if (!info) return null;
+  let sess = estudoSessoesRealizadas(incluirRecup);
+  if (dataInicio) sess = sess.filter(s => s.data >= dataInicio);
+  if (dataFim) sess = sess.filter(s => s.data <= dataFim);
+  const presDates = sess.filter(s => s.presentes.includes(key)).map(s => s.data);
+  return { nome: info.name, turma: info.turma, consideradas: sess.length, pres: presDates.length,
+    pct: sess.length ? Math.round(presDates.length / sess.length * 100) : null, presDates };
+}
+function apoioBalancoDados(a, { dataInicio, dataFim, ordenacao } = {}) {
+  let sess = apoioSessoesRealizadas(a);
+  if (dataInicio) sess = sess.filter(s => s.data >= dataInicio);
+  if (dataFim) sess = sess.filter(s => s.data <= dataFim);
+  const porSessaoN = sess.map(s => s.presentes.length);
+  const minP = porSessaoN.length ? Math.min(...porSessaoN) : 0;
+  const maxP = porSessaoN.length ? Math.max(...porSessaoN) : 0;
+  const ativos = apoioStudentsAtivos(a);
+  let totalPres = 0, totalAus = 0;
+  const porAluno = a.students.map(s => {
+    const consideradas = sess.filter(x => apoioStudentAtivoEm(s, x.data));
+    const presDates = consideradas.filter(x => x.presentes.includes(s.id)).map(x => x.data);
+    const pres = presDates.length, aus = consideradas.length - pres;
+    totalPres += pres; totalAus += aus;
+    return { s, consideradas: consideradas.length, pres, aus, pct: consideradas.length ? Math.round(pres / consideradas.length * 100) : null, presDates };
+  });
+  porAluno.sort(ordenacao === 'frequencia' ? (x, y) => (y.pct ?? -1) - (x.pct ?? -1) || x.s.name.localeCompare(y.s.name, 'pt') : (x, y) => x.s.name.localeCompare(y.s.name, 'pt'));
+  return { sessoesRealizadas: sess.length, alunosInscritos: ativos.length, totalPres, totalAus,
+    taxa: (totalPres + totalAus) ? Math.round(totalPres / (totalPres + totalAus) * 100) : null, minP, maxP, porAluno };
+}
+function estudoBalancoDados({ dataInicio, dataFim, turmaId, incluirRecup, ordenacao } = {}) {
+  const est = estudoOf(); const classes = APP.state.classes;
+  let todasSess = est.sessoes.filter(s => s.preenchida);
+  if (dataInicio) todasSess = todasSess.filter(s => s.data >= dataInicio);
+  if (dataFim) todasSess = todasSess.filter(s => s.data <= dataFim);
+  const excluidas = todasSess.filter(s => !incluirRecup && s.finalidade === 'recupAval');
+  const consideradas = todasSess.filter(s => incluirRecup || s.finalidade !== 'recupAval');
+  const inTurmaFilter = key => { if (!turmaId || turmaId === 'todas') return true; if (key.startsWith('x|')) return turmaId === 'ext'; const p = key.split('|'); return p[1] === turmaId; };
+  const porSessaoN = consideradas.map(s => s.presentes.filter(inTurmaFilter).length);
+  const totalPresencas = porSessaoN.reduce((a, b) => a + b, 0);
+  const minP = porSessaoN.length ? Math.min(...porSessaoN) : 0;
+  const maxP = porSessaoN.length ? Math.max(...porSessaoN) : 0;
+  const media = consideradas.length ? Math.round(totalPresencas / consideradas.length * 10) / 10 : 0;
+  const datesByKey = {}; consideradas.forEach(s => s.presentes.filter(inTurmaFilter).forEach(k => { (datesByKey[k] ||= []).push(s.data); }));
+  let freq = Object.keys(datesByKey).map(k => { const info = estudoKeyName(k, est, classes); return info ? { key: k, name: info.name, turma: info.turma, pres: datesByKey[k].length, consideradas: consideradas.length, pct: consideradas.length ? Math.round(datesByKey[k].length / consideradas.length * 100) : null } : null; }).filter(Boolean);
+  freq.sort(ordenacao === 'frequencia' ? (x, y) => y.pres - x.pres || x.name.localeCompare(y.name, 'pt') : (x, y) => x.name.localeCompare(y.name, 'pt'));
+  const porTurmaMap = {}; freq.forEach(r => { (porTurmaMap[r.turma] ||= { turma: r.turma, pres: 0 }).pres += r.pres; });
+  const excluidasPorFinalidade = {}; excluidas.forEach(s => { const l = FINALIDADE_ESTUDO_LABEL[s.finalidade] || s.finalidade || '—'; excluidasPorFinalidade[l] = (excluidasPorFinalidade[l] || 0) + 1; });
+  return { sessoesRealizadas: todasSess.length, sessoesConsideradas: consideradas.length, sessoesExcluidas: excluidas.length,
+    excluidasPorFinalidade, totalPresencas, alunosDiferentes: Object.keys(datesByKey).length, media, minP, maxP, freq, porTurma: Object.values(porTurmaMap) };
+}
+
+// ---------------------------------------------------------------- Etapa 10.2.1 — relatórios (interface)
+function relatoriosDocs(modo) {
+  return modo === 'apoio'
+    ? [['sessao', 'Registo de presenças por sessão'], ['historico', 'Histórico de sessões'], ['aluno', 'Relatório individual do aluno'], ['balanco', 'Balanço (período, semestre ou ano)']]
+    : [['sessao', 'Registo de presenças por sessão'], ['historico', 'Histórico de sessões'], ['aluno', 'Relatório individual do aluno'], ['turma', 'Relatório por turma'], ['periodo', 'Balanço por período ou semestre'], ['anual', 'Balanço anual'], ['global', 'Relatório global da Sala de estudo']];
+}
+function relatoriosFiltrosHTML(modo, doc, a) {
+  const precisaSessao = doc === 'sessao';
+  const precisaAluno = doc === 'aluno';
+  const precisaTurma = modo === 'estudo' && doc === 'turma';
+  const precisaDatas = ['balanco', 'periodo', 'anual', 'global'].includes(doc);
+  const precisaOrdenacao = ['balanco', 'periodo', 'anual', 'global', 'turma'].includes(doc);
+  const precisaRecup = modo === 'estudo' && ['periodo', 'anual', 'global', 'turma'].includes(doc);
+  let html = '';
+  if (precisaSessao) {
+    const sess = modo === 'apoio' ? a.sessoes.slice() : estudoOf().sessoes.slice();
+    sess.sort((x, y) => y.data.localeCompare(x.data));
+    html += `<label class="f wide">Sessão<select id="relSessao">${sess.length ? sess.map(s => `<option value="${s.id}">${fmtDateShort(s.data)}${s.preenchida ? '' : ' (por preencher)'}</option>`).join('') : '<option value="">Sem sessões registadas</option>'}</select></label>`;
+  }
+  if (precisaAluno) {
+    if (modo === 'apoio') {
+      html += `<label class="f wide">Aluno<select id="relAluno">${a.students.slice().sort((x, y) => x.name.localeCompare(y.name, 'pt')).map(s => `<option value="${s.id}">${esc(s.name)}${s.saida ? ' (retirado)' : ''}</option>`).join('')}</select></label>`;
+    } else {
+      const classes = APP.state.classes; const est = estudoOf(); const opts = [];
+      classes.forEach(c => activeStudents(c).forEach(s => opts.push(`<option value="c|${c.id}|${s.id}">${esc(s.name)} · ${esc(c.name)}</option>`)));
+      est.externos.filter(e => e.ativo).forEach(e => opts.push(`<option value="x|${e.id}">${esc(e.name)} · Externo</option>`));
+      html += `<label class="f wide">Aluno<select id="relAluno">${opts.join('') || '<option value="">Sem alunos</option>'}</select></label>`;
+    }
+  }
+  if (precisaTurma) {
+    const classes = APP.state.classes;
+    html += `<label class="f wide">Turma<select id="relTurma">${classes.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}<option value="ext">Alunos externos</option></select></label>`;
+  }
+  if (modo === 'estudo' && precisaDatas && doc !== 'turma') {
+    html += `<label class="f wide">Turma<select id="relTurma2"><option value="todas">Todas as turmas</option>${APP.state.classes.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}<option value="ext">Alunos externos</option></select></label>`;
+  }
+  if (precisaDatas) {
+    html += `<div class="fgrid"><label class="f">Data de início<input type="date" id="relDataIni" value="${doc === 'anual' || doc === 'global' ? '' : ''}"></label><label class="f">Data de fim<input type="date" id="relDataFim"></label></div><p class="hint">Deixe em branco para incluir todo o ano letivo.</p>`;
+  }
+  if (precisaRecup) {
+    html += `<label class="f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="relRecup"><span>Incluir sessões de recuperação de avaliação</span></label>`;
+  }
+  if (precisaOrdenacao) {
+    html += `<label class="f wide">Ordenar por<select id="relOrdem"><option value="alfabetica">Ordem alfabética</option><option value="frequencia">Frequência (maior primeiro)</option></select></label>`;
+  }
+  return html || '<p class="hint">Sem filtros adicionais para este documento.</p>';
+}
+function relatoriosDialog(ctx) {
+  const modo = ctx.modo; const a = ctx.apoio || null;
+  const docs = relatoriosDocs(modo);
+  modal({ title: 'Relatórios', wide: true,
+    body: `<div class="fgrid"><label class="f wide">Documento<select id="relDoc">${docs.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label></div>
+    <div id="relFiltros">${relatoriosFiltrosHTML(modo, docs[0][0], a)}</div>
+    <div class="fgrid" style="margin-top:6px"><label class="f wide">Formato<select id="relFormato"><option value="a4">Imprimir (A4)</option><option value="excel">Exportar para Excel</option></select></label></div>`,
+    onOpen: box => { box.querySelector('#relDoc').addEventListener('change', e => { box.querySelector('#relFiltros').innerHTML = relatoriosFiltrosHTML(modo, e.target.value, a); }); },
+    actions: [{ label: 'Cancelar' }, { label: 'Gerar', kind: 'primary', run: box => {
+      const doc = box.querySelector('#relDoc').value;
+      const formato = box.querySelector('#relFormato').value;
+      const q = sel => box.querySelector(sel);
+      const params = {
+        sessaoId: q('#relSessao') ? q('#relSessao').value : null,
+        alunoId: q('#relAluno') ? q('#relAluno').value : null,
+        turmaId: q('#relTurma') ? q('#relTurma').value : (q('#relTurma2') ? q('#relTurma2').value : 'todas'),
+        dataInicio: q('#relDataIni') ? q('#relDataIni').value : '',
+        dataFim: q('#relDataFim') ? q('#relDataFim').value : '',
+        incluirRecup: q('#relRecup') ? q('#relRecup').checked : false,
+        ordenacao: q('#relOrdem') ? q('#relOrdem').value : 'alfabetica',
+        formato,
+      };
+      try { gerarRelatorio(modo, doc, a, params); } catch (err) { return mErr(err.message || 'Não foi possível gerar o relatório.'); }
+    } }] });
+}
+function relTabelaHTML(head, rows) {
+  return `<table class="pt"><thead><tr>${head.map(h => `<th${h.left ? '' : ''}>${esc(h.label)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${head[i] && head[i].nm ? ' class="nm"' : ''}${head[i] && head[i].left ? ' style="text-align:left"' : ''}>${c}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${head.length}">Sem dados.</td></tr>`}</tbody></table>`;
+}
+function relEmitir({ titulo, subtitulo, corpo, rodape, aoa, widths, landscape, formato }) {
+  if (formato === 'excel') { saveSheet(aoa, titulo.slice(0, 31), `PAUTA_${safeName(titulo)}.xlsx`, { widths: widths || [] }); toast('Excel guardado nas Transferências.'); return; }
   const t = APP.state.teacher;
-  const body = `<table class="pt"><thead><tr><th class="nm">Aluno</th><th>Presenças</th><th>Datas em que foi</th></tr></thead>
-    <tbody>${rows.map(r => `<tr><td class="nm">${esc(r.name)}</td><td><b>${r.n}</b></td><td style="text-align:left">${r.dates.map(fmtDateShort).join(' · ')}</td></tr>`).join('')}</tbody></table>`;
   printDoc(`<div class="pdoc">
     <header class="ph"><div class="phl">${t.logo ? `<img src="${t.logo}" alt="">` : ''}<div><b>${esc(t.school || '')}</b><span>Ano letivo ${esc(anoLetivo())}</span></div></div>
-    <div class="phc"><h1>Sala de estudo — ${esc(label)}</h1><span>${sess.length} sessão${sess.length === 1 ? '' : 'ões'} consideradas</span></div>
+    <div class="phc"><h1>${esc(titulo)}</h1><span>${esc(subtitulo || '')}</span></div>
     <div class="phr"><div><span>${esc(t.name ? 'Prof. ' + t.name : '')}</span></div>${t.teacherLogo ? `<img src="${t.teacherLogo}" alt="">` : ''}</div></header>
-    ${body}
-    <footer class="pf"><span>Sala de estudo — frequência facultativa; nunca contabilizada como falta.</span>${pautaMark()}</footer></div>`, { landscape: false, title: 'Sala de estudo — ' + label });
+    ${corpo}
+    <footer class="pf"><span>${esc(rodape || '')}</span>${pautaMark()}</footer></div>`, { landscape: !!landscape, title: titulo });
+}
+function gerarRelatorio(modo, doc, a, p) {
+  const incluirRecup = p.incluirRecup; const ord = p.ordenacao;
+  if (doc === 'sessao') {
+    const d = modo === 'apoio' ? apoioRegistoSessaoDados(a, p.sessaoId) : estudoRegistoSessaoDados(p.sessaoId);
+    if (!d) throw new Error('Escolha uma sessão.');
+    const titulo = (modo === 'apoio' ? a.name : 'Sala de estudo') + ' — registo de presenças (' + fmtDateShort(d.data) + ')';
+    const sub = (d.finalidade ? FINALIDADE_ESTUDO_LABEL[d.finalidade] + ' · ' : '') + `${d.presentes}/${d.total} presentes` + (d.preenchida ? '' : ' · sessão por preencher');
+    const head = modo === 'apoio' ? [{ label: 'Aluno', nm: true }, { label: 'Estado' }] : [{ label: 'Aluno', nm: true }, { label: 'Turma' }, { label: 'Estado' }];
+    const rows = d.rows.map(r => modo === 'apoio' ? [esc(r.name), r.presente ? 'Presente' : 'Falta'] : [esc(r.name), esc(r.turma), r.presente ? 'Presente' : '—']);
+    const aoa = [[titulo], [sub], [], head.map(h => h.label), ...rows];
+    return relEmitir({ titulo, subtitulo: sub, corpo: relTabelaHTML(head, rows), rodape: modo === 'apoio' ? 'Apoio de frequência obrigatória.' : 'Sala de estudo — frequência facultativa; nunca contabilizada como falta.', aoa, widths: [28, 20, 12], formato: p.formato });
+  }
+  if (doc === 'historico') {
+    const d = modo === 'apoio' ? apoioHistoricoDados(a, p.dataInicio, p.dataFim) : estudoHistoricoDados(p.dataInicio, p.dataFim);
+    const titulo = (modo === 'apoio' ? a.name : 'Sala de estudo') + ' — histórico de sessões';
+    const head = modo === 'apoio' ? [{ label: 'Data' }, { label: 'Presentes' }, { label: 'Total' }, { label: 'Estado' }] : [{ label: 'Data' }, { label: 'Presentes' }, { label: 'Finalidade' }, { label: 'Estado' }];
+    const rows = d.map(s => modo === 'apoio' ? [fmtDateShort(s.data), s.presentes, s.total, s.preenchida ? 'Realizada' : 'Por preencher'] : [fmtDateShort(s.data), s.presentes, s.finalidade || '—', s.preenchida ? 'Realizada' : 'Por preencher']);
+    const aoa = [[titulo], [], head.map(h => h.label), ...rows];
+    return relEmitir({ titulo, subtitulo: `${d.length} sessão${d.length === 1 ? '' : 'ões'}`, corpo: relTabelaHTML(head, rows), rodape: '', aoa, widths: [14, 12, 12, 16], formato: p.formato });
+  }
+  if (doc === 'aluno') {
+    if (modo === 'apoio') {
+      const d = apoioAlunoRelatorioDados(a, p.alunoId); if (!d) throw new Error('Escolha um aluno.');
+      const titulo = 'Relatório individual — ' + d.nome;
+      const sub = `${a.name} · ${d.consideradas} sessões consideradas · ${d.pct === null ? '—' : d.pct + '%'} de assiduidade`;
+      const corpo = `<p><b>Aluno:</b> ${esc(d.nome)}</p><p><b>Apoio:</b> ${esc(a.name)}</p><p><b>Presenças:</b> ${d.pres} · <b>Ausências:</b> ${d.aus}</p>
+        <div class="tblrow" style="display:flex;gap:18px;flex-wrap:wrap"><div style="flex:1;min-width:220px">${relTabelaHTML([{ label: 'Presente em' }], d.presDates.map(x => [fmtDateShort(x)]))}</div><div style="flex:1;min-width:220px">${relTabelaHTML([{ label: 'Ausente em' }], d.ausDates.map(x => [fmtDateShort(x)]))}</div></div>`;
+      const aoa = [[titulo], [sub], [], ['Presente em', 'Ausente em']]; const maxN = Math.max(d.presDates.length, d.ausDates.length);
+      for (let i = 0; i < maxN; i++) aoa.push([d.presDates[i] ? fmtDateShort(d.presDates[i]) : '', d.ausDates[i] ? fmtDateShort(d.ausDates[i]) : '']);
+      return relEmitir({ titulo, subtitulo: sub, corpo, rodape: 'Apoio de frequência obrigatória — datas respeitam a inscrição do aluno.', aoa, widths: [20, 20], formato: p.formato });
+    } else {
+      const d = estudoAlunoRelatorioDados(p.alunoId, incluirRecup, p.dataInicio, p.dataFim); if (!d) throw new Error('Escolha um aluno.');
+      const titulo = 'Relatório individual — ' + d.nome;
+      const sub = `${d.turma} · ${d.consideradas} sessões consideradas · ${d.pct === null ? '—' : d.pct + '%'} de participação`;
+      const corpo = `<p><b>Aluno:</b> ${esc(d.nome)}</p><p><b>Turma:</b> ${esc(d.turma)}</p><p><b>Presenças:</b> ${d.pres} de ${d.consideradas} sessões consideradas</p>${relTabelaHTML([{ label: 'Presente em' }], d.presDates.map(x => [fmtDateShort(x)]))}`;
+      const aoa = [[titulo], [sub], [], ['Presente em'], ...d.presDates.map(x => [fmtDateShort(x)])];
+      return relEmitir({ titulo, subtitulo: sub, corpo, rodape: 'Sala de estudo — frequência facultativa; nunca contabilizada como falta.', aoa, widths: [20], formato: p.formato });
+    }
+  }
+  if (doc === 'turma') {
+    const d = estudoBalancoDados({ dataInicio: p.dataInicio, dataFim: p.dataFim, turmaId: p.turmaId, incluirRecup, ordenacao: ord });
+    const classes = APP.state.classes; const label = p.turmaId === 'ext' ? 'Alunos externos' : (classes.find(c => c.id === p.turmaId)?.name || p.turmaId);
+    const titulo = 'Sala de estudo — ' + label; const sub = `${d.sessoesConsideradas} sessões consideradas · ${d.totalPresencas} presenças`;
+    const head = [{ label: 'Aluno', nm: true }, { label: 'Presenças' }, { label: '%' }];
+    const rows = d.freq.map(r => [esc(r.name), r.pres, r.pct === null ? '—' : r.pct + '%']);
+    const aoa = [[titulo], [sub], [], head.map(h => h.label), ...rows];
+    return relEmitir({ titulo, subtitulo: sub, corpo: relTabelaHTML(head, rows), rodape: 'Sala de estudo — frequência facultativa.', aoa, widths: [28, 12, 10], formato: p.formato });
+  }
+  if (doc === 'balanco') {
+    const d = apoioBalancoDados(a, { dataInicio: p.dataInicio, dataFim: p.dataFim, ordenacao: ord });
+    const titulo = a.name + ' — balanço'; const sub = `${d.sessoesRealizadas} sessões · ${d.totalPres} presenças · ${d.totalAus} ausências · assiduidade ${d.taxa === null ? '—' : d.taxa + '%'}`;
+    const corpo = `<p><b>Sessões realizadas:</b> ${d.sessoesRealizadas} · <b>Participação mínima:</b> ${d.minP} · <b>Participação máxima:</b> ${d.maxP}</p>
+      ${relTabelaHTML([{ label: 'Aluno', nm: true }, { label: 'Presenças' }, { label: 'Ausências' }, { label: '% assiduidade' }], d.porAluno.map(r => [esc(r.s.name), r.pres, r.aus, r.pct === null ? '—' : r.pct + '%']))}`;
+    const aoa = [[titulo], [sub], [], ['Aluno', 'Presenças', 'Ausências', '% assiduidade'], ...d.porAluno.map(r => [r.s.name, r.pres, r.aus, r.pct === null ? '' : r.pct])];
+    return relEmitir({ titulo, subtitulo: sub, corpo, rodape: 'Apoio de frequência obrigatória.', aoa, widths: [28, 12, 12, 14], formato: p.formato });
+  }
+  if (doc === 'periodo' || doc === 'anual' || doc === 'global') {
+    const turmaId = doc === 'global' ? 'todas' : p.turmaId;
+    const dataInicio = doc === 'anual' || doc === 'global' ? '' : p.dataInicio;
+    const dataFim = doc === 'anual' || doc === 'global' ? '' : p.dataFim;
+    const d = estudoBalancoDados({ dataInicio, dataFim, turmaId, incluirRecup, ordenacao: ord });
+    const titulo = doc === 'global' ? 'Sala de estudo — relatório global' : doc === 'anual' ? 'Sala de estudo — balanço anual' : 'Sala de estudo — balanço de período';
+    const sub = `${d.sessoesRealizadas} sessões realizadas · ${d.sessoesConsideradas} consideradas · ${d.sessoesExcluidas} excluídas · ${d.totalPresencas} presenças · ${d.alunosDiferentes} alunos diferentes`;
+    const excl = Object.entries(d.excluidasPorFinalidade).map(([k, v]) => `${k}: ${v}`).join(' · ') || 'nenhuma';
+    const corpo = `<p><b>Média de participantes por sessão:</b> ${d.media} · <b>Mín.:</b> ${d.minP} · <b>Máx.:</b> ${d.maxP}</p><p><b>Sessões excluídas das estatísticas:</b> ${excl}</p>
+      ${relTabelaHTML([{ label: 'Turma' }, { label: 'Presenças' }], d.porTurma.map(r => [esc(r.turma), r.pres]))}
+      <div style="margin-top:10px">${relTabelaHTML([{ label: 'Aluno', nm: true }, { label: 'Turma' }, { label: 'Presenças' }, { label: '%' }], d.freq.map(r => [esc(r.name), esc(r.turma), r.pres, r.pct === null ? '—' : r.pct + '%']))}</div>`;
+    const aoa = [[titulo], [sub], ['Sessões excluídas', excl], [], ['Turma', 'Presenças'], ...d.porTurma.map(r => [r.turma, r.pres]), [], ['Aluno', 'Turma', 'Presenças', '%'], ...d.freq.map(r => [r.name, r.turma, r.pres, r.pct === null ? '' : r.pct])];
+    return relEmitir({ titulo, subtitulo: sub, corpo, rodape: 'Sala de estudo — frequência facultativa; nunca contabilizada como falta.', aoa, widths: [28, 14, 12, 10], formato: p.formato, landscape: true });
+  }
+  throw new Error('Documento desconhecido.');
 }
 
 // ---------------------------------------------------------------- início
@@ -6305,11 +6527,13 @@ function helpHTML() {
     <li>No menu lateral, em «Apoios», crie um novo apoio e dê-lhe um nome (ex.: «Apoio ao 9.º X»). Cada apoio tem um menu de opções («⋯»): editar o nome, gerir alunos, duplicar sem copiar as presenças, arquivar (fica guardado, fora da lista principal, e pode ser restaurado) ou eliminar definitivamente — sempre com confirmação explícita a indicar quantos alunos e sessões são afetados.</li>
     <li>No separador «Alunos», junte os alunos (de uma turma já criada ou escrevendo/colando a lista) e registe, se quiser, a data de entrada. Retirar um aluno preserva sempre o seu histórico de presenças — fica apenas marcado como inativo, com a data de saída, e pode ser reativado a qualquer momento; as sessões fora do período de frequência nunca contam para as suas estatísticas.</li>
     <li>No separador «Presenças», escolha a data e marque quem esteve presente (toda a linha do aluno é clicável). «Marcar todos presentes» e «Limpar marcações» aceleram o registo. É possível criar mais de uma sessão no mesmo dia; uma sessão só fica «por preencher» até a primeira presença ser marcada ou as marcações serem limpas — a partir daí conta sempre como realizada, mesmo que não tenha ido ninguém.</li>
-    <li>No separador «Histórico», veja todas as sessões, corrija a data de uma sessão ou elimine-a. No separador «Estatísticas», veja as presenças, as ausências e a % de assiduidade de cada aluno, com as datas em que foi — pode imprimir este relatório.</li>
+    <li>No separador «Histórico», veja todas as sessões, corrija a data de uma sessão ou elimine-a. No separador «Estatísticas», veja as presenças, as ausências e a % de assiduidade de cada aluno, com as datas em que foi.</li>
+    <li>O botão «Relatórios», visível em qualquer separador do apoio, dá acesso ao registo de presenças de uma sessão, ao histórico, ao relatório individual de um aluno (com as suas ausências) e ao balanço do apoio (por período, semestre ou ano), à escolha para imprimir em A4 ou exportar para Excel.</li>
   </ol>
   </div></details>
   <details class="helpacc" id="passo-estudo"><summary><b class="accnum">23</b><span class="acctitle">Sala de estudo (frequência facultativa)</span></summary><div class="accbody">
-  <p>Em «Sala de estudo», o separador «Marcar presenças» mostra a data da sessão — escolha-a e marque quem esteve presente, abrindo cada turma (ou «Alunos externos», para alunos que não são seus) e assinalando-os; a pesquisa rápida encontra um aluno pelo nome em todas as turmas de uma vez, ignorando maiúsculas e acentos. Pode indicar, por sessão, uma finalidade facultativa (por exemplo, «realização de momentos de avaliação em falta»), que pode depois ser excluída das estatísticas gerais. Retirar um aluno externo preserva o seu histórico, tal como nos Apoios. O separador «Histórico de sessões» permite corrigir a data de uma sessão ou eliminá-la; o separador «Estatísticas» mostra quantas vezes cada aluno foi e em que datas, por turma — pode imprimir um relatório. A não comparência na Sala de estudo nunca é registada como falta, por ser de frequência facultativa.</p>
+  <p>Em «Sala de estudo», o separador «Marcar presenças» mostra a data da sessão — escolha-a e marque quem esteve presente, abrindo cada turma (ou «Alunos externos», para alunos que não são seus) e assinalando-os; a pesquisa rápida encontra um aluno pelo nome, pelo número ou por qualquer combinação de palavras do nome (nesta ordem ou não), ignorando maiúsculas e acentos, em todas as turmas de uma vez. Pode indicar, por sessão, uma finalidade facultativa (por exemplo, «realização de momentos de avaliação em falta»), que pode depois ser excluída das estatísticas gerais. Retirar um aluno externo preserva o seu histórico, tal como nos Apoios. O separador «Histórico de sessões» permite corrigir a data de uma sessão ou eliminá-la; o separador «Estatísticas» mostra quantas vezes cada aluno foi e em que datas, por turma. A não comparência na Sala de estudo nunca é registada como falta, por ser de frequência facultativa.</p>
+  <p>O botão «Relatórios», visível em qualquer separador, reúne os sete documentos: registo de presenças por sessão, histórico de sessões, relatório individual do aluno, relatório por turma, balanço por período ou semestre, balanço anual e relatório global da Sala de estudo — cada um com os filtros relevantes (datas, turma, aluno) e a escolha entre imprimir em A4 ou exportar para Excel.</p>
   </div></details>
   <details class="helpacc" id="passo-cif"><summary><b class="accnum">24</b><span class="acctitle">CIF e Exames (ensino secundário regular)</span></summary><div class="accbody">
   <ol class="steps">
@@ -7039,7 +7263,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.31';
+const PAUTA_VERSAO = '5.32';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -7251,6 +7475,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Etapa 10.2.1 — Conclusão dos Apoios e da Sala de estudo: um único botão «Relatórios», acessível em qualquer separador dos Apoios ou da Sala de estudo, substitui os antigos botões avulsos de impressão e dá acesso aos sete documentos pedidos (registo de presenças por sessão, histórico de sessões, relatório individual do aluno, relatório por turma, balanço por período/semestre, balanço anual e relatório global da Sala de estudo), cada um com filtros de data, turma ou aluno, e com escolha entre impressão em A4 ou exportação para Excel. O relatório individual do aluno inclui, nos Apoios, as datas de ausência respeitando o período de inscrição, e na Sala de estudo preserva a natureza facultativa da frequência. Os balanços indicam sessões realizadas, consideradas e excluídas (com a respetiva finalidade), total de presenças, alunos diferentes, média e participação mínima/máxima, com ordenação alfabética ou por frequência. A grelha de alunos foi revista para privilegiar a legibilidade (duas colunas em portáteis, até quatro apenas quando a largura permite), evitando colunas em excesso. A pesquisa rápida da Sala de estudo passa a procurar também pelo número do aluno e por combinações de palavras em qualquer ordem (ex.: «costa ana»).',
   'Correção na Sala de estudo (10.2): a marcação de presenças de alunos de turmas não estava a ser guardada corretamente (o contador de turmas representadas ficava sempre a zero); corrigido.',
   'Etapa 10.2 — Reformulação funcional e visual dos Apoios e da Sala de estudo: todos os dados existentes foram preservados (a PAUTA converte automaticamente os registos antigos ao abri-los, sem perder uma única presença). Os apoios ganham um menu de opções (editar, gerir alunos, duplicar sem copiar presenças, arquivar e consultar, ou eliminar definitivamente, sempre com confirmação explícita a indicar quantos alunos e sessões são afetados) e quatro separadores internos — Presenças, Alunos, Histórico e Estatísticas. Retirar um aluno de um apoio ou da Sala de estudo deixa de apagar o seu histórico de presenças: fica apenas marcado como inativo, com data de saída, podendo ser reativado a qualquer momento; as sessões anteriores à entrada ou posteriores à saída nunca contam como falta. Permite agora mais de uma sessão no mesmo dia, distingue uma sessão realizada com ninguém presente de uma data ainda por preencher, e cada sessão pode ter a sua data corrigida ou ser eliminada a partir do novo separador Histórico. A grelha de alunos adapta-se ao espaço disponível (uma, duas ou três colunas), com toda a linha a marcar a presença e destaque verde discreto para quem está presente. A Sala de estudo ganha pesquisa rápida de alunos (ignorando maiúsculas e acentos, com a turma indicada), uma finalidade facultativa por sessão (incluindo "realização de momentos de avaliação em falta"), que pode ser excluída das estatísticas gerais, e os alunos externos passam também a poder ser retirados sem perder o seu histórico. Preservadas, sem qualquer alteração: a distinção entre a frequência obrigatória dos Apoios e a facultativa da Sala de estudo, a identidade gráfica, as imagens dos livros e a estrutura global da Ajuda.',
   'Etapa 10.1 — Simplificação funcional e reorganização da navegação: elimina-se integralmente a funcionalidade autónoma de marcação diária de faltas dos alunos (separador «Faltas» de cada turma, calendário mensal, resumo por período/semestre e respetivos registos) — a PAUTA deixa de marcar a assiduidade diária, mantendo-se intactas as ausências em momentos de avaliação, a identificação de quem não realizou testes ou trabalhos, as presenças nos Apoios, na Sala de estudo e nas recuperações, as recuperações do ensino profissional e CEF, o registo de aulas não lecionadas, a carga horária e a previsão e gestão de reposições. A barra lateral é reorganizada: «As minhas turmas» passa a poder recolher-se e expandir-se, tal como o seletor de modalidade (que agora recolhe automaticamente depois de escolher uma modalidade), e surge uma nova secção «Gestão letiva» — reunindo «Módulos em atraso» e «Carga horária», só quando aplicável — depois de «Presenças», em vez de dispersas dentro de «Avaliação».',
@@ -8076,8 +8301,8 @@ document.addEventListener('click', async e => {
   if ((el = a('[data-estudo-sessao-editar]'))) { const sid = el.dataset.estudoSessaoEditar; const s = estudoOf().sessoes.find(x => x.id === sid); if (s) { view.estudoTab = 'marcar'; view.estudoDate = s.data; view.estudoSessaoId = s.id; render(); } return; }
   if ((el = a('[data-estudo-sessao-eliminar]'))) { const sid = el.dataset.estudoSessaoEliminar; if (await confirmBox('Eliminar esta sessão?', 'Remove definitivamente este registo de presenças. Não pode ser desfeito.', 'Eliminar', true)) { estudoEliminarSessao(sid); changed(); render(); } return; }
   if (a('[data-estudo-externos]')) return estudoExternosDialog();
-  if ((el = a('[data-print-apoio]'))) return printApoioRelatorio(apoiosOf().find(x => x.id === el.dataset.printApoio));
-  if ((el = a('[data-print-estudo]'))) return printEstudoRelatorio(el.dataset.printEstudo);
+  if ((el = a('[data-relatorios-apoio]'))) return relatoriosDialog({ modo: 'apoio', apoio: apoiosOf().find(x => x.id === el.dataset.relatoriosApoio) });
+  if (a('[data-relatorios-estudo]')) return relatoriosDialog({ modo: 'estudo' });
   if ((el = a('[data-left]'))) { const s = cur().students.find(x => x.id === el.dataset.left); s.left = true; changed(); render(); return toast(`${s.name} saiu da turma. As notas ficam guardadas.`); }
   if ((el = a('[data-back-student]'))) { const s = cur().students.find(x => x.id === el.dataset.backStudent); delete s.left; changed(); return render(); }
   if ((el = a('[data-del-student]'))) { const c = cur(); const s = c.students.find(x => x.id === el.dataset.delStudent); if (await confirmBox('Apagar ' + esc(s.name) + '?', 'Apaga o aluno e todas as suas notas. Se o aluno saiu da turma, use antes «Saiu da turma».', 'Apagar', true)) { c.students = c.students.filter(x => x !== s); c.moments.forEach(m => { delete m.scores[s.id]; delete m.rubrics?.[s.id]; delete m.absent?.[s.id]; delete m.na?.[s.id]; delete m.nf?.[s.id]; }); changed(); render(); } return; }
