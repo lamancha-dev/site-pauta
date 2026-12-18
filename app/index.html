@@ -1009,6 +1009,9 @@ html.sidecollapsed .sidecollapsebtn .ic{transform:rotate(180deg)}
 .simcompare>div{flex:1;background:var(--card2,#f4f1ea);border-radius:10px;padding:10px 12px}
 .simcompare b{display:block;font-size:11px;color:var(--ink2);text-transform:uppercase;letter-spacing:.03em;margin-bottom:3px}
 tr.scenatual td{background:#eef6ee}
+.cronlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;font-size:13px}
+.cronlist li{padding:4px 0;border-bottom:1px dashed var(--line,#e2e8e4)}
+.recupcard.warn b{color:#c9a227}
 </style><script>window.pautaLib=(function(){const cache={};return function(key){if(!cache[key])cache[key]=(async()=>{const el=document.getElementById('lib-'+key);
 const bytes=Uint8Array.from(atob(el.textContent.trim()),c=>c.charCodeAt(0));if(!('DecompressionStream' in window))throw new Error('Navegador desatualizado: use o Chrome ou o Edge.');
 const blob=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).blob();return URL.createObjectURL(new Blob([blob],{type:'text/javascript'}));})().catch(e=>{delete cache[key];throw e;});return cache[key];};})();</script></head>
@@ -1844,6 +1847,7 @@ function renderSide() {
     ${archN ? `<button class="nav ${view.name === 'arquivadas' ? 'on' : ''}" data-go="arquivadas">${ic('open')}<span>Turmas arquivadas (${archN})</span></button>` : ''}
     <div class="navlabel">Avaliação</div>
     <button class="nav ${view.name === 'testes' ? 'on' : ''}" data-go="testes">${ic('test')}<span>Testes</span></button>
+    ${cls.some(isProf) ? `<button class="nav ${view.name === 'modulosAtraso' ? 'on' : ''}" data-go="modulosAtraso">${ic('sliders')}<span>Módulos em atraso</span></button>` : ''}
     <div class="navlabel">Presenças</div>
     <button class="nav ${(view.name === 'apoios' || view.name === 'apoio') ? 'on' : ''}" data-go="apoios">${ic('cap')}<span>Apoios</span></button>
     <button class="nav ${view.name === 'estudo' ? 'on' : ''}" data-go="estudo">${ic('book')}<span>Sala de estudo</span></button>
@@ -1883,6 +1887,7 @@ function render() {
   else if (view.name === 'testes') main.innerHTML = testesMenuHTML();
   else if (view.name === 'arquivadas') main.innerHTML = arquivadasHTML();
   else if (view.name === 'help') main.innerHTML = helpHTML();
+  else if (view.name === 'modulosAtraso') main.innerHTML = modulosAtrasoGeralHTML();
 }
 function filterSituacoes(q) {
   const list = document.getElementById('situacoesList'); const nav = document.getElementById('topicnav');
@@ -3230,12 +3235,13 @@ function classHTML() {
     [['momentos', 'Momentos de avaliação', 'test'], ...(prof ? [] : [['pauta', 'Pauta do período', 'grid']]),
       ...(cif ? [['cif', 'CIF e Exames', 'cap']] : []),
       ...(prof ? [['grelha', 'Grelha final · Profissional', 'excel']] : isBasic(c) ? [['grelha', 'Grelha final · ' + cic(c), 'excel']] : []),
+      ...(prof ? [['modulosAtraso', 'Módulos em atraso', 'sliders']] : []),
       ...(cef ? [['recuperacoes', 'Recuperações', 'sync']] : [])],
     [['sinteses', 'Sínteses', 'text'], ['balanco', 'Balanço', 'chart'], ['evolucao', 'Evolução', 'spark']],
     [['aulas', 'PDA', 'calendar'], ['faltas', 'Faltas', 'x'], ['alunos', 'Alunos', 'users']],
   ];
   const tabs = tabGroups.flat();
-  if ((view.tab === 'pauta' && prof) || (view.tab === 'grelha' && !prof && !isBasic(c)) || (view.tab === 'recuperacoes' && !cef) || (view.tab === 'cif' && !cif)) view.tab = 'momentos';
+  if ((view.tab === 'pauta' && prof) || (view.tab === 'grelha' && !prof && !isBasic(c)) || (view.tab === 'recuperacoes' && !cef) || (view.tab === 'cif' && !cif) || (view.tab === 'modulosAtraso' && !prof)) view.tab = 'momentos';
   const n = activeStudents(c).length; const ws = weightSum(c);
   const warn = !n ? `<div class="alert">${ic('users')}<span><b>Falta a lista de alunos.</b> Cole os nomes ou importe um ficheiro Word, Excel ou PDF.</span><button class="btn primary sm" data-tab="alunos">Adicionar alunos</button></div>`
     : Math.abs(ws - 100) > 0.01 ? `<div class="alert">${ic('sliders')}<span><b>Os pesos dos domínios somam ${fmtMax(ws)}%.</b> Têm de somar 100%.</span><button class="btn primary sm" data-tab="config">Corrigir pesos</button></div>` : '';
@@ -3250,6 +3256,7 @@ function classHTML() {
   else if (view.tab === 'faltas') body = faltasHTML(c);
   else if (view.tab === 'alunos') body = studentsHTML(c);
   else if (view.tab === 'recuperacoes') body = cef ? recuperacoesHTML(c) : momentsHTML(c);
+  else if (view.tab === 'modulosAtraso') body = prof ? modulosAtrasoTurmaHTML(c) : momentsHTML(c);
   else if (view.tab === 'cif') body = cif ? cifHTML(c) : momentsHTML(c);
   else body = configHTML(c);
   const modWarn = prof && n && !(c.modules || []).length ? `<div class="alert">${ic('sliders')}<span><b>Falta indicar os módulos/UFCD da disciplina.</b> Cada momento de avaliação pertence a um módulo ou UFCD.</span><button class="btn primary sm" data-tab="config">Indicar módulos/UFCD</button></div>` : '';
@@ -5109,7 +5116,19 @@ function helpHTML() {
   </ol>
   <p class="hint">Esta etapa não inclui ainda o Simulador, módulos em atraso nem controlo da carga horária.</p>
   </div></details>
-  <details class="helpacc" id="passo-cef"><summary><b class="accnum">27</b><span class="acctitle">Cursos CEF</span></summary><div class="accbody">
+  <details class="helpacc" id="passo-modulos"><summary><b class="accnum">27</b><span class="acctitle">Módulos em atraso (ensino profissional)</span></summary><div class="accbody">
+  <ol class="steps">
+    <li>Aceda pela barra lateral («Módulos em atraso», visível quando há turmas profissionais) para ver todos os alunos, ou pelo separador «Módulos em atraso» dentro de cada turma profissional.</li>
+    <li>A PAUTA reutiliza inteiramente os módulos/UFCD e a avaliação modular já existentes — esta área apenas acompanha estados: por iniciar, em lecionação, aguarda avaliação, por recuperar, recuperação agendada, recuperação a aguardar resultado, concluído ou situação a verificar.</li>
+    <li>Em «Editar turma», indique o curso e o referencial, e use o ícone de detalhes junto a cada módulo para o ano de frequência, datas e tipo (módulo, UFCD ou UC).</li>
+    <li>Use «Recuperar de turmas anteriores» para identificar automaticamente módulos em atraso que um aluno traga de outra turma — associa sempre pelo número de processo, disciplina e referencial, nunca só pelo nome, e pede sempre confirmação antes de gravar. «Colar / importar» permite o mesmo a partir de uma lista colada.</li>
+    <li>Crie recuperações (individuais ou coletivas) com modalidade, data, sala e prazo; registe depois o resultado — cada tentativa fica guardada, mesmo faltas ou resultados insuficientes. Quando o aluno é aprovado, a PAUTA oferece (com confirmação explícita) atualizar a classificação do módulo — nunca inventa uma nota quando não a conhece.</li>
+    <li>Marque uma turma como «finalista» em «Editar turma» para usar o filtro de finalistas e o respetivo relatório — a PAUTA nunca declara sozinha que um aluno concluiu ou não o curso.</li>
+    <li>A ficha individual do aluno mostra os contadores (previstos, concluídos, em atraso, por lecionar), a linha cronológica das recuperações e pode ser impressa em A4.</li>
+  </ol>
+  <p class="hint">Por agora, a recuperação conjunta entre várias turmas, a integração com o calendário de Testes e a unificação com os cursos CEF ainda não estão implementadas.</p>
+  </div></details>
+  <details class="helpacc" id="passo-cef"><summary><b class="accnum">28</b><span class="acctitle">Cursos CEF</span></summary><div class="accbody">
   <ol class="steps">
     <li>Ao criar ou editar uma turma CEF, indique a tipologia do curso (Tipos 1 a 7 ou formação complementar), a duração e a componente de formação (sociocultural, científica, tecnológica ou prática) — a aplicação sugere a escala de classificação habitual para a tipologia escolhida (níveis 1 a 5 para os Tipos 1 a 3; 0 a 20 valores para os restantes), mas pode sempre confirmar ou alterar.</li>
     <li>Mudar a modalidade de uma turma, ou a escala dentro de um curso CEF, pede sempre confirmação explícita: nenhuma nota é apagada nem recalculada automaticamente.</li>
@@ -5720,7 +5739,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.21';
+const PAUTA_VERSAO = '5.22';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -5932,6 +5951,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Etapa 8 — Módulos em atraso (ensino profissional): nova área, na barra lateral e em cada turma profissional, que acompanha o estado de cada módulo/UFCD (por iniciar, em lecionação, aguarda avaliação, por recuperar, recuperação agendada, a aguardar resultado, concluído ou a verificar), reutilizando inteiramente a avaliação modular já existente. Permite recuperar automaticamente módulos em atraso de turmas anteriores (sempre por número de processo, disciplina e referencial, nunca só pelo nome, sempre com pré-visualização) ou colar/importar uma lista; criar recuperações individuais ou coletivas com várias tentativas e histórico preservado; validar a conclusão com confirmação explícita, sem nunca inventar classificações; ficha individual do aluno com linha cronológica, impressão em A4 e filtro de finalistas. Ainda não incluídos nesta etapa: recuperação conjunta entre turmas, integração com o calendário de Testes e unificação com os cursos CEF.',
   'Etapa 7 — Simulador de classificações: dentro de «CIF e Exames», nova aba «Simulador» para testar, sem gravar nada, o impacto de uma classificação anual diferente — cartões de resumo (CIF sobe/desce, admissão em risco ou reunida, sem alteração), simulador individual com controlo +/-, tabela de cenários (−2 a +2, expansível a 0–20) e simulação inversa (classificação mínima para atingir uma CIF pretendida, com indicação da CIF máxima alcançável quando o objetivo é impossível). Acesso direto a partir da pauta do período, sem perder o lugar na grelha. Nunca altera classificações reais.',
   'Etapa 6 — Admissão a exame: dentro de «CIF e Exames», nova área «Admissão a exame» que monitoriza, no ano terminal de cada disciplina do secundário regular, as condições de admissão como aluno interno (CIF/CFD ≥ 10 valores e classificação anual ≥ 8 valores, Despacho Normativo n.º 3/2026). Calcula automaticamente a classificação anual mínima que falta a cada aluno, com cartões de resumo, explicação individual do cálculo, indicador opcional na pauta do período e relatório para conselho de turma. Corrigida também a recuperação de classificações de anos anteriores: passa a priorizar sempre o número de processo do aluno e nunca associa automaticamente apenas pelo nome ou pela posição — pede sempre confirmação.',
   'Etapa 5 — CIF e Exames: novo separador nas disciplinas do ensino secundário regular (científico-humanístico) para a Classificação Interna Final (CIF) ou Classificação Final da Disciplina (CFD), de acordo com a Portaria n.º 226-A/2018. Configure o percurso da disciplina (anual, bienal ou trienal) em «Editar turma»; a classificação do ano atual é lida automaticamente da pauta e as dos anos anteriores podem ser escritas à mão, coladas do Excel, importadas ou recuperadas de turmas anteriores. Inclui explicação do cálculo por aluno, situações especiais, cartões de resumo com filtros, impressão e exportação para Excel.',
@@ -6567,6 +6587,16 @@ document.addEventListener('click', async e => {
   if ((el = a('[data-sim-quick]'))) { const k = el.dataset.simQuick; view.simFiltro = view.simFiltro === k ? '' : k; return render(); }
   if ((el = a('[data-sim-abrir]'))) { const c2 = cur(); const s = activeStudents(c2).find(x => x.id === el.dataset.simAbrir); if (s) simuladorIndividualDialog(c2, s); return; }
   if ((el = a('[data-simular]'))) { const c2 = cur(); const s = activeStudents(c2).find(x => x.id === el.dataset.simular); if (s) simuladorIndividualDialog(c2, s, window.scrollY); return; }
+  if ((el = a('[data-matr-quick]'))) { const k = el.dataset.matrQuick; view.matrFiltro = view.matrFiltro === k ? '' : k; return render(); }
+  if ((el = a('[data-matr-hist]'))) { const c2 = cur(); const s = activeStudents(c2).find(x => x.id === el.dataset.matrHist); if (s) percurso(c2, s.id); return; }
+  if ((el = a('[data-matr-ficha]'))) { const c2 = cur(); const s = activeStudents(c2).find(x => x.id === el.dataset.matrFicha); if (s) fichaModulosDialog(c2, s); return; }
+  if ((el = a('[data-matr-ficha-c]'))) { const [classId, sid] = el.dataset.matrFichaC.split('|'); const c2 = APP.state.classes.find(x => x.id === classId); const s = c2 && activeStudents(c2).find(x => x.id === sid); if (c2 && s) fichaModulosDialog(c2, s); return; }
+  if (a('[data-matr-novarecup]')) return novaRecuperacaoDialog(cur());
+  if (a('[data-matr-recuperar]')) { const c2 = cur(); return previsualizarRecuperarModulos(c2, sugerirModulosAnteriores(c2)); }
+  if (a('[data-matr-colar]')) return colarModulosAnterioresDialog(cur());
+  if (a('[data-matr-relatorio]')) return imprimirRelatorioModulos(cur(), view.matrFiltro || '');
+  if ((el = a('[data-modrecup-resultado]'))) { const c2 = cur(); const r = (c2.modRecup || []).find(x => x.id === el.dataset.modrecupResultado); if (r) editarRecuperacaoDialog(c2, r); return; }
+  if ((el = a('[data-modrecup-cancelar]'))) { const c2 = cur(); const r = (c2.modRecup || []).find(x => x.id === el.dataset.modrecupCancelar); if (r) { r.estado = 'cancelada'; changed(); render(); } return; }
   if ((el = a('[data-new-class-from]'))) return APP.demo ? demoBlocked() : newClassDialog(el.dataset.newClassFrom);
   if ((el = a('[data-open-class]'))) return go('class', { classId: el.dataset.openClass, tab: 'momentos', term: bestTerm(APP.state.classes.find(c => c.id === el.dataset.openClass)) });
   if ((el = a('[data-goto-aluno]'))) {
@@ -6944,6 +6974,7 @@ document.addEventListener('change', async e => {
     else if (k === 'percursoAnoFim') { percursoOf(c).anoFim = Number(t.value); percursoOf(c); }
     else if (k === 'percursoExame') { c.percurso.exame = t.value; }
     else if (k === 'admissaoIndicadoresPauta') c.admissaoIndicadoresPauta = t.checked;
+    else if (k === 'turmaFinalista') c.turmaFinalista = t.checked;
     else if (t.tagName === 'SELECT') c[k] = t.value;
     changed(); render(); return;
   }
@@ -7029,11 +7060,32 @@ function modTabs(c) {
 function modulesCfgHTML(c) {
   const used = id => c.moments.some(m => m.moduleId === id);
   return `<section><h2>Módulos / UFCD</h2><p class="hint">Indique os módulos ou UFCD desta disciplina, pela ordem do plano de formação. Cada momento de avaliação pertence a um módulo/UFCD; a classificação de cada módulo (0 a 20) é calculada só com os seus momentos, com os domínios e pesos acima. Não são aplicadas as regras dos períodos letivos.</p>
+    <div class="fgrid" style="margin-bottom:10px"><label class="f">Curso<input data-cfg="curso" value="${esc(c.curso || '')}" placeholder="Ex.: Técnico de Gestão"></label><label class="f">Referencial<input data-cfg="referencial" value="${esc(c.referencial || '')}" placeholder="Código do referencial (Catálogo Nacional de Qualificações)"></label></div>
+    <label class="f check" style="margin-bottom:10px"><input type="checkbox" data-cfg="turmaFinalista" ${c.turmaFinalista ? 'checked' : ''}><span>Turma do último ano do curso (finalistas)<small>Usado só para o filtro «Finalistas» em «Módulos em atraso»; a PAUTA nunca decide sozinha se um aluno concluiu ou não o curso.</small></span></label>
     <div class="dlist modlist">${(c.modules || []).map((md, i) => `<div class="drow mrow"><span class="mnum">${i + 1}</span><input class="mcode" data-mcode="${md.id}" value="${esc(md.code || '')}" placeholder="Código (ex.: UFCD 6655, Módulo 3)" aria-label="Código"><input class="mname" data-mname="${md.id}" value="${esc(md.name || '')}" placeholder="Designação" aria-label="Designação"><span class="wbox"><input data-mhours="${md.id}" value="${esc(md.hours ?? '')}" inputmode="numeric" aria-label="Horas"><span>h</span></span>
+      <button class="btn xs icon" data-mod-detalhes="${md.id}" aria-label="Detalhes do módulo" title="Ano de frequência, datas, tipo e observações">${ic('sliders')}</button>
       <button class="btn xs icon" data-mmove="${md.id}|-1" aria-label="Subir" ${i === 0 ? 'disabled' : ''}>↑</button><button class="btn xs icon" data-mmove="${md.id}|1" aria-label="Descer" ${i === c.modules.length - 1 ? 'disabled' : ''}>↓</button>
       <button class="btn xs icon" data-del-module="${md.id}" aria-label="Apagar módulo" ${used(md.id) ? 'title="Tem momentos de avaliação"' : ''}>${ic('trash')}</button></div>`).join('') || '<p class="hint">Ainda não há módulos/UFCD.</p>'}</div>
     <div class="btnrow left"><button class="btn sm" data-add-module>${ic('plus')}Acrescentar módulo/UFCD</button><button class="btn sm" data-paste-modules>${ic('copy')}Colar lista de módulos/UFCD</button></div>
     <div class="fgrid" style="margin-top:12px"><label class="f">Módulo concluído com classificação igual ou superior a<span class="wbox"><input data-modmin value="${esc(isNum(c.modMin) ? c.modMin : 10)}" inputmode="decimal" aria-label="Classificação mínima"><span>valores</span></span></label></div></section>`;
+}
+/** Diálogo de detalhes de um módulo/UFCD — campos adicionais e opcionais (Etapa 8), aditivos e sem efeito nas regras de
+ * classificação já existentes. Nunca converte UFCD em UC nem aplica regras de UC sem confirmação própria. */
+function moduloDetalhesDialog(c, md) {
+  modal({ title: `Detalhes — ${esc(modName(md))}`, wide: true,
+    body: `<div class="fgrid">
+      <label class="f">Tipo<select id="mdTipo"><option value="modulo" ${modTipo(md) === 'modulo' ? 'selected' : ''}>Módulo</option><option value="ufcd" ${modTipo(md) === 'ufcd' ? 'selected' : ''}>UFCD</option><option value="uc" ${modTipo(md) === 'uc' ? 'selected' : ''}>UC (Unidade de Competência)</option></select></label>
+      <label class="f">Ano de frequência<input id="mdAno" value="${esc(md.anoFrequencia || '')}" placeholder="Ex.: 1.º ano"></label>
+      <label class="f">Ano letivo de origem<input id="mdAnoLetivo" value="${esc(md.anoLetivoOrigem || '')}" placeholder="Ex.: 2025/2026"></label>
+      <label class="f">Data prevista de conclusão<input id="mdPrev" type="date" value="${esc(md.dataPrevista || '')}"></label>
+      <label class="f">Data efetiva de conclusão da lecionação<input id="mdConcl" type="date" value="${esc(md.dataConclusao || '')}"></label>
+      <label class="f" style="grid-column:1/-1">Observações<textarea id="mdObs" rows="2">${esc(md.observacoes || '')}</textarea></label>
+    </div>${modTipo(md) === 'uc' ? '<p class="hint">As UC não têm, por agora, regras de classificação ou carga horária próprias — continuam a ser avaliadas como os restantes módulos, até existir confirmação do enquadramento aplicável.</p>' : ''}`,
+    actions: [{ label: 'Cancelar', run: () => {} }, { label: 'Guardar', kind: 'primary', run: () => {
+      md.tipo = $('#mdTipo').value; md.anoFrequencia = $('#mdAno').value.trim(); md.anoLetivoOrigem = $('#mdAnoLetivo').value.trim();
+      md.dataPrevista = $('#mdPrev').value; md.dataConclusao = $('#mdConcl').value; md.observacoes = $('#mdObs').value.trim();
+      changed(); render(); toast('Detalhes do módulo guardados.');
+    } }] });
 }
 
 // ---------------------------------------------------------------- cálculos por módulo (mesma regra da pauta: média ponderada pelos pesos dos domínios)
@@ -7064,6 +7116,324 @@ function modStatus(c, s, mid, moms) {
 }
 const ST_LABEL = { ok: 'Concluído', nok: 'Não concluído', eval: 'Em avaliação' };
 const stBadge = (st, extra = '') => `<span class="stb ${st}">${ST_LABEL[st]}${extra}</span>`;
+// ================================================================== Etapa 8 — Módulos em atraso (ensino profissional)
+// Reutiliza inteiramente o motor de avaliação modular já existente (c.modules, moduleMoments, moduleGrade, modStatus,
+// setModFinal, c.modFinals): esta secção é só uma camada de acompanhamento e recuperação, nunca um sistema paralelo
+// de classificação.
+const MODTIPO_LABEL = { modulo: 'Módulo', ufcd: 'UFCD', uc: 'UC (Unidade de Competência)' };
+function modTipo(md) { return md.tipo || 'modulo'; }
+const ESTADOS_MODULO = [
+  ['porIniciar', 'Por iniciar'], ['emLecionacao', 'Em lecionação'], ['aguardaAvaliacao', 'Aguarda avaliação'],
+  ['porRecuperar', 'Por recuperar'], ['recupAgendada', 'Recuperação agendada'],
+  ['recupAguardaResultado', 'Recuperação realizada, aguarda resultado'], ['concluido', 'Concluído'], ['porVerificar', 'Situação por verificar'],
+];
+const ESTADO_MODULO_LABEL = Object.fromEntries(ESTADOS_MODULO);
+const MODULO_EM_ATRASO = new Set(['porRecuperar', 'recupAgendada', 'recupAguardaResultado']);
+const ESTADOS_MODRECUP = [['agendada', 'Agendada'], ['realizada', 'Realizada — aguarda resultado'], ['aprovado', 'Aprovado'], ['naoAprovado', 'Não aprovado'], ['faltou', 'Faltou'], ['cancelada', 'Cancelada']];
+const ESTADO_MODRECUP_LABEL = Object.fromEntries(ESTADOS_MODRECUP);
+const MODALIDADES_RECUP = [['escrita', 'Prova escrita'], ['oral', 'Prova oral'], ['trabalho', 'Trabalho'], ['pratica', 'Atividade prática'], ['outra', 'Outra']];
+/** Tentativas de recuperação de um módulo/UFCD (ou de um débito trazido de outra turma) para um aluno, por ordem cronológica.
+ * Cada tentativa é um registo próprio — nenhuma é apagada, mesmo em caso de falta ou resultado insuficiente. */
+function modRecupList(c, refId, sid) { return (c.modRecup || []).filter(r => r.refId === refId && r.studentId === sid).sort((a, b) => String(a.data || '').localeCompare(String(b.data || '')) || a.createdAt - b.createdAt); }
+/** Estado de um módulo/UFCD real (do catálogo c.modules) para um aluno — nunca converte uma nota em branco em reprovação,
+ * nunca considera «em atraso» uma unidade ainda não lecionada, e nunca confunde a proposta calculada com a validação do professor. */
+function estadoModulo(c, s, md) {
+  const moms = moduleMoments(c, md.id); const st = modStatus(c, s, md.id, moms);
+  if (st.st === 'ok') return 'concluido';
+  if (c.modSemNota?.[md.id]?.[s.id] && st.st !== 'nok') return 'concluido';
+  if (st.st === 'nok') {
+    const ultima = modRecupList(c, md.id, s.id).at(-1);
+    if (ultima?.estado === 'agendada') return 'recupAgendada';
+    if (ultima?.estado === 'realizada') return 'recupAguardaResultado';
+    if (ultima?.estado === 'aprovado') return 'concluido';
+    return 'porRecuperar';
+  }
+  if (!moms.length) return md.dataConclusao ? 'porVerificar' : 'porIniciar';
+  if (st.g && isNum(st.prop) && !st.g.pending) return 'aguardaAvaliacao';
+  if (st.g?.pending || !st.g) return 'emLecionacao';
+  return 'porVerificar';
+}
+/** Estado de um débito — um módulo/UFCD trazido de outra turma (ano anterior), sem lecionação nem momentos nesta turma;
+ * o único histórico possível vem das tentativas de recuperação ou da marcação manual de conclusão. */
+function estadoDebito(c, deb) {
+  if (deb.concluido) return 'concluido';
+  const ultima = modRecupList(c, deb.id, deb.studentId).at(-1);
+  if (ultima?.estado === 'agendada') return 'recupAgendada';
+  if (ultima?.estado === 'realizada') return 'recupAguardaResultado';
+  if (ultima?.estado === 'aprovado') return 'concluido';
+  return 'porRecuperar';
+}
+function isFinalista(c) { return !!c.turmaFinalista; }
+/** Linhas unificadas (módulos reais + débitos de outras turmas) de uma lista de turmas profissionais. */
+function modulosAtrasoLinhas(classes) {
+  const linhas = [];
+  classes.forEach(c => {
+    activeStudents(c).forEach(s => {
+      (c.modules || []).forEach(md => linhas.push({ c, s, ref: md, kind: 'modulo', estado: estadoModulo(c, s, md) }));
+      (c.modDebitos || []).filter(d => d.studentId === s.id).forEach(d => linhas.push({ c, s, ref: d, kind: 'debito', estado: estadoDebito(c, d) }));
+    });
+  });
+  return linhas;
+}
+const refNome = l => l.kind === 'debito' ? (l.ref.moduloNome || l.ref.moduloCodigo || 'Módulo') : modName(l.ref);
+const refCodigo = l => l.kind === 'debito' ? (l.ref.moduloCodigo || '') : (l.ref.code || '');
+const refAno = l => l.kind === 'debito' ? (l.ref.anoLetivoOrigem || l.ref.turmaOrigemNome || 'Ano anterior') : (l.ref.anoFrequencia || l.c.anoEscolaridade || '—');
+const refId = l => l.ref.id;
+function proximaRecupAluno(c, sid) {
+  const ag = (c.modRecup || []).filter(r => r.studentId === sid && r.estado === 'agendada').sort((a, b) => String(a.data || '').localeCompare(String(b.data || '')));
+  return ag[0] || null;
+}
+function modulosAtrasoResumo(linhas) {
+  const atrasadas = linhas.filter(l => MODULO_EM_ATRASO.has(l.estado));
+  const alunos = new Set(atrasadas.map(l => l.s.id));
+  const agendadas = linhas.filter(l => l.estado === 'recupAgendada').length;
+  const aguardaResultado = linhas.filter(l => l.estado === 'recupAguardaResultado').length;
+  const recuperados = linhas.filter(l => (l.c.modRecup || []).some(r => r.refId === refId(l) && r.studentId === l.s.id && r.estado === 'aprovado')).length;
+  const finalistasAtrasados = new Set(atrasadas.filter(l => isFinalista(l.c)).map(l => l.s.id)).size;
+  return { alunos: alunos.size, pendencias: atrasadas.length, agendadas, aguardaResultado, recuperados, finalistasAtrasados };
+}
+function modulosAtrasoCardsHTML(resumo, F, finalistaVisivel) {
+  const card = (key, label, val, cls) => `<button type="button" class="recupcard ${F === key ? 'on' : ''} ${cls || ''}" data-matr-quick="${key}"><b>${val}</b><span>${label}</span></button>`;
+  return `<div class="recupcards">
+    ${card('alunos', 'Alunos com módulos em atraso', resumo.alunos)}
+    ${card('pendencias', 'Total de módulos em atraso', resumo.pendencias, resumo.pendencias ? 'bad' : '')}
+    ${card('agendadas', 'Recuperações agendadas', resumo.agendadas)}
+    ${card('aguardaResultado', 'Recuperações pendentes', resumo.aguardaResultado, resumo.aguardaResultado ? 'bad' : '')}
+    ${card('recuperados', 'Módulos recuperados', resumo.recuperados, 'ok')}
+    ${finalistaVisivel ? card('finalistas', 'Finalistas com módulos em atraso', resumo.finalistasAtrasados, resumo.finalistasAtrasados ? 'bad' : '') : ''}
+  </div>`;
+}
+/** Separador «Módulos em atraso» dentro de uma turma profissional — mesma fonte de dados que a página geral da barra lateral. */
+function modulosAtrasoTurmaHTML(c) {
+  const linhas = modulosAtrasoLinhas([c]);
+  const studs = activeStudents(c).slice().sort((x, y) => (x.n || 999) - (y.n || 999));
+  const anos = Array.from(new Set(linhas.map(refAno))).sort();
+  view.matrFiltro ||= ''; const F = view.matrFiltro;
+  const resumo = modulosAtrasoResumo(linhas);
+  const rows = studs.map(s => {
+    const minhas = linhas.filter(l => l.s.id === s.id); const pend = minhas.filter(l => MODULO_EM_ATRASO.has(l.estado));
+    if (F === 'alunos' && !pend.length) return '';
+    if (F === 'finalistas' && !(isFinalista(c) && pend.length)) return '';
+    const cols = anos.map(ano => { const nesteAno = pend.filter(l => refAno(l) === ano); return `<td>${nesteAno.length ? `<button type="button" class="link" data-matr-hist="${s.id}">${esc(nesteAno.map(l => refCodigo(l) || refNome(l)).join(', '))}</button>` : '<span class="ok">✓</span>'}</td>`; }).join('');
+    const prox = proximaRecupAluno(c, s.id);
+    return `<tr><td class="n">${s.n ?? ''}</td><td class="nm">${esc(s.name)}</td>${cols}<td>${pend.length}</td><td>${prox ? fmtD(prox.data) : '—'}</td>
+      <td><button type="button" class="btn xs" data-matr-ficha="${s.id}">${ic('open')}Ficha</button></td></tr>`;
+  }).filter(Boolean).join('');
+  return `<div class="phead"><div><h2 style="margin:0">Módulos em atraso</h2><p>${esc(c.curso || c.subject)}${c.referencial ? ' · ' + esc(c.referencial) : ''}${isFinalista(c) ? ' · <b>Turma finalista</b>' : ''}</p></div>
+    <div class="btnrow"><button type="button" class="btn" data-matr-recuperar>${ic('sync')}Recuperar de turmas anteriores</button><button type="button" class="btn" data-matr-colar>${ic('copy')}Colar / importar</button><button type="button" class="btn" data-matr-novarecup>${ic('plus')}Nova recuperação</button><button type="button" class="btn" data-matr-relatorio>${ic('print')}Relatório</button></div></div>
+    ${studs.length ? (c.modules?.length || c.modDebitos?.length ? `${modulosAtrasoCardsHTML(resumo, F, isFinalista(c))}<div class="tablewrap"><table class="ciftbl"><thead><tr><th class="n">N.º</th><th class="nm">Aluno</th>${anos.map(a => `<th>${esc(a)}</th>`).join('')}<th>Total</th><th>Próxima recuperação</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="99" class="hint">Sem módulos em atraso.</td></tr>'}</tbody></table></div>`
+      : '<div class="empty sm"><p>Indique os módulos/UFCD em «Editar turma».</p></div>') : '<div class="empty sm"><p>Adicione alunos à turma.</p></div>'}`;
+}
+/** Página geral «Módulos em atraso» (barra lateral) — agrega todas as turmas profissionais do professor. */
+function modulosAtrasoGeralHTML() {
+  const classes = APP.state.classes.filter(c => !c.archived && isProf(c));
+  const linhas = modulosAtrasoLinhas(classes);
+  view.matrFiltro ||= ''; const F = view.matrFiltro;
+  const resumo = modulosAtrasoResumo(linhas);
+  const porAluno = {};
+  linhas.forEach(l => { const pend = MODULO_EM_ATRASO.has(l.estado); if (!pend) return; const k = l.c.id + '|' + l.s.id; (porAluno[k] ||= { c: l.c, s: l.s, itens: [] }).itens.push(l); });
+  let grupos = Object.values(porAluno);
+  if (F === 'finalistas') grupos = grupos.filter(g => isFinalista(g.c));
+  const rows = grupos.sort((a, b) => a.c.name.localeCompare(b.c.name, 'pt') || (a.s.n || 999) - (b.s.n || 999)).map(({ c, s, itens }) => {
+    const prox = proximaRecupAluno(c, s.id);
+    return `<tr><td class="nm">${esc(s.name)}</td><td>${esc(c.name)}</td><td>${esc(c.subject)}</td><td>${esc(itens.map(l => refCodigo(l) || refNome(l)).join(', '))}</td><td>${itens.length}</td><td>${prox ? fmtD(prox.data) : '—'}</td>
+      <td><button type="button" class="btn xs" data-matr-ficha-c="${c.id}|${s.id}">${ic('open')}Ficha</button></td></tr>`;
+  }).join('');
+  return `<div class="phead"><div><h2 style="margin:0">Módulos em atraso</h2><p>Visão geral de todas as turmas do ensino profissional.</p></div></div>
+    ${classes.length ? `${modulosAtrasoCardsHTML(resumo, F, true)}<div class="tablewrap"><table class="ciftbl"><thead><tr><th class="nm">Aluno</th><th>Turma</th><th>Disciplina</th><th>Módulos/UFCD pendentes</th><th>N.º</th><th>Próxima recuperação</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="99" class="hint">Sem módulos em atraso.</td></tr>'}</tbody></table></div>`
+    : '<div class="empty sm"><p>Ainda não há turmas do ensino profissional.</p></div>'}`;
+}
+/** Ficha individual do aluno — percurso modular na disciplina desta turma (módulos reais + débitos trazidos de outras turmas). */
+function fichaModulosDialog(c, s) {
+  const linhas = modulosAtrasoLinhas([c]).filter(l => l.s.id === s.id);
+  const previstos = (c.modules || []).length;
+  const concluidos = linhas.filter(l => l.kind === 'modulo' && l.estado === 'concluido').length;
+  const emAtraso = linhas.filter(l => l.kind === 'modulo' && MODULO_EM_ATRASO.has(l.estado)).length;
+  const porLecionar = linhas.filter(l => l.kind === 'modulo' && l.estado === 'porIniciar').length;
+  const pct = previstos ? round((concluidos / previstos) * 100, 1) : null;
+  const debitos = linhas.filter(l => l.kind === 'debito');
+  const recups = linhas.flatMap(l => modRecupList(c, refId(l), s.id).map(r => ({ l, r }))).sort((a, b) => String(a.r.data || '').localeCompare(String(b.r.data || '')));
+  const agendadas = recups.filter(x => x.r.estado === 'agendada').length;
+  const realizadas = recups.filter(x => x.r.estado !== 'agendada').length;
+  const cron = recups.map(({ l, r }) => `<li>${fmtD(r.data)} — ${esc(refNome(l))} (${esc(MODALIDADES_RECUP.find(([k]) => k === r.modalidade)?.[1] || r.modalidade)}): <b>${esc(ESTADO_MODRECUP_LABEL[r.estado] || r.estado)}</b>${isNum(r.classificacaoObtida) ? ` — ${r.classificacaoObtida} valores` : ''}</li>`).join('') || '<li class="hint">Sem recuperações registadas.</li>';
+  const obs = c.modObsAluno?.[s.id] || '';
+  modal({ title: `Ficha de módulos — ${esc(s.name)}`, wide: true, intro: `${esc(c.name)} · ${esc(c.subject)}${c.curso ? ' · ' + esc(c.curso) : ''}`,
+    body: `<div class="recupcards" style="margin-bottom:10px">
+      <div class="recupcard"><b>${previstos}</b><span>Módulos previstos</span></div>
+      <div class="recupcard ok"><b>${concluidos}</b><span>Concluídos</span></div>
+      <div class="recupcard ${emAtraso ? 'bad' : ''}"><b>${emAtraso}</b><span>Em atraso</span></div>
+      <div class="recupcard"><b>${porLecionar}</b><span>Por lecionar</span></div>
+      <div class="recupcard"><b>${agendadas}</b><span>Recuperações agendadas</span></div>
+      <div class="recupcard"><b>${realizadas}</b><span>Recuperações realizadas</span></div>
+    </div>
+    <p class="hint">Percentagem de conclusão referente apenas aos módulos desta disciplina (${concluidos} de ${previstos})${pct != null ? `: <b>${pct}%</b>` : ''} — não traduz a conclusão do curso.</p>
+    ${debitos.length ? `<p><b>Módulos trazidos de outras turmas:</b> ${esc(debitos.map(l => `${refNome(l)} (${l.ref.turmaOrigemNome || '—'})`).join(', '))}</p>` : ''}
+    <h3 style="margin:14px 0 6px">Linha cronológica das recuperações</h3><ul class="cronlist">${cron}</ul>
+    <label class="f" style="margin-top:10px">Observações do professor<textarea id="fichaObs" rows="2">${esc(obs)}</textarea></label>`,
+    actions: [{ label: 'Fechar', run: () => {} }, { label: 'Guardar observações', run: () => { c.modObsAluno ||= {}; c.modObsAluno[s.id] = $('#fichaObs').value.trim(); changed(); toast('Observações guardadas.'); } },
+      { label: `${ic('print')}Imprimir`, kind: 'primary', run: () => imprimirFichaModulos(c, s, { previstos, concluidos, emAtraso, porLecionar, pct }, recups) }] });
+}
+function imprimirFichaModulos(c, s, cont, recups) {
+  const linhasHist = recups.map(({ l, r }) => `<tr><td>${fmtD(r.data)}</td><td>${esc(refNome(l))}</td><td>${esc(MODALIDADES_RECUP.find(([k]) => k === r.modalidade)?.[1] || r.modalidade)}</td><td>${esc(ESTADO_MODRECUP_LABEL[r.estado] || r.estado)}</td><td>${isNum(r.classificacaoObtida) ? r.classificacaoObtida : ''}</td></tr>`).join('');
+  printDoc(`<div class="pdoc pauta">${docHeader(c, 'Ficha individual de módulos — ' + s.name, `${esc(c.subject)}${c.curso ? ' · ' + esc(c.curso) : ''}${c.referencial ? ' · ' + esc(c.referencial) : ''}`)}
+    <table class="fichatbl"><tbody>
+      <tr><td>Módulos previstos</td><td>${cont.previstos}</td><td>Concluídos</td><td>${cont.concluidos}</td></tr>
+      <tr><td>Em atraso</td><td>${cont.emAtraso}</td><td>Por lecionar</td><td>${cont.porLecionar}</td></tr>
+      <tr><td>Percentagem de conclusão (desta disciplina)</td><td colspan="3">${cont.pct != null ? cont.pct + '%' : '—'}</td></tr>
+    </tbody></table>
+    <h3 style="margin:14px 0 6px">Recuperações</h3>
+    <table class="fichatbl"><thead><tr><th>Data</th><th>Módulo/UFCD</th><th>Modalidade</th><th>Resultado</th><th>Classificação</th></tr></thead><tbody>${linhasHist || '<tr><td colspan="5">Sem registos.</td></tr>'}</tbody></table>
+    <p class="hint" style="margin-top:10px">Documento interno de acompanhamento pedagógico — não substitui a pauta oficial de classificação.</p>
+    <footer class="pf"><span>${esc(licenseLine())}</span>${pautaMark()}</footer></div>`, { landscape: false, title: 'Ficha de módulos — ' + s.name });
+}
+/** Diálogo de criação/edição de uma recuperação (individual ou coletiva). Cada aluno abrangido gera um registo próprio,
+ * ligado por grupoId quando criado coletivamente — preservando sempre as tentativas anteriores. */
+function novaRecuperacaoDialog(c, alunosPreSelecionados) {
+  const linhas = modulosAtrasoLinhas([c]);
+  const pendentesPorAluno = {}; activeStudents(c).forEach(s => { pendentesPorAluno[s.id] = linhas.filter(l => l.s.id === s.id && MODULO_EM_ATRASO.has(l.estado) && l.estado === 'porRecuperar'); });
+  const alunosComPendencia = activeStudents(c).filter(s => pendentesPorAluno[s.id].length);
+  if (!alunosComPendencia.length) return toast('Não há, por agora, módulos por recuperar nesta turma.', 4500);
+  const refsDisponiveis = Array.from(new Map(alunosComPendencia.flatMap(s => pendentesPorAluno[s.id]).map(l => [refId(l), l])).values());
+  modal({ title: 'Nova recuperação', wide: true,
+    body: `<div class="fgrid">
+      <label class="f">Módulo/UFCD<select id="nrRef">${refsDisponiveis.map(l => `<option value="${refId(l)}">${esc(refNome(l))}</option>`).join('')}</select></label>
+      <label class="f">Modalidade<select id="nrModalidade">${MODALIDADES_RECUP.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></label>
+      <label class="f">Data<input id="nrData" type="date" value="${new Date().toISOString().slice(0, 10)}"></label>
+      <label class="f">Hora, opcional<input id="nrHora" type="time"></label>
+      <label class="f">Sala, opcional<input id="nrSala"></label>
+      <label class="f">Prazo, opcional<input id="nrPrazo" type="date"></label>
+    </div>
+    <label class="f">Observações<textarea id="nrObs" rows="2"></textarea></label>
+    <h3 style="margin:12px 0 6px">Alunos abrangidos</h3>
+    <div class="dlist">${alunosComPendencia.map(s => `<label class="f check"><input type="checkbox" data-nr-aluno="${s.id}" ${alunosPreSelecionados?.includes(s.id) ? 'checked' : ''}><span>${esc(s.name)}${s.n ? ' · n.º ' + s.n : ''}</span></label>`).join('')}</div>`,
+    actions: [{ label: 'Cancelar', run: () => {} }, { label: 'Agendar', kind: 'primary', run: () => {
+      const refId_ = $('#nrRef').value; const modalidade = $('#nrModalidade').value; const data = $('#nrData').value; const hora = $('#nrHora').value; const sala = $('#nrSala').value.trim(); const prazo = $('#nrPrazo').value; const observacoes = $('#nrObs').value.trim();
+      if (!refId_) return mErr('Escolha o módulo/UFCD.'); if (!data) return mErr('Indique a data.');
+      const sids = $$('[data-nr-aluno]:checked').map(i => i.dataset.nrAluno); if (!sids.length) return mErr('Selecione pelo menos um aluno.');
+      const grupoId = sids.length > 1 ? uid() : null;
+      c.modRecup ||= []; sids.forEach(sid => c.modRecup.push({ id: uid(), grupoId, refId: refId_, studentId: sid, modalidade, data, hora, sala, prazo, observacoes, comparencia: null, classificacaoObtida: null, estado: 'agendada', createdAt: Date.now() }));
+      changed(); render(); toast(`Recuperação agendada para ${sids.length} aluno${sids.length === 1 ? '' : 's'}.`);
+    } }] });
+}
+function editarRecuperacaoDialog(c, r) {
+  const s = c.students.find(x => x.id === r.studentId); if (!s) return;
+  modal({ title: `Registar resultado — ${esc(s.name)}`, wide: true,
+    body: `<div class="fgrid">
+      <label class="f">Comparência<select id="erComp"><option value="presente" ${r.comparencia === 'presente' ? 'selected' : ''}>Presente</option><option value="falta" ${r.comparencia === 'falta' ? 'selected' : ''}>Faltou</option></select></label>
+      <label class="f">Resultado<select id="erResultado"><option value="" ${!r.resultado ? 'selected' : ''}>— por avaliar —</option><option value="aprovado" ${r.resultado === 'aprovado' ? 'selected' : ''}>Aprovado</option><option value="naoAprovado" ${r.resultado === 'naoAprovado' ? 'selected' : ''}>Não aprovado</option></select></label>
+      <label class="f">Classificação obtida, opcional<input id="erClass" type="number" min="0" max="20" value="${isNum(r.classificacaoObtida) ? r.classificacaoObtida : ''}"></label>
+    </div>`,
+    actions: [{ label: 'Cancelar', run: () => {} }, { label: 'Guardar', kind: 'primary', run: () => {
+      const comp = $('#erComp').value; const resultado = $('#erResultado').value; const classif = parseNum($('#erClass').value);
+      r.comparencia = comp; r.classificacaoObtida = isNum(classif) ? classif : null;
+      r.estado = comp === 'falta' ? 'faltou' : resultado === 'aprovado' ? 'aprovado' : resultado === 'naoAprovado' ? 'naoAprovado' : 'realizada';
+      changed(); render(); toast('Resultado registado.');
+      if (r.estado === 'aprovado') setTimeout(() => validarConclusaoDialog(c, r), 150);
+    } }] });
+}
+/** Após aprovação numa recuperação, oferece — com confirmação explícita, nunca automática — atualizar o registo de
+ * avaliação existente (módulo real: via setModFinal, já existente) ou marcar a conclusão do débito, mesmo sem nota
+ * exata conhecida, desde que o professor o confirme; nunca inventa uma classificação. */
+function validarConclusaoDialog(c, r) {
+  const s = c.students.find(x => x.id === r.studentId); const md = (c.modules || []).find(x => x.id === r.refId); const deb = (c.modDebitos || []).find(x => x.id === r.refId);
+  if (!s || (!md && !deb)) return;
+  modal({ title: 'Validar conclusão', intro: `${esc(s.name)} foi aprovado(a) na recuperação de «${esc(md ? modName(md) : (deb.moduloNome || deb.moduloCodigo))}». Atualizar o registo de avaliação?`,
+    body: isNum(r.classificacaoObtida) ? `<p>Classificação obtida: <b>${r.classificacaoObtida} valores</b>.</p>` : `<p>Não foi indicada uma classificação exata. Pode registar a conclusão sem inventar uma nota.</p>`,
+    actions: [{ label: 'Agora não', run: () => {} }, { label: 'Confirmar e validar', kind: 'primary', run: () => {
+      if (md) { if (isNum(r.classificacaoObtida)) setModFinal(c, md.id, s.id, r.classificacaoObtida, 'recuperação'); else { c.modSemNota ||= {}; c.modSemNota[md.id] ||= {}; c.modSemNota[md.id][s.id] = true; } }
+      if (deb) { deb.concluido = true; deb.semNotaConhecida = !isNum(r.classificacaoObtida); if (isNum(r.classificacaoObtida)) deb.classificacaoConhecida = r.classificacaoObtida; }
+      changed(); render(); toast('Conclusão validada.');
+    } }] });
+}
+// ------------------------------------------------- Recuperação de módulos de anos anteriores (funcionalidade prioritária)
+/** Sugere débitos de módulos/UFCD pendentes trazidos de outras turmas profissionais da mesma disciplina (e, quando indicado,
+ * do mesmo curso/referencial) — associa sempre pelo número de processo em primeiro lugar; nunca associa automaticamente
+ * só pelo nome ou pelo número de turma; qualquer correspondência ambígua é ignorada e nunca gravada sem confirmação. */
+function sugerirModulosAnteriores(c) {
+  const studs = activeStudents(c);
+  const outras = APP.state.classes.filter(x => x !== c && isProf(x) && normalize(x.subject) === normalize(c.subject) && (!c.curso || !x.curso || normalize(x.curso) === normalize(c.curso)));
+  const sugestoes = [];
+  studs.forEach(s => {
+    outras.forEach(x => {
+      const porNumero = isNum(s.n) ? x.students.filter(a2 => a2.n === s.n) : [];
+      const porNome = x.students.filter(a2 => normalize(a2.name) === normalize(s.name));
+      const candidatos = porNumero.length === 1 ? porNumero : (porNumero.length === 0 ? porNome : []);
+      if (candidatos.length !== 1) return; // ambíguo ou inexistente — nunca associar automaticamente
+      const s2 = candidatos[0]; const porNumeroOk = porNumero.length === 1;
+      (x.modules || []).forEach(md => {
+        if (c.referencial && md.referencial && normalize(md.referencial) !== normalize(c.referencial)) return;
+        if (modStatus(x, s2, md.id, moduleMoments(x, md.id)).st === 'ok') return; // já concluído na turma de origem — nada a recuperar
+        const jaExiste = (c.modDebitos || []).some(d => d.studentId === s.id && normalize(d.moduloCodigo || '') === normalize(md.code || md.name || '') && normalize(d.turmaOrigemNome || '') === normalize(x.name));
+        if (jaExiste) return;
+        sugestoes.push({ s, origemTurma: x, origemAluno: s2, md, porNumero: porNumeroOk });
+      });
+    });
+  });
+  return sugestoes;
+}
+function previsualizarRecuperarModulos(c, sugestoes) {
+  if (!sugestoes.length) return toast('Não foram encontradas correspondências em turmas anteriores da mesma disciplina.', 5000);
+  const linhas = sugestoes.map((g, i) => `<tr class="${g.porNumero ? '' : 'warn'}"><td><input type="checkbox" data-sugmod="${i}" ${g.porNumero ? 'checked' : ''}></td><td>${esc(g.s.name)}${isNum(g.s.n) ? ' (n.º ' + g.s.n + ')' : ''}</td><td>${esc(modName(g.md))}</td><td>${esc(g.origemTurma.name)}</td><td>${g.porNumero ? 'Número de processo' : 'Sugerida por nome — confirme'}</td></tr>`).join('');
+  modal({ title: 'Confirmar módulos de anos anteriores', wide: true,
+    intro: 'Pré-visualização — nada é gravado automaticamente. As correspondências só por nome vêm desmarcadas; confirme-as uma a uma.',
+    body: `<div class="tablewrap"><table class="fichatbl"><thead><tr><th></th><th>Aluno</th><th>Módulo/UFCD</th><th>Turma de origem</th><th>Correspondência</th></tr></thead><tbody>${linhas}</tbody></table></div>`,
+    actions: [{ label: 'Cancelar', run: () => {} }, { label: 'Gravar selecionados', kind: 'primary', run: () => {
+      let n = 0; c.modDebitos ||= [];
+      sugestoes.forEach((g, i) => { const chk = document.querySelector(`[data-sugmod="${i}"]`); if (!chk?.checked) return;
+        c.modDebitos.push({ id: uid(), studentId: g.s.id, moduloCodigo: g.md.code || '', moduloNome: modName(g.md), turmaOrigemNome: g.origemTurma.name, anoLetivoOrigem: g.origemTurma.year || '', concluido: false }); n++; });
+      changed(); render(); toast(n ? `Registados ${n} módulo(s) em atraso de turmas anteriores.` : 'Nenhuma correspondência selecionada.');
+    } }] });
+}
+/** Colagem/importação simples: uma linha por correspondência, no formato
+ * «Nome ou número; código/designação do módulo; turma de origem (opcional); classificação (opcional)». */
+function colarModulosAnterioresDialog(c) {
+  modal({ title: 'Colar / importar módulos de anos anteriores', wide: true,
+    intro: 'Uma linha por aluno: Nome ou número de processo ; Módulo ou UFCD ; Turma de origem (opcional) ; Classificação (opcional).',
+    body: `<textarea id="colarMod" rows="8" placeholder="12; UFCD 6655 — Comunicação; 10.º A 2024/2025; 14"></textarea>`,
+    actions: [{ label: 'Cancelar', run: () => {} }, { label: 'Pré-visualizar', kind: 'primary', run: () => previsualizarColarModulos(c, $('#colarMod').value) }] });
+}
+function previsualizarColarModulos(c, texto) {
+  const studs = activeStudents(c);
+  const linhas = texto.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const partes = l.split(';').map(p => p.trim());
+    const [ident, modulo, turmaOrigem, classifTxt] = partes;
+    const porNumero = /^\d+$/.test(ident || '') ? studs.filter(s => String(s.n) === ident) : [];
+    const porNome = studs.filter(s => normalize(s.name) === normalize(ident || ''));
+    const candidatos = porNumero.length === 1 ? porNumero : (porNumero.length === 0 ? porNome : []);
+    const classif = parseNum(classifTxt);
+    return { linhaOriginal: l, s: candidatos.length === 1 ? candidatos[0] : null, ambiguo: candidatos.length !== 1, modulo, turmaOrigem, classif: isNum(classif) ? classif : null, porNumero: porNumero.length === 1 };
+  });
+  const linhasHTML = linhas.map((x, i) => `<tr class="${x.ambiguo ? 'warn' : ''}"><td><input type="checkbox" data-colarmod="${i}" ${x.ambiguo ? 'disabled' : (x.porNumero ? 'checked' : '')}></td><td>${x.s ? esc(x.s.name) : `<b>Não identificado</b>: ${esc(x.linhaOriginal)}`}</td><td>${esc(x.modulo || '')}</td><td>${esc(x.turmaOrigem || '—')}</td><td>${x.classif != null ? x.classif : '—'}</td></tr>`).join('');
+  modal({ title: 'Confirmar importação', wide: true, intro: 'Linhas ambíguas ou não identificadas ficam por confirmar manualmente e não são gravadas.',
+    body: `<div class="tablewrap"><table class="fichatbl"><thead><tr><th></th><th>Aluno</th><th>Módulo/UFCD</th><th>Turma de origem</th><th>Classificação</th></tr></thead><tbody>${linhasHTML}</tbody></table></div>`,
+    actions: [{ label: 'Voltar', run: () => colarModulosAnterioresDialog(c) }, { label: 'Gravar selecionadas', kind: 'primary', run: () => {
+      let n = 0; c.modDebitos ||= [];
+      linhas.forEach((x, i) => { if (x.ambiguo || !x.s) return; const chk = document.querySelector(`[data-colarmod="${i}"]`); if (!chk?.checked) return;
+        c.modDebitos.push({ id: uid(), studentId: x.s.id, moduloCodigo: x.modulo || '', moduloNome: x.modulo || '', turmaOrigemNome: x.turmaOrigem || '', anoLetivoOrigem: x.turmaOrigem || '', concluido: !!x.classif, classificacaoConhecida: x.classif, semNotaConhecida: !x.classif }); n++; });
+      changed(); render(); toast(n ? `Importados ${n} registo(s).` : 'Nada selecionado.');
+    } }] });
+}
+// ------------------------------------------------------------------------------------- Finalistas e relatórios
+function finalistasAtrasadosHTML() {
+  const classes = APP.state.classes.filter(c => !c.archived && isProf(c) && isFinalista(c));
+  const linhas = modulosAtrasoLinhas(classes).filter(l => MODULO_EM_ATRASO.has(l.estado));
+  const porAluno = {}; linhas.forEach(l => { const k = l.c.id + '|' + l.s.id; (porAluno[k] ||= { c: l.c, s: l.s, itens: [] }).itens.push(l); });
+  return Object.values(porAluno);
+}
+function imprimirRelatorioModulos(c, escopo) {
+  const linhas = modulosAtrasoLinhas([c]);
+  const porAluno = {}; linhas.filter(l => MODULO_EM_ATRASO.has(l.estado)).forEach(l => { const k = l.s.id; (porAluno[k] ||= { s: l.s, itens: [] }).itens.push(l); });
+  const grupos = Object.values(porAluno);
+  const rows = grupos.map(({ s, itens }) => { const prox = proximaRecupAluno(c, s.id); return `<tr><td>${s.n ?? ''}</td><td>${esc(s.name)}</td><td>${esc(itens.map(l => refCodigo(l) || refNome(l)).join(', '))}</td><td>${itens.length}</td><td>${prox ? fmtD(prox.data) : '—'}</td><td></td></tr>`; }).join('');
+  printDoc(`<div class="pdoc pauta">${docHeader(c, 'Mapa geral de módulos em atraso', `${esc(c.subject)}${c.curso ? ' · ' + esc(c.curso) : ''}`)}
+    <table class="fichatbl"><thead><tr><th>N.º</th><th>Aluno</th><th>Módulos/UFCD pendentes</th><th>Total</th><th>Próxima recuperação</th><th>Observações</th></tr></thead><tbody>${rows || '<tr><td colspan="6">Sem módulos em atraso.</td></tr>'}</tbody></table>
+    <p class="hint" style="margin-top:10px">Documento interno de acompanhamento pedagógico — não substitui a pauta oficial de classificação.</p>
+    <footer class="pf"><span>${esc(licenseLine())}</span>${pautaMark()}</footer></div>`, { landscape: true, title: 'Módulos em atraso — ' + c.name });
+}
+
+
+
+
 
 // ---------------------------------------------------------------- registo das decisões do professor
 function logFinal(row, from, to, prop, how = '') {
@@ -7435,6 +7805,7 @@ document.addEventListener('click', async e => {
   if (t.closest('[data-gx]')) return (isProf(c) ? excelGridProf(c) : excelGridBasic(c, view.term)).catch(err => toast('Não foi possível criar o Excel: ' + err.message));
   if (t.closest('[data-gp]')) return isProf(c) ? printGridProf(c) : printGridBasic(c, view.term);
   if (t.closest('[data-add-module]')) { c.modules ||= []; c.modules.push({ id: uid(), code: '', name: '', hours: '' }); changed(); render(); setTimeout(() => $$('[data-mcode]').at(-1)?.focus(), 30); return; }
+  if ((el = t.closest('[data-mod-detalhes]'))) { const md = (c.modules || []).find(x => x.id === el.dataset.modDetalhes); if (md) moduloDetalhesDialog(c, md); return; }
   if (t.closest('[data-paste-modules]')) return pasteModulesDialog(c);
   if ((el = t.closest('[data-mmove]'))) { const [id, d] = el.dataset.mmove.split('|'); const i = c.modules.findIndex(x => x.id === id); const j = i + Number(d); if (j < 0 || j >= c.modules.length) return; [c.modules[i], c.modules[j]] = [c.modules[j], c.modules[i]]; changed(); return render(); }
   if ((el = t.closest('[data-del-module]'))) { const md = c.modules.find(x => x.id === el.dataset.delModule); if (c.moments.some(m => m.moduleId === md.id)) return toast('Este módulo tem momentos de avaliação. Mude-os de módulo (ou apague-os) primeiro.', 4500); if (c.modFinals?.[md.id] && Object.keys(c.modFinals[md.id]).length && !(await confirmBox('Apagar ' + esc(modName(md)) + '?', 'Este módulo tem classificações validadas, que também são apagadas.', 'Apagar', true))) return; c.modules = c.modules.filter(x => x !== md); if (c.modFinals) delete c.modFinals[md.id]; changed(); return render(); }
