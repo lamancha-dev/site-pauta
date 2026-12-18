@@ -1012,6 +1012,20 @@ tr.scenatual td{background:#eef6ee}
 .cronlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;font-size:13px}
 .cronlist li{padding:4px 0;border-bottom:1px dashed var(--line,#e2e8e4)}
 .recupcard.warn b{color:#c9a227}
+.modseletor{margin:8px 0 4px;padding:6px 6px 8px;border-top:1px solid #ffffff17;border-bottom:1px solid #ffffff17}
+.modsettop{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;padding:8px 12px 2px;cursor:pointer;color:#dfeee7;font-size:12.5px;font-weight:700}
+.modsettop .navgrplabel{flex:1}
+.modfiativa{padding:0 12px 6px;font-size:13px;font-weight:700;color:#fff}
+.modsetbody{display:flex;flex-direction:column;gap:1px}
+.modfiltitem{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:7px 12px;border-radius:8px;cursor:pointer;color:#dfeee7;font-size:13px;position:relative}
+.modfiltitem:hover{background:#ffffff14}
+.modfiltitem.on{background:#fff;color:var(--ink)}
+.modfiltitem.on .modficount{color:var(--ink2)}
+.modficount{opacity:.65;font-weight:600;font-size:11px}
+.modfiltitem.mod-regular::before,.modfiltitem.mod-prof::before,.modfiltitem.mod-cef::before{content:"";position:absolute;left:3px;top:50%;transform:translateY(-50%);width:6px;height:6px;border-radius:50%}
+.modfiltitem.mod-regular::before{background:#bfe8d2}
+.modfiltitem.mod-prof::before{background:#f0cf86}
+.modfiltitem.mod-cef::before{background:#a9d4dd}
 </style><script>window.pautaLib=(function(){const cache={};return function(key){if(!cache[key])cache[key]=(async()=>{const el=document.getElementById('lib-'+key);
 const bytes=Uint8Array.from(atob(el.textContent.trim()),c=>c.charCodeAt(0));if(!('DecompressionStream' in window))throw new Error('Navegador desatualizado: use o Chrome ou o Edge.');
 const blob=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).blob();return URL.createObjectURL(new Blob([blob],{type:'text/javascript'}));})().catch(e=>{delete cache[key];throw e;});return cache[key];};})();</script></head>
@@ -1835,12 +1849,70 @@ function sideTurmasHTML(cls) {
   return [['regular', 'Ensino Regular', '#bfe8d2'], ['profissional', 'Ensino Profissional', '#f0cf86'], ['cef', 'Cursos CEF', '#a9d4dd']]
     .map(([k, label, color]) => sideModGroupHTML(k, label, color, g.byMod[k], g, isOpenFn)).join('');
 }
+// ---------------------------------------------------------------- Etapa 3.1 — seletor permanente das modalidades de ensino
+// Preferência de interface, guardada em localStorage — nunca nos dados pedagógicos das turmas (APP.state/vault), à
+// semelhança do tema de cores. Nunca filtra ou altera classificações, configurações, escalas ou modalidades das turmas.
+const MODALIDADE_FILTRO_OPCOES = ['todas', 'regular', 'regular.basico', 'regular.secundario', 'profissional', 'cef'];
+function modalidadeFiltroAtual() {
+  try { const v = localStorage.getItem('pautaModalidadeFiltro') || 'todas'; return MODALIDADE_FILTRO_OPCOES.includes(v) ? v : 'todas'; } catch (e) { return 'todas'; }
+}
+function setModalidadeFiltro(v) { try { localStorage.setItem('pautaModalidadeFiltro', v); } catch (e) { } }
+function modalidadeSecaoAberta() { try { return localStorage.getItem('pautaModalidadeAberta') !== '0'; } catch (e) { return true; } }
+function setModalidadeSecaoAberta(b) { try { localStorage.setItem('pautaModalidadeAberta', b ? '1' : '0'); } catch (e) { } }
+/** Verdadeiro quando a turma pertence à modalidade/nível pedido pelo filtro — nunca altera a turma, só decide se aparece. */
+function classeNaModalidade(c, filtro) {
+  if (!filtro || filtro === 'todas') return true;
+  const mod = modalidadeOf(c);
+  if (filtro === 'regular') return mod === 'regular';
+  if (filtro === 'regular.basico') return mod === 'regular' && isBasic(c);
+  if (filtro === 'regular.secundario') return mod === 'regular' && !isBasic(c);
+  return mod === filtro;
+}
+function classesFiltradas(classes) { const f = modalidadeFiltroAtual(); return f === 'todas' ? classes : classes.filter(c => classeNaModalidade(c, f)); }
+function contagemModalidades(classes) {
+  return {
+    todas: classes.length,
+    regular: classes.filter(c => modalidadeOf(c) === 'regular').length,
+    'regular.basico': classes.filter(c => modalidadeOf(c) === 'regular' && isBasic(c)).length,
+    'regular.secundario': classes.filter(c => modalidadeOf(c) === 'regular' && !isBasic(c)).length,
+    profissional: classes.filter(c => modalidadeOf(c) === 'profissional').length,
+    cef: classes.filter(c => modalidadeOf(c) === 'cef').length,
+  };
+}
+const MODALIDADE_FILTRO_LABEL = { todas: 'Todas as modalidades', regular: 'Ensino Regular', 'regular.basico': 'Ensino Básico', 'regular.secundario': 'Ensino Secundário', profissional: 'Ensino Profissional', cef: 'Cursos CEF' };
+/** Página de acolhimento de uma modalidade ainda sem turmas (Etapa 3.1, secção 5) — nunca oculta a modalidade, mesmo sem
+ * turmas, mesmo na primeira utilização ou na versão experimental; mostra só funcionalidades realmente implementadas. */
+const MODALIDADE_ACOLHIMENTO = {
+  'regular.basico': { titulo: 'Ensino Básico', texto: 'Organize a avaliação por domínios e períodos, lance momentos e acompanhe a evolução dos seus alunos.', botao: 'Criar turma do ensino básico' },
+  'regular.secundario': { titulo: 'Ensino Secundário', texto: 'Organize a avaliação por domínios e períodos e, nas disciplinas abrangidas, acompanhe a classificação interna final e a admissão a exame.', botao: 'Criar turma do ensino secundário' },
+  regular: { titulo: 'Ensino Regular', texto: 'Organize a avaliação por domínios e períodos, lance momentos e acompanhe a evolução dos seus alunos.', botao: 'Criar turma do ensino regular' },
+  profissional: { titulo: 'Ensino Profissional', texto: 'Organize a avaliação modular, acompanhe os módulos em atraso e registe as recuperações dos seus alunos.', botao: 'Criar turma de ensino profissional' },
+  cef: { titulo: 'Cursos de Educação e Formação', texto: 'Organize as suas turmas por tipologia e componente de formação e acompanhe a avaliação e as recuperações dos alunos.', botao: 'Criar turma CEF' },
+};
+function modalidadeSeletorHTML(classesTodas) {
+  const filtro = modalidadeFiltroAtual(); const aberto = modalidadeSecaoAberta(); const cont = contagemModalidades(classesTodas);
+  const item = (key, label, count, extraCls = '', indent = false) => `<button type="button" class="modfiltitem ${filtro === key ? 'on' : ''} ${extraCls}" data-modalidade-filtro="${key}" style="${indent ? 'padding-left:28px' : ''}"><span class="modfitxt">${esc(label)}</span><span class="modficount">${count}</span></button>`;
+  return `<div class="modseletor">
+    <button type="button" class="modsettop" data-modalidade-toggle aria-expanded="${aberto}"><span class="navgrplabel">Modalidade de ensino</span><span class="navgrpchev ${aberto ? '' : 'closed'}">${ic('chev')}</span></button>
+    <div class="modfiativa">${esc(MODALIDADE_FILTRO_LABEL[filtro])}</div>
+    <div class="modsetbody" ${aberto ? '' : 'hidden'}>
+      ${item('todas', 'Todas as modalidades', cont.todas)}
+      ${item('regular', 'Ensino Regular', cont.regular, 'mod-regular')}
+      ${item('regular.basico', 'Ensino Básico', cont['regular.basico'], 'mod-regular', true)}
+      ${item('regular.secundario', 'Ensino Secundário', cont['regular.secundario'], 'mod-regular', true)}
+      ${item('profissional', 'Ensino Profissional', cont.profissional, 'mod-prof')}
+      ${item('cef', 'Cursos CEF', cont.cef, 'mod-cef')}
+    </div>
+  </div>`;
+}
 function renderSide() {
-  const cls = APP.state.classes.filter(c => !c.archived);
+  const clsTodas = APP.state.classes.filter(c => !c.archived);
+  const cls = classesFiltradas(clsTodas);
   const archN = APP.state.classes.filter(c => c.archived).length;
   $('#sideNav').innerHTML = `
     <button class="nav ${view.name === 'home' ? 'on' : ''}" data-go="home">${ic('home')}<span>Início</span></button>
-    ${cls.length > 1 ? `<button class="nav ${view.name === 'compare' ? 'on' : ''}" data-go="compare">${ic('chart')}<span>Comparar turmas</span></button>` : ''}
+    ${clsTodas.length > 1 ? `<button class="nav ${view.name === 'compare' ? 'on' : ''}" data-go="compare">${ic('chart')}<span>Comparar turmas</span></button>` : ''}
+    ${modalidadeSeletorHTML(clsTodas)}
     <div class="navlabel">As minhas turmas</div>
     ${sideTurmasHTML(cls)}
     <button class="nav add" data-new-class>${ic('plus')}<span>Nova turma</span></button>
@@ -2150,37 +2222,21 @@ function printEstudoRelatorio(gid) {
 }
 
 // ---------------------------------------------------------------- início
-function homeFiltroChave(c) { const mod = modalidadeOf(c); return mod === 'regular' ? (isBasic(c) ? 'regular.basico' : 'regular.secundario') : mod; }
-function filtrarPorHomeFiltro(cls, key) {
-  if (!key || key === 'todas') return cls;
-  if (key === 'regular.basico' || key === 'regular.secundario') return cls.filter(c => homeFiltroChave(c) === key);
-  return cls.filter(c => modalidadeOf(c) === key);
-}
-function homeFiltrosHTML(cls) {
-  const g = classGroups(cls);
-  const chips = [];
-  if (g.mods.length > 1) {
-    chips.push(['todas', 'Todas as turmas', cls.length]);
-    [['regular', 'Ensino Regular'], ['profissional', 'Ensino Profissional'], ['cef', 'CEF']].forEach(([k, label]) => { if (g.byMod[k].length) chips.push([k, label, g.byMod[k].length]); });
-  } else if ((g.mods[0] || 'regular') === 'regular' && g.basico.length && g.secundario.length) {
-    chips.push(['todas', 'Todas as turmas', cls.length], ['regular.basico', 'Ensino Básico', g.basico.length], ['regular.secundario', 'Secundário', g.secundario.length]);
-  }
-  if (chips.length < 2) return '';
-  const atual = view.homeFiltro || 'todas';
-  return `<div class="homefilters">${chips.map(([k, label, n]) => `<button type="button" class="hfchip ${atual === k ? 'on' : ''}" data-home-filtro="${k}">${esc(label)}<span class="hfn">${n}</span></button>`).join('')}</div>`;
-}
 function homeHTML() {
   const cls = APP.state.classes.filter(c => !c.archived);
   const archN = APP.state.classes.filter(c => c.archived).length;
   const name = APP.state.teacher.name ? ', ' + esc(APP.state.teacher.name.split(' ')[0]) : '';
   if (!cls.length) return `<section class="hero herohome hero-home"><div><h1>Olá${name}.</h1><p>Comece por criar uma turma. Demora menos de um minuto.</p><div class="herobar"></div></div>${HEROART}</section>
     <div class="empty"><span class="emptyicon">${ic('users')}</span><h2>Ainda não tem turmas</h2><p>Crie a turma, cole a lista de alunos e está pronta para lançar a primeira avaliação.</p><button class="btn primary lg" data-new-class>${ic('plus')}Criar a primeira turma</button>${hasFolderAPI() && !LOCAL ? `<p class="hint" style="margin-top:18px">Já tem turmas numa pen ou noutro computador?</p><button class="btn" data-data="open">${ic('usb')}Abrir as minhas turmas da pen</button>` : ''}${archN ? `<p class="hint" style="margin-top:18px">Tem ${archN} turma${archN === 1 ? '' : 's'} arquivada${archN === 1 ? '' : 's'}.</p><button class="btn" data-go="arquivadas">${ic('open')}Ver turmas arquivadas</button>` : ''}</div>`;
-  if (view.homeFiltro && !filtrarPorHomeFiltro(cls, view.homeFiltro).length) view.homeFiltro = 'todas';
-  const shown = filtrarPorHomeFiltro(cls, view.homeFiltro);
+  const filtro = modalidadeFiltroAtual(); const shown = classesFiltradas(cls);
+  if (filtro !== 'todas' && !shown.length) {
+    const ac = MODALIDADE_ACOLHIMENTO[filtro];
+    return `<section class="hero herohome hero-home"><div><h1>Olá${name}.</h1><p>Escolha uma turma para corrigir testes, lançar notas ou imprimir a pauta.</p><div class="herobar"></div></div>${HEROART}</section>
+    <div class="empty"><span class="emptyicon">${ic('book')}</span><h2>${esc(ac.titulo)}</h2><p>${esc(ac.texto)}</p><button class="btn primary lg" data-new-class-modalidade="${filtro}">${ic('plus')}${esc(ac.botao)}</button></div>`;
+  }
   return `<section class="hero herohome hero-home"><div><h1>Olá${name}.</h1><p>Escolha uma turma para corrigir testes, lançar notas ou imprimir a pauta.</p><div class="herobar"></div></div>${HEROART}</section>
   <div class="homenewrow"><div class="topsearch"><label>${ic('search')}<input type="text" id="buscaAluno" placeholder="Procurar aluno em todas as turmas..." autocomplete="off" aria-label="Procurar aluno em todas as turmas"></label><div id="buscaAlunoResults" class="buscaResults" hidden></div></div><button class="btn primary" data-new-class>${ic('plus')}Nova turma</button></div>
   <div class="hometitle"><h2>As minhas turmas</h2><span class="hrline"></span><span class="homeyear">${esc(anoLetivo())}</span></div>
-  ${homeFiltrosHTML(cls)}
   <div class="cards hcards2">${shown.map(c => {
     const n = activeStudents(c).length; const moms = c.moments.length;
     const letter = classBadge(c.name).letter;
@@ -5137,6 +5193,15 @@ function helpHTML() {
     <li>Todas as restantes funcionalidades de avaliação (momentos, domínios, ponderações, sínteses, balanço, evolução, PDA e faltas) funcionam normalmente numa turma CEF, tal como no ensino regular.</li>
   </ol>
   </div></details>
+  <details class="helpacc" id="passo-modalidade"><summary><b class="accnum">29</b><span class="acctitle">Modalidade de ensino (seletor permanente)</span></summary><div class="accbody">
+  <ol class="steps">
+    <li>Na barra lateral, logo abaixo de «Comparar turmas», encontra a secção «Modalidade de ensino» — fica sempre visível, em todas as páginas, mesmo recolhida (mostra sempre a modalidade escolhida).</li>
+    <li>Pode escolher Todas as modalidades, Ensino Regular (com Básico e Secundário como subopções, selecionáveis em conjunto ou em separado), Ensino Profissional ou Cursos CEF — todas aparecem sempre, mesmo sem turmas criadas nessa modalidade, com o respetivo número de turmas (incluindo zero).</li>
+    <li>A modalidade escolhida funciona como filtro global: atualiza as turmas da barra lateral e do Início, e as funcionalidades específicas da barra lateral (como «Módulos em atraso»). Nunca altera classificações, configurações, escalas ou modalidades das turmas — é só uma forma de ver.</li>
+    <li>Ao escolher uma modalidade sem turmas, surge uma página de acolhimento com um botão para criar logo uma turma dessa modalidade, já pré-selecionada no assistente.</li>
+    <li>A modalidade escolhida e o estado (aberta/recolhida) da secção ficam guardados neste computador, independentemente dos dados das turmas.</li>
+  </ol>
+  </div></details>
   </section>
     <div class="helpside">
       <div class="panel">
@@ -5739,7 +5804,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.22';
+const PAUTA_VERSAO = '5.23';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -5951,6 +6016,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Etapa 3.1 — Modalidade de ensino: nova secção permanente na barra lateral, sempre visível em qualquer página, com todas as modalidades (Todas, Ensino Regular — com Básico e Secundário como subopções —, Ensino Profissional e Cursos CEF), incluindo as que ainda não têm turmas (mostrando 0), mesmo na versão experimental. A modalidade escolhida filtra, de forma coerente, as turmas da barra lateral e do Início e as funcionalidades específicas (como «Módulos em atraso»); nunca altera classificações, configurações ou modalidades das turmas. Uma modalidade sem turmas mostra uma página de acolhimento com um botão para criar logo a primeira turma dessa modalidade, já pré-selecionada no assistente. A modalidade escolhida e o estado da secção ficam guardados neste computador. Substitui o antigo filtro de turmas da página inicial, agora redundante.',
   'Etapa 8 — Módulos em atraso (ensino profissional): nova área, na barra lateral e em cada turma profissional, que acompanha o estado de cada módulo/UFCD (por iniciar, em lecionação, aguarda avaliação, por recuperar, recuperação agendada, a aguardar resultado, concluído ou a verificar), reutilizando inteiramente a avaliação modular já existente. Permite recuperar automaticamente módulos em atraso de turmas anteriores (sempre por número de processo, disciplina e referencial, nunca só pelo nome, sempre com pré-visualização) ou colar/importar uma lista; criar recuperações individuais ou coletivas com várias tentativas e histórico preservado; validar a conclusão com confirmação explícita, sem nunca inventar classificações; ficha individual do aluno com linha cronológica, impressão em A4 e filtro de finalistas. Ainda não incluídos nesta etapa: recuperação conjunta entre turmas, integração com o calendário de Testes e unificação com os cursos CEF.',
   'Etapa 7 — Simulador de classificações: dentro de «CIF e Exames», nova aba «Simulador» para testar, sem gravar nada, o impacto de uma classificação anual diferente — cartões de resumo (CIF sobe/desce, admissão em risco ou reunida, sem alteração), simulador individual com controlo +/-, tabela de cenários (−2 a +2, expansível a 0–20) e simulação inversa (classificação mínima para atingir uma CIF pretendida, com indicação da CIF máxima alcançável quando o objetivo é impossível). Acesso direto a partir da pauta do período, sem perder o lugar na grelha. Nunca altera classificações reais.',
   'Etapa 6 — Admissão a exame: dentro de «CIF e Exames», nova área «Admissão a exame» que monitoriza, no ano terminal de cada disciplina do secundário regular, as condições de admissão como aluno interno (CIF/CFD ≥ 10 valores e classificação anual ≥ 8 valores, Despacho Normativo n.º 3/2026). Calcula automaticamente a classificação anual mínima que falta a cada aluno, com cartões de resumo, explicação individual do cálculo, indicador opcional na pauta do período e relatório para conselho de turma. Corrigida também a recuperação de classificações de anos anteriores: passa a priorizar sempre o número de processo do aluno e nunca associa automaticamente apenas pelo nome ou pela posição — pede sempre confirmação.',
@@ -6404,19 +6470,21 @@ function copyClassSetup(src, dest, { moments = false, students = false } = {}) {
   if (students) dest.students = activeStudents(src).map(x => ({ id: uid(), n: x.n, name: x.name, ...(x.medidas ? { medidas: true, medidasNota: x.medidasNota || '' } : {}) }));
 }
 // ---------------------------------------------------------------- assistente de criação de turma (3 passos)
-function newClassDialog(fromId = '') {
+function newClassDialog(fromId = '', preModalidade = '') {
   if (!APP.state) return;
   const cls = APP.state.classes;
   const askTeacher = !APP.state.teacher.name;
   const src = cls.find(x => x.id === fromId);
   const last = cls.at(-1);
+  const preMod = { 'regular.basico': 'regular', 'regular.secundario': 'regular', regular: 'regular', profissional: 'profissional', cef: 'cef' }[preModalidade] || '';
+  const preNivel = preModalidade === 'regular.basico' ? 'basico' : preModalidade === 'regular.secundario' ? 'secundario' : '';
   const W = {
     step: 1,
-    modalidade: src ? modalidadeOf(src) : '',
+    modalidade: src ? modalidadeOf(src) : preMod,
     teacher: '', school: '',
     name: '', subject: src ? src.subject : (last ? last.subject : 'Português'),
     year: anoLetivo(),
-    nivel: src ? levelKey(src) : (last && !isProf(last) ? levelKey(last) : 'basico'),
+    nivel: src ? levelKey(src) : (preNivel || (last && !isProf(last) ? levelKey(last) : 'basico')),
     cursoNome: '', anoEscolaridade: '', anoFrequencia: '', duracaoCurso: '', componenteFormacao: 'sociocultural', cefTipo: 'Tipo 2', cefEscala: 'secundario', cefEscalaTocada: false,
     regime: src ? src.regime : (last ? last.regime : 'periodos'), cumulative: true,
     fromId: fromId || '', copyMoments: false, copyStudents: false,
@@ -6565,7 +6633,9 @@ document.addEventListener('click', async e => {
   if ((el = a('[data-go]'))) return go(el.dataset.go);
   if (a('[data-new-class]')) return APP.demo ? demoBlocked() : newClassDialog();
   if ((el = a('[data-sidegrp-toggle]'))) { sideGroupToggle(el.dataset.sidegrpToggle); return; }
-  if ((el = a('[data-home-filtro]'))) { view.homeFiltro = el.dataset.homeFiltro; return render(); }
+  if ((el = a('[data-modalidade-toggle]'))) { setModalidadeSecaoAberta(!modalidadeSecaoAberta()); return renderSide(); }
+  if ((el = a('[data-modalidade-filtro]'))) { setModalidadeFiltro(el.dataset.modalidadeFiltro); return render(); }
+  if ((el = a('[data-new-class-modalidade]'))) return APP.demo ? demoBlocked() : newClassDialog('', el.dataset.newClassModalidade);
   if (a('[data-new-recup]')) return newRecuperacaoDialog(cur());
   if ((el = a('[data-recup-edit]'))) { const r = recupList(cur()).find(x => x.id === el.dataset.recupEdit); if (r) editRecuperacaoDialog(cur(), r); return; }
   if ((el = a('[data-recup-print]'))) { const r = recupList(cur()).find(x => x.id === el.dataset.recupPrint); if (r) imprimirFichaRecuperacao(cur(), r); return; }
