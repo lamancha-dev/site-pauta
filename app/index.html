@@ -41,7 +41,7 @@ kbd{font:600 11px/1 var(--sans);padding:2px 6px;border:1px solid var(--line);bor
 html[data-tema="mostarda"]{--ink:#897237;--ink2:#796430;--ink3:#cdb169;--mark:#f9f6ed;--mark2:#fbf9f4;--leaf:#f9f5ed;--side1:#897237;--side2:#3e3319;--heroback:#897237;--wline:#e4d6b0;--wdeep:#d3ba7b}
 html[data-tema="bordo"]{--ink:#644455;--ink2:#583c4b;--ink3:#9a8590;--mark:#f3f0f1;--mark2:#f7f6f6;--leaf:#f2eff1;--side1:#644455;--side2:#2d1f26;--heroback:#644455;--wline:#cdc3c9;--wdeep:#a5939c}
 html[data-tema="ardosia"]{--ink:#384d5a;--ink2:#31444f;--ink3:#7e8b94;--mark:#eff1f2;--mark2:#f5f6f7;--leaf:#eef0f1;--side1:#384d5a;--side2:#192328;--heroback:#384d5a;--wline:#bfc6ca;--wdeep:#8c989f}
-html[data-tema="terracota"]{--ink:#985743;--ink2:#864d3b;--ink3:#bc9285;--mark:#f7f2f0;--mark2:#faf7f6;--leaf:#f6f1ef;--side1:#985743;--side2:#44271e;--heroback:#985743;--wline:#dec9c3;--wdeep:#c39e92}
+html[data-tema="terracota"]{--ink:#44474d;--ink2:#3a3d42;--ink3:#8b8f96;--mark:#f1f1f2;--mark2:#f6f6f6;--leaf:#f0f0f1;--side1:#44474d;--side2:#202124;--heroback:#44474d;--wline:#c7c9cc;--wdeep:#95989d}
 /* A fotografia da capa do livro e a fita mantêm-se sempre na cor original (laranja), em todos os temas — não levam filtro de cor nem mudam de fundo. */
 .temaswatch{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;border:2px solid transparent;cursor:pointer;padding:0;box-shadow:0 1px 3px #17211d26}
 .temaswatch.on{border-color:var(--ink);box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
@@ -49,7 +49,7 @@ html[data-tema="terracota"]{--ink:#985743;--ink2:#864d3b;--ink3:#bc9285;--mark:#
 .temaswatch[data-tema-sw="mostarda"]{background:linear-gradient(135deg,#C4A34F 0%,#C4A34F 58%,#e8590c 58%,#e8590c 100%)}
 .temaswatch[data-tema-sw="bordo"]{background:linear-gradient(135deg,#644455 0%,#644455 58%,#e8590c 58%,#e8590c 100%)}
 .temaswatch[data-tema-sw="ardosia"]{background:linear-gradient(135deg,#384D5A 0%,#384D5A 58%,#e8590c 58%,#e8590c 100%)}
-.temaswatch[data-tema-sw="terracota"]{background:linear-gradient(135deg,#985743 0%,#985743 58%,#e8590c 58%,#e8590c 100%)}
+.temaswatch[data-tema-sw="terracota"]{background:linear-gradient(135deg,#44474d 0%,#44474d 58%,#e8590c 58%,#e8590c 100%)}
 h1,h2,h3{font-family:var(--sans);font-weight:800;letter-spacing:-.02em;color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 ::-webkit-scrollbar{width:11px;height:11px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#c3d1ca;border-radius:10px;border:3px solid var(--paper)}::-webkit-scrollbar-thumb:hover{background:#9fb8ad}
@@ -3770,7 +3770,7 @@ function configHTML(c) {
 // ---------------------------------------------------------------- definições globais e ajuda
 
 // ---------------------------------------------------------------- tema de cores (Aparência)
-const TEMAS = [['verde','Verde (original)'],['mostarda','Mostarda'],['bordo','Bordô'],['ardosia','Ardósia'],['terracota','Terracota']];
+const TEMAS = [['verde','Verde (original)'],['mostarda','Mostarda'],['bordo','Bordô'],['ardosia','Ardósia'],['terracota','Cinzento escuro']];
 function temaAtual() {
   try {
     const v = localStorage.getItem('pautaTema') || 'verde';
@@ -4572,7 +4572,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.06';
+const PAUTA_VERSAO = '5.07';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4784,7 +4784,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
-  'Nova foto no cabeçalho da Ajuda, agora com o mesmo alinhamento e tamanho dos livros de Apoios e Sala de Estudo.',
+  'A cor Terracota foi substituída por Cinzento escuro, nas Definições.',
   'Remove o resumo de alunos a acompanhar que tinha sido acrescentado ao ecrã inicial.',
   'Corrige um erro que impedia o separador das Faltas de abrir.',
   'Corrige um fundo escuro que, em certos computadores, não aparecia nos cabeçalhos dos cartões (por exemplo, o nome da turma em "Testes" ficava invisível, texto branco sobre fundo branco).',
