@@ -843,7 +843,7 @@ textarea#licKey{font:13px/1.4 ui-monospace,Consolas,monospace;word-break:break-a
 .tpasttoggle.open .ic{transform:rotate(180deg)}
 .tpastlist{margin-top:6px;opacity:.78}
 
-.hbook3head{--hbook-rmargin:40px;--hbook-h:216.852px;background-repeat:no-repeat !important;background-position:right var(--hbook-rmargin) top var(--hbook-py) !important;background-size:var(--hbook-w) var(--hbook-h) !important;background-image:var(--hbook-img) !important;filter:drop-shadow(0 4px 4px rgba(0,0,0,.18)) !important}
+.hbook3head{--hbook-rmargin:40px;--hbook-h:216.852px;background-repeat:no-repeat !important;background-position:right var(--hbook-rmargin) top var(--hbook-py) !important;background-size:var(--hbook-w) var(--hbook-h) !important;background-image:var(--hbook-img) !important}
 .hbook3head::after{background-repeat:no-repeat !important;background-position:right var(--hbook-rmargin) top var(--hbook-after-py) !important;background-size:var(--hbook-w) var(--hbook-h) !important;background-image:var(--hbook-img) !important;height:var(--hbook-after-h) !important;display:block !important;filter:drop-shadow(0 4px 4px rgba(0,0,0,.18)) !important}
 .hbook3head>div{max-width:min(550px,86%) !important}
 .hbook3head h1{font-size:37.4px !important}
@@ -4690,7 +4690,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.10';
+const PAUTA_VERSAO = '5.11';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4902,6 +4902,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Corrige uma sombra duplicada no cabeçalho da Ajuda que fazia parecer haver dois livros sobrepostos.',
   'Cabeçalhos de Apoios, Sala de Estudo e Ajuda: livros 20% maiores, textos maiores e mais largos, e novos subtítulos.',
   'Novo separador Testes: calendário mensal interativo, cartão para marcar testes (com edição) e lista de próximos testes com contagem decrescente.',
   'Novas fotos e uniformização dos cabeçalhos de Ajuda, Apoios e Sala de Estudo: livros mais pequenos, com a mesma margem, posição e sombra.',
