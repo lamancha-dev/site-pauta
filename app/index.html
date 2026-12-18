@@ -961,6 +961,30 @@ html.sidecollapsed .sidecollapsebtn .ic{transform:rotate(180deg)}
 .fichaass{display:flex;justify-content:space-between;margin-top:40px}
 .fichaass div{text-align:center;font-size:11.5px;color:var(--ink2)}
 .fichaass span{display:block;margin-bottom:4px}
+.ciftbl{width:100%;border-collapse:collapse;font-size:13px}
+.ciftbl th,.ciftbl td{padding:6px 9px;border-bottom:1px solid var(--line,#e2e8e4);text-align:center;white-space:nowrap}
+.ciftbl th{position:sticky;top:0;background:var(--bg,#fbfaf7);font-size:11.5px;color:var(--ink2);z-index:1}
+.ciftbl .n,.ciftbl .nm{text-align:left}
+.ciftbl .nm{position:sticky;left:28px;background:inherit}
+.ciftbl .n{position:sticky;left:0;background:inherit}
+.ciftbl td.n,.ciftbl td.nm{background:#fff}
+.ciftd input{width:56px;text-align:center;border:1px solid var(--line,#dfe6e1);border-radius:6px;padding:4px}
+.cifbtn{all:unset;cursor:pointer;font-weight:700;padding:4px 8px;border-radius:6px}
+.cifbtn:hover{background:#eef2ef}
+.cifvalbtn{all:unset;cursor:pointer;display:inline-flex;vertical-align:middle;margin-left:4px;opacity:.55;color:var(--ink2)}
+.cifvalbtn:hover{opacity:1}
+.cifvalbtn svg{width:13px;height:13px}
+.cif-manual{background:#eef2ff}
+.cif-importada{background:#fdf1dd}
+.cif-recuperada{background:#e6eef5}
+.cif-provisoria{background:#fff9e8}
+.cif-definitiva{background:#e3f3e9}
+.cif-vazia{background:#fbe7e7}
+.cifres{font-size:15px}
+.recupbadge.cif-estado-definitiva{background:#e3f3e9;color:var(--ok)}
+.recupbadge.cif-estado-prevista{background:#fff9e8;color:#8a6d1a}
+.recupbadge.cif-estado-dadosIncompletos,.recupbadge.cif-estado-situacaoEspecial{background:#fbe7e7;color:var(--bad)}
+.recupbadge.cif-estado-emFrequencia{background:#eef2ef;color:var(--ink2)}
 </style><script>window.pautaLib=(function(){const cache={};return function(key){if(!cache[key])cache[key]=(async()=>{const el=document.getElementById('lib-'+key);
 const bytes=Uint8Array.from(atob(el.textContent.trim()),c=>c.charCodeAt(0));if(!('DecompressionStream' in window))throw new Error('Navegador desatualizado: use o Chrome ou o Edge.');
 const blob=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).blob();return URL.createObjectURL(new Blob([blob],{type:'text/javascript'}));})().catch(e=>{delete cache[key];throw e;});return cache[key];};})();</script></head>
@@ -2453,6 +2477,227 @@ function imprimirFichaRecuperacao(c, r) {
     <footer class="pf"><span>${esc(licenseLine())}</span>${pautaMark()}</footer></div>`,
     { landscape: false, title: 'Ficha de recuperação — ' + (s ? s.name : c.name) });
 }
+// ---------------------------------------------------------------- CIF/CFD — Classificação Interna Final / Final da Disciplina (secundário regular, ensino científico-humanístico)
+const cifElegivel = c => FEATURE_SCOPE.cifExames(c);
+const PERCURSO_DURACOES = [['anual', 'Anual (1 ano)', 1], ['bienal', 'Bienal (2 anos)', 2], ['trienal', 'Trienal (3 anos)', 3]];
+const DURACAO_ANOS = Object.fromEntries(PERCURSO_DURACOES.map(([k, , n]) => [k, n]));
+function anoFimOpcoes(duracao) { const n = DURACAO_ANOS[duracao] || 3; const out = []; for (let fim = 10 + n - 1; fim <= 12; fim++) out.push(fim); return out; }
+/** Garante e devolve a configuração do percurso da disciplina (plurianual), sempre com uma combinação válida ano/duração. */
+function percursoOf(c) {
+  c.percurso ||= {};
+  const p = c.percurso;
+  if (!p.duracao) p.duracao = 'trienal';
+  if (!p.anoFim || !anoFimOpcoes(p.duracao).includes(p.anoFim)) p.anoFim = anoFimOpcoes(p.duracao)[0];
+  p.anoInicio = p.anoFim - DURACAO_ANOS[p.duracao] + 1;
+  if (!p.exame) p.exame = 'sim';
+  return p;
+}
+function percursoAnos(c) { const p = percursoOf(c); const out = []; for (let a = p.anoInicio; a <= p.anoFim; a++) out.push(a); return out; }
+const anoAtualTurma = c => parseInt(c.anoEscolaridade, 10) || percursoOf(c).anoFim;
+const SITUACOES_ESPECIAIS = [['equivalencia', 'Equivalência'], ['transferencia', 'Transferência de escola'], ['mudancaCurso', 'Mudança de curso'], ['percursoAlt', 'Alteração do percurso curricular'], ['anulacao', 'Anulação de matrícula'], ['exclusaoFaltas', 'Exclusão por faltas'], ['semClassificacao', 'Frequência sem classificação'], ['outra', 'Outra situação sujeita a validação']];
+const SITUACAO_LABEL = Object.fromEntries(SITUACOES_ESPECIAIS);
+const situacaoOf = (c, sid) => c.cif?.situacoes?.[sid] || null;
+const exameConclusaoOf = (c, s) => s.cifExame || percursoOf(c).exame;
+/** Classificação do ano corrente: a mais recente proposta pela pauta, ou a validada pelo professor como definitiva. Nunca duplica dados — lê sempre a pauta ao vivo. */
+function anoCorrenteInfo(c, s) {
+  const validada = c.cif?.validadas?.[s.id];
+  if (isNum(validada?.valor)) return { valor: validada.valor, origem: 'definitiva', termo: validada.termo };
+  const ts = terms(c);
+  for (let t = ts.length - 1; t >= 0; t--) { const f = finalGrade(c, s, t); if (f && isNum(f.v20)) return { valor: round(f.v20, 2), origem: 'proposta', termo: t }; }
+  return { valor: null, origem: 'semDados' };
+}
+function anoHistoricoInfo(c, sid, ano) {
+  const h = c.cif?.anos?.[sid]?.[ano];
+  if (!h || !isNum(h.valor)) return { valor: null, origem: 'semDados' };
+  return { valor: h.valor, origem: h.origem || 'manual' };
+}
+function cifAnosAluno(c, s) {
+  const anoAtual = anoAtualTurma(c);
+  return percursoAnos(c).map(ano => ({ ano, ...(ano === anoAtual ? anoCorrenteInfo(c, s) : anoHistoricoInfo(c, s.id, ano)) }));
+}
+/** Função central de cálculo da CIF/CFD — reutilizável, independente da interface (ver Portaria n.º 226-A/2018, art.º 32.º).
+ * Nunca converte dados em falta em zero e nunca calcula um resultado definitivo com classificações em falta. */
+function calcularCIF(c, s) {
+  const p = percursoOf(c); const anoAtual = anoAtualTurma(c);
+  const exame = exameConclusaoOf(c, s); const label = exame === 'nao' ? 'CFD' : 'CIF';
+  const sitEsp = situacaoOf(c, s.id);
+  if (sitEsp) return { label, estado: 'situacaoEspecial', situacaoEspecial: sitEsp };
+  const anos = cifAnosAluno(c, s);
+  const terminal = anoAtual >= p.anoFim;
+  const comValor = anos.filter(a => isNum(a.valor));
+  if (!terminal) {
+    if (!comValor.length) return { label, estado: 'dadosIncompletos', anosConsiderados: anos };
+    const mediaParcial = sum(comValor.map(a => a.valor)) / comValor.length;
+    return { label, estado: 'emFrequencia', mediaParcial, anosConsiderados: anos };
+  }
+  if (comValor.length < anos.length) return { label, estado: 'dadosIncompletos', anosConsiderados: anos };
+  const mediaExata = sum(anos.map(a => a.valor)) / anos.length;
+  const media = round(mediaExata, 2); const valor = Math.round(mediaExata);
+  const atualEntry = anos.find(a => a.ano === anoAtual);
+  const definitiva = atualEntry && atualEntry.origem === 'definitiva';
+  return { label, estado: definitiva ? 'definitiva' : 'prevista', media, valor, anosConsiderados: anos };
+}
+const ESTADO_CIF_LABEL = { emFrequencia: 'Em frequência', prevista: 'prevista', definitiva: 'definitiva', dadosIncompletos: 'Dados incompletos', situacaoEspecial: 'Situação a validar', naoAplicavel: 'Não aplicável' };
+function cifEstadoLabel(r) { return r.estado === 'prevista' || r.estado === 'definitiva' ? `${r.label} ${ESTADO_CIF_LABEL[r.estado]}` : ESTADO_CIF_LABEL[r.estado] || r.estado; }
+function cifHTML(c) {
+  if (!cifElegivel(c)) return '<div class="empty sm"><p>Esta área só está disponível em turmas do ensino secundário regular.</p></div>';
+  const p = percursoOf(c); const anos = percursoAnos(c); const anoAtual = anoAtualTurma(c);
+  const studs = activeStudents(c).slice().sort((x, y) => (x.n || 999) - (y.n || 999) || x.name.localeCompare(y.name, 'pt'));
+  const calc = studs.map(s => ({ s, r: calcularCIF(c, s) }));
+  const comCif = calc.filter(x => x.r.estado === 'prevista' || x.r.estado === 'definitiva');
+  const media = comCif.length ? sum(comCif.map(x => x.r.valor)) / comCif.length : null;
+  const altas = comCif.filter(x => x.r.valor >= 10).length, baixas = comCif.filter(x => x.r.valor < 10).length;
+  const incompletos = calc.filter(x => x.r.estado === 'dadosIncompletos').length;
+  const situacoes = calc.filter(x => x.r.estado === 'situacaoEspecial').length;
+  view.cifFiltro ||= '';
+  const F = view.cifFiltro;
+  const card = (key, label, val, cls) => `<button type="button" class="recupcard ${F === key ? 'on' : ''} ${cls || ''}" data-cif-quick="${key}"><b>${val}</b><span>${label}</span></button>`;
+  const cardsHTML = `<div class="recupcards">
+    ${card('', 'Alunos', studs.length)}
+    ${card('calc', 'Média das ' + (p.exame === 'nao' ? 'CFD' : 'CIF') + ' calculáveis', media !== null ? round(media, 2) : '—')}
+    ${card('altas', `${p.exame === 'nao' ? 'CFD' : 'CIF'} ≥ 10 valores`, altas, 'ok')}
+    ${card('baixas', `${p.exame === 'nao' ? 'CFD' : 'CIF'} < 10 valores`, baixas, 'bad')}
+    ${card('incompletos', 'Dados incompletos', incompletos, incompletos ? 'bad' : '')}
+    ${card('situacoes', 'Situações a validar', situacoes, situacoes ? 'bad' : '')}
+  </div>`;
+  const shown = calc.filter(x => F === '' ? true : F === 'calc' ? (x.r.estado === 'prevista' || x.r.estado === 'definitiva') : F === 'altas' ? x.r.valor >= 10 : F === 'baixas' ? (x.r.valor !== undefined && x.r.valor < 10) : F === 'incompletos' ? x.r.estado === 'dadosIncompletos' : F === 'situacoes' ? x.r.estado === 'situacaoEspecial' : true);
+  const origemCls = o => o === 'manual' ? 'cif-manual' : o === 'importada' ? 'cif-importada' : o === 'recuperada' ? 'cif-recuperada' : o === 'proposta' ? 'cif-provisoria' : o === 'definitiva' ? 'cif-definitiva' : 'cif-vazia';
+  const origemTxt = o => ({ manual: 'Introduzida manualmente', importada: 'Importada', recuperada: 'Recuperada da PAUTA', proposta: 'Proposta (provisória)', definitiva: 'Validada (definitiva)', semDados: 'Em falta' })[o] || o;
+  const cell = (c2, s, ano) => {
+    const info = ano === anoAtual ? anoCorrenteInfo(c2, s) : anoHistoricoInfo(c2, s.id, ano);
+    if (ano === anoAtual) return `<td class="ciftd ${origemCls(info.origem)}"><button type="button" class="cifbtn" data-cif-atual="${s.id}" title="Editar na pauta">${isNum(info.valor) ? fmtMax2(info.valor) : '—'}</button><button type="button" class="cifvalbtn" data-cif-validar="${s.id}" title="${info.origem === 'definitiva' ? 'Validada — clique para reverter a proposta' : 'Validar como classificação anual definitiva'}">${ic(info.origem === 'definitiva' ? 'check' : 'lock')}</button></td>`;
+    return `<td class="ciftd ${origemCls(info.origem)}"><input type="number" step="0.01" min="0" max="20" data-cif-cell="${s.id}|${ano}" value="${isNum(info.valor) ? info.valor : ''}" placeholder="—"></td>`;
+  };
+  const rows = shown.map(({ s, r }) => {
+    const anoCols = anos.map(ano => cell(c, s, ano)).join('');
+    const resultadoTxt = r.estado === 'prevista' || r.estado === 'definitiva' ? `<b>${r.valor}</b><small> (${fmtMax2(r.media)})</small>`
+      : r.estado === 'emFrequencia' ? `<small>média parcial ${fmtMax2(round(r.mediaParcial, 2))}</small>` : '—';
+    return `<tr>
+      <td class="n">${s.n ?? ''}</td><td class="nm">${esc(s.name)}</td>${anoCols}
+      <td class="cifres"><button type="button" class="link" data-cif-explicar="${s.id}">${resultadoTxt}</button></td>
+      <td><span class="recupbadge cif-estado-${r.estado}">${esc(cifEstadoLabel(r))}</span></td>
+      <td><button type="button" class="btn xs" data-cif-situacao="${s.id}" title="Situação especial">${ic('sliders')}</button></td>
+    </tr>`;
+  }).join('');
+  const header = `<tr><th class="n">N.º</th><th class="nm">Aluno</th>${anos.map(a => `<th>${a}.º ano</th>`).join('')}<th>${p.exame === 'nao' ? 'CFD' : 'CIF'}</th><th>Estado</th><th></th></tr>`;
+  return `<div class="phead"><div><h2 style="margin:0">CIF e Exames</h2><p>Classificação ${p.exame === 'nao' ? 'final da disciplina (CFD)' : 'interna final (CIF)'} · percurso ${PERCURSO_DURACOES.find(([k]) => k === p.duracao)?.[1].toLowerCase()} · ${p.anoInicio}.º ao ${p.anoFim}.º ano · configurável em «Editar turma».</p></div>
+    <div class="btnrow"><button type="button" class="btn" data-cif-recuperar>${ic('sync')}Recuperar da PAUTA</button><button type="button" class="btn" data-cif-importar>${ic('copy')}Colar / importar</button><button type="button" class="btn" data-cif-print>${ic('print')}Imprimir</button><button type="button" class="btn" data-cif-excel>${ic('card')}Excel</button></div></div>
+    ${studs.length ? `${cardsHTML}<div class="tablewrap"><table class="ciftbl"><thead>${header}</thead><tbody>${rows}</tbody></table></div>
+    <p class="hint" style="margin-top:10px">${ic('help')}A coluna do ${anoAtual}.º ano é alimentada automaticamente pela pauta desta turma (clique no valor para a editar) e só fica definitiva depois de validada. As restantes colunas podem ser editadas, coladas do Excel ou recuperadas de turmas anteriores.</p>`
+    : `<div class="empty sm"><p>Adicione alunos à turma para calcular a CIF.</p></div>`}`;
+}
+const fmtMax2 = v => isNum(v) ? (Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')) : '';
+function validarAtualDialog(c, s) {
+  const info = anoCorrenteInfo(c, s);
+  modal({ title: 'Validar classificação anual', intro: `Marca a classificação atual de <b>${esc(s.name)}</b> como classificação anual definitiva (em vez de proposta). Esta ação não é automática — só o professor valida.`,
+    body: `<label class="f">Classificação anual (0–20)<input id="vVal" type="number" step="0.01" min="0" max="20" value="${isNum(info.valor) ? info.valor : ''}"></label>`,
+    actions: [{ label: 'Cancelar', run: () => {} }, { label: 'Marcar como não validada', run: () => { c.cif ||= {}; c.cif.validadas ||= {}; delete c.cif.validadas[s.id]; changed(); render(); toast('Voltou a ser considerada proposta (provisória).'); } },
+      { label: 'Validar', kind: 'primary', run: () => { const v = parseNum($('#vVal').value); if (!isNum(v)) return mErr('Indique uma classificação válida.'); c.cif ||= {}; c.cif.validadas ||= {}; c.cif.validadas[s.id] = { valor: v, termo: info.termo }; changed(); render(); toast('Classificação anual validada.'); } }] });
+}
+function situacaoEspecialDialog(c, s) {
+  const atual = situacaoOf(c, s.id);
+  modal({ title: 'Situação especial', intro: `Aluno: <b>${esc(s.name)}</b>. Quando assinalada, a CIF/CFD não é calculada automaticamente — aparece «Situação a validar».`,
+    body: `<div class="fgrid"><label class="f wide">Situação<select id="seTipo"><option value="">Nenhuma (cálculo normal)</option>${SITUACOES_ESPECIAIS.map(([k, l]) => `<option value="${k}" ${atual?.tipo === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+      <label class="f wide">Observações<textarea id="seObs" rows="3">${esc(atual?.obs || '')}</textarea></label>
+      <label class="f">Exame para conclusão desta disciplina<select id="seExame"><option value="">Segue a configuração da turma</option><option value="sim" ${s.cifExame === 'sim' ? 'selected' : ''}>Sujeita a exame</option><option value="nao" ${s.cifExame === 'nao' ? 'selected' : ''}>Não sujeita a exame</option></select></label></div>`,
+    actions: [{ label: 'Cancelar', run: () => {} }, { label: 'Guardar', kind: 'primary', run: () => {
+      const tipo = $('#seTipo').value;
+      c.cif ||= {}; c.cif.situacoes ||= {};
+      if (tipo) c.cif.situacoes[s.id] = { tipo, obs: $('#seObs').value.trim() }; else delete c.cif.situacoes[s.id];
+      const ex = $('#seExame').value; if (ex) s.cifExame = ex; else delete s.cifExame;
+      changed(); render(); toast('Guardado.');
+    } }] });
+}
+function explicarCIFDialog(c, s) {
+  const r = calcularCIF(c, s); const p = percursoOf(c);
+  const linhas = (r.anosConsiderados || []).map(a => `<tr><td>${a.ano}.º ano</td><td>${isNum(a.valor) ? fmtMax2(a.valor) : '—'}</td><td>${esc(origemTxtGlobal(a.origem))}</td></tr>`).join('');
+  const corpo = r.estado === 'situacaoEspecial'
+    ? `<p>Situação especial: <b>${esc(SITUACAO_LABEL[r.situacaoEspecial.tipo] || r.situacaoEspecial.tipo)}</b>${r.situacaoEspecial.obs ? ' — ' + esc(r.situacaoEspecial.obs) : ''}</p><p>A fórmula geral não é aplicada; indicação: <b>Situação a validar</b>.</p>`
+    : `<table class="fichatbl"><thead><tr><th>Ano</th><th>Classificação</th><th>Origem</th></tr></thead><tbody>${linhas}</tbody></table>
+      <p style="margin-top:10px">${r.estado === 'dadosIncompletos' ? 'Faltam classificações: não é possível calcular uma CIF/CFD definitiva.' : r.estado === 'emFrequencia' ? `Percurso ainda não terminal — média parcial (não é CIF): <b>${fmtMax2(round(r.mediaParcial, 2))}</b>.` :
+        `Fórmula: média aritmética simples das classificações anuais, arredondada às unidades (Portaria n.º 226-A/2018, art.º 32.º).<br>Média antes do arredondamento: <b>${fmtMax2(r.media)}</b> → ${r.label} = <b>${r.valor}</b> (${r.estado === 'definitiva' ? 'definitiva' : 'prevista — provisória'}).`}</p>`;
+  modal({ title: 'Como foi calculada esta classificação?', wide: true,
+    intro: `${esc(s.name)}${s.n ? ' · n.º ' + s.n : ''} · ${esc(c.subject)} · percurso ${PERCURSO_DURACOES.find(([k]) => k === p.duracao)?.[1].toLowerCase()}`,
+    body: corpo, actions: [{ label: 'Fechar', run: () => {} }] });
+}
+const origemTxtGlobal = o => ({ manual: 'Introduzida manualmente', importada: 'Importada', recuperada: 'Recuperada da PAUTA', proposta: 'Proposta (provisória)', definitiva: 'Validada (definitiva)', semDados: 'Em falta' })[o] || o;
+function recuperarDaPautaCIF(c) {
+  const studs = activeStudents(c); const anoAtual = anoAtualTurma(c);
+  let n = 0;
+  studs.forEach(s => {
+    percursoAnos(c).filter(a => a !== anoAtual).forEach(ano => {
+      const existente = c.cif?.anos?.[s.id]?.[ano];
+      if (existente && isNum(existente.valor)) return;
+      const outras = APP.state.classes.filter(x => x !== c && x.subject === c.subject && parseInt(x.anoEscolaridade, 10) === ano);
+      for (const x of outras) {
+        const s2 = x.students.find(a2 => (s.n && a2.n === s.n) || normalize(a2.name) === normalize(s.name));
+        if (!s2) continue;
+        const info = anoCorrenteInfo(x, s2);
+        if (isNum(info.valor)) { c.cif ||= {}; c.cif.anos ||= {}; c.cif.anos[s.id] ||= {}; c.cif.anos[s.id][ano] = { valor: info.valor, origem: 'recuperada' }; n++; break; }
+      }
+    });
+  });
+  changed(); render();
+  toast(n ? `Recuperadas ${n} classificações de turmas anteriores.` : 'Não foi possível recuperar classificações automaticamente (procure turmas anteriores da mesma disciplina, com o ano de escolaridade indicado).', 5000);
+}
+function importarColarCIFDialog(c) {
+  const anos = percursoAnos(c); const anoAtual = anoAtualTurma(c);
+  const anosEditaveis = anos.filter(a => a !== anoAtual);
+  if (!anosEditaveis.length) return toast('Não há colunas de anos anteriores para preencher nesta disciplina.');
+  modal({ title: 'Colar ou importar classificações', wide: true,
+    intro: 'Cole aqui uma coluna do Excel (um número de processo e uma classificação por linha, ou apenas a classificação por ordem dos alunos). É sempre apresentada uma pré-visualização antes de gravar — nada é substituído sem confirmação.',
+    body: `<div class="fgrid"><label class="f">Ano a preencher<select id="impAno">${anosEditaveis.map(a => `<option value="${a}">${a}.º ano</option>`).join('')}</select></label></div>
+      <label class="f wide">Dados colados<textarea id="impTxt" rows="8" placeholder="N.º	Classificação&#10;1	14&#10;2	13…"></textarea></label>
+      <div id="impPrev"></div>`,
+    actions: [{ label: 'Cancelar', run: () => {} }, { label: 'Pré-visualizar', run: () => { previsualizarImportCIF(c); return false; }, keepOpen: true },
+      { label: 'Gravar', kind: 'primary', run: () => gravarImportCIF(c) }] });
+}
+function parseImportCIF(c) {
+  const ano = Number($('#impAno').value); const linhas = $('#impTxt').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const studs = activeStudents(c);
+  const porNumero = linhas.every(l => /^\d+[\t ,;]/.test(l));
+  const out = []; const usados = new Set();
+  linhas.forEach((l, i) => {
+    const partes = l.split(/[\t,;]+/).map(x => x.trim()).filter(x => x !== '');
+    let s, valor;
+    if (porNumero && partes.length >= 2) { const num = Number(partes[0]); s = studs.find(x => x.n === num); valor = parseNum(partes[1]); }
+    else { valor = parseNum(partes[partes.length - 1]); s = studs[i]; }
+    const dup = s && usados.has(s.id); if (s) usados.add(s.id);
+    out.push({ linha: l, s, valor, dup, ano });
+  });
+  return out;
+}
+function previsualizarImportCIF(c) {
+  const out = parseImportCIF(c);
+  const linhas = out.map(o => `<tr class="${!o.s ? 'bad' : o.dup ? 'warn' : ''}"><td>${esc(o.linha)}</td><td>${o.s ? esc(o.s.name) : '— aluno não encontrado —'}</td><td>${isNum(o.valor) ? o.valor : '—'}</td><td>${!o.s ? 'Não encontrado' : o.dup ? 'Duplicado' : 'OK'}</td></tr>`).join('');
+  $('#impPrev').innerHTML = `<div class="tablewrap" style="margin-top:10px"><table class="fichatbl"><thead><tr><th>Linha</th><th>Aluno</th><th>Valor</th><th>Estado</th></tr></thead><tbody>${linhas}</tbody></table></div>`;
+}
+function gravarImportCIF(c) {
+  const out = parseImportCIF(c).filter(o => o.s && isNum(o.valor) && !o.dup);
+  if (!out.length) return mErr('Sem linhas válidas para gravar — pré-visualize primeiro.');
+  const ano = out[0].ano;
+  const existentes = out.filter(o => isNum(c.cif?.anos?.[o.s.id]?.[ano]?.valor));
+  const gravar = () => { c.cif ||= {}; c.cif.anos ||= {}; out.forEach(o => { c.cif.anos[o.s.id] ||= {}; c.cif.anos[o.s.id][ano] = { valor: o.valor, origem: 'importada' }; }); changed(); render(); toast(`Gravadas ${out.length} classificações do ${ano}.º ano.`); };
+  if (existentes.length) { confirmBox('Substituir classificações existentes?', `${existentes.length} aluno(s) já têm uma classificação do ${ano}.º ano guardada. Confirma a substituição?`, 'Substituir', true).then(ok => { if (ok) gravar(); }); return false; }
+  gravar();
+}
+function imprimirCIF(c) {
+  const p = percursoOf(c); const anos = percursoAnos(c);
+  const studs = activeStudents(c).slice().sort((x, y) => (x.n || 999) - (y.n || 999));
+  const linhas = studs.map(s => { const r = calcularCIF(c, s); return `<tr><td>${s.n ?? ''}</td><td>${esc(s.name)}</td>${anos.map(a => { const info = cifAnosAluno(c, s).find(x => x.ano === a); return `<td>${isNum(info.valor) ? fmtMax2(info.valor) : '—'}</td>`; }).join('')}<td><b>${r.valor ?? '—'}</b></td><td>${esc(cifEstadoLabel(r))}${r.estado === 'prevista' ? ' (provisória)' : ''}</td></tr>`; }).join('');
+  printDoc(`<div class="pdoc pauta">${docHeader(c, (p.exame === 'nao' ? 'Classificação Final da Disciplina' : 'Classificação Interna Final') + ' — ' + p.anoInicio + '.º ao ' + p.anoFim + '.º ano', 'Documento com classificações provisórias identificadas onde aplicável')}
+    <table class="fichatbl"><thead><tr><th>N.º</th><th>Aluno</th>${anos.map(a => `<th>${a}.º ano</th>`).join('')}<th>${p.exame === 'nao' ? 'CFD' : 'CIF'}</th><th>Estado</th></tr></thead><tbody>${linhas}</tbody></table>
+    <footer class="pf"><span>${esc(licenseLine())}</span>${pautaMark()}</footer></div>`, { landscape: true, title: 'CIF ' + c.name });
+}
+async function exportarExcelCIF(c) {
+  const p = percursoOf(c); const anos = percursoAnos(c);
+  const studs = activeStudents(c).slice().sort((x, y) => (x.n || 999) - (y.n || 999));
+  const head = ['N.º', 'Aluno', ...anos.map(a => a + '.º ano'), p.exame === 'nao' ? 'CFD' : 'CIF', 'Estado'];
+  const rows = [[`${p.exame === 'nao' ? 'CFD' : 'CIF'} — ${c.subject} — Turma ${c.name}`], [`Ano letivo ${c.year}${APP.state.teacher.name ? ' · Prof. ' + APP.state.teacher.name : ''} · Emitido em ${new Date().toLocaleDateString('pt-PT')}`], [], head];
+  studs.forEach(s => { const r = calcularCIF(c, s); const anosInfo = cifAnosAluno(c, s); rows.push([s.n ?? '', s.name, ...anosInfo.map(a => isNum(a.valor) ? a.valor : ''), r.valor ?? '', cifEstadoLabel(r)]); });
+  await saveSheet(rows, 'CIF', `PAUTA_CIF_${safeName(c.name)}_${safeName(c.subject)}.xlsx`, { widths: [5, 28, ...anos.map(() => 9), 8, 20] });
+  toast('Excel guardado nas Transferências.');
+}
 function testesOf(c) { c.testes ||= []; return c.testes; }
 function diasAte(ds) { const hoje = new Date(); hoje.setHours(12, 0, 0, 0); const d = new Date(ds + 'T12:00'); return Math.round((d - hoje) / 86400000); }
 function proximoTeste(c) { const f = testesOf(c).filter(t => diasAte(t.data) >= 0).sort((x, y) => x.data < y.data ? -1 : 1); return f[0] || null; }
@@ -2625,15 +2870,17 @@ function classHTML() {
   const c = cur(); if (view.term >= terms(c).length) view.term = 0;
   const prof = isProf(c);
   const cef = modalidadeOf(c) === 'cef';
+  const cif = cifElegivel(c);
   const tabGroups = [
     [['momentos', 'Momentos de avaliação', 'test'], ...(prof ? [] : [['pauta', 'Pauta do período', 'grid']]),
+      ...(cif ? [['cif', 'CIF e Exames', 'cap']] : []),
       ...(prof ? [['grelha', 'Grelha final · Profissional', 'excel']] : isBasic(c) ? [['grelha', 'Grelha final · ' + cic(c), 'excel']] : []),
       ...(cef ? [['recuperacoes', 'Recuperações', 'sync']] : [])],
     [['sinteses', 'Sínteses', 'text'], ['balanco', 'Balanço', 'chart'], ['evolucao', 'Evolução', 'spark']],
     [['aulas', 'PDA', 'calendar'], ['faltas', 'Faltas', 'x'], ['alunos', 'Alunos', 'users']],
   ];
   const tabs = tabGroups.flat();
-  if ((view.tab === 'pauta' && prof) || (view.tab === 'grelha' && !prof && !isBasic(c)) || (view.tab === 'recuperacoes' && !cef)) view.tab = 'momentos';
+  if ((view.tab === 'pauta' && prof) || (view.tab === 'grelha' && !prof && !isBasic(c)) || (view.tab === 'recuperacoes' && !cef) || (view.tab === 'cif' && !cif)) view.tab = 'momentos';
   const n = activeStudents(c).length; const ws = weightSum(c);
   const warn = !n ? `<div class="alert">${ic('users')}<span><b>Falta a lista de alunos.</b> Cole os nomes ou importe um ficheiro Word, Excel ou PDF.</span><button class="btn primary sm" data-tab="alunos">Adicionar alunos</button></div>`
     : Math.abs(ws - 100) > 0.01 ? `<div class="alert">${ic('sliders')}<span><b>Os pesos dos domínios somam ${fmtMax(ws)}%.</b> Têm de somar 100%.</span><button class="btn primary sm" data-tab="config">Corrigir pesos</button></div>` : '';
@@ -2648,6 +2895,7 @@ function classHTML() {
   else if (view.tab === 'faltas') body = faltasHTML(c);
   else if (view.tab === 'alunos') body = studentsHTML(c);
   else if (view.tab === 'recuperacoes') body = cef ? recuperacoesHTML(c) : momentsHTML(c);
+  else if (view.tab === 'cif') body = cif ? cifHTML(c) : momentsHTML(c);
   else body = configHTML(c);
   const modWarn = prof && n && !(c.modules || []).length ? `<div class="alert">${ic('sliders')}<span><b>Falta indicar os módulos/UFCD da disciplina.</b> Cada momento de avaliação pertence a um módulo ou UFCD.</span><button class="btn primary sm" data-tab="config">Indicar módulos/UFCD</button></div>` : '';
   const prox = proximoTeste(c); const diasProx = prox ? diasAte(prox.data) : null;
@@ -4222,6 +4470,12 @@ function configHTML(c) {
       <label class="f">Duração do curso<input data-cfg="duracaoCurso" value="${esc(c.duracaoCurso || '')}" placeholder="Ex.: 1 ano, 1050 horas"></label>
       <label class="f wide">Componente de formação<select data-cfg="componenteFormacao">${COMPONENTES_FORMACAO.map(([k, l]) => `<option value="${k}" ${(c.componenteFormacao || 'sociocultural') === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><small class="hint">${esc(componenteHint(c.componenteFormacao || 'sociocultural'))}</small></label>` : ''}
     </div></section>
+  ${cifElegivel(c) ? (() => { const p = percursoOf(c); return `<section><h2>Percurso da disciplina</h2><p class="hint">Usado para calcular a CIF/CFD, em «CIF e Exames».</p>
+    <div class="fgrid">
+      <label class="f">Duração<select data-cfg="percursoDuracao">${PERCURSO_DURACOES.map(([k, l]) => `<option value="${k}" ${p.duracao === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+      <label class="f">Ano terminal<select data-cfg="percursoAnoFim">${anoFimOpcoes(p.duracao).map(a => `<option value="${a}" ${p.anoFim === a ? 'selected' : ''}>${a}.º ano</option>`).join('')}</select></label>
+      <label class="f wide">Conclusão da disciplina<select data-cfg="percursoExame"><option value="sim" ${p.exame === 'sim' ? 'selected' : ''}>Sujeita a exame nacional para conclusão</option><option value="nao" ${p.exame === 'nao' ? 'selected' : ''}>Não sujeita a exame para conclusão</option><option value="porDefinir" ${p.exame === 'porDefinir' ? 'selected' : ''}>Situação ainda por definir</option></select><small class="hint">Percurso: ${p.anoInicio}.º ao ${p.anoFim}.º ano. Pode ser ajustada por aluno em «CIF e Exames».</small></label>
+    </div></section>`; })() : ''}
   <section><h2>Turma</h2><div class="fgrid">
     <label class="f">Nome<input data-cfg="name" value="${esc(c.name)}"></label>
     <label class="f">Disciplina<input data-cfg="subject" value="${esc(c.subject)}"></label>
@@ -4465,7 +4719,19 @@ function helpHTML() {
   <details class="helpacc" id="passo-estudo"><summary><b class="accnum">23</b><span class="acctitle">Sala de estudo (frequência facultativa)</span></summary><div class="accbody">
   <p>Em «Sala de estudo», escolha a data da sessão e marque quem esteve presente — abra cada turma (ou «Alunos externos», para alunos que não são seus) e assinale-os. O resumo de presenças, por turma, mostra quantas vezes cada aluno foi e em que datas; pode imprimir um relatório por turma.</p>
   </div></details>
-  <details class="helpacc" id="passo-cef"><summary><b class="accnum">24</b><span class="acctitle">Cursos CEF</span></summary><div class="accbody">
+  <details class="helpacc" id="passo-cif"><summary><b class="accnum">24</b><span class="acctitle">CIF e Exames (ensino secundário regular)</span></summary><div class="accbody">
+  <ol class="steps">
+    <li>Em «Editar turma» de uma disciplina do secundário regular, configure o «Percurso da disciplina»: duração (anual, bienal ou trienal), ano terminal e se a disciplina é sujeita a exame nacional para conclusão.</li>
+    <li>No separador «CIF e Exames» da turma, a coluna do ano atual é alimentada automaticamente pela pauta (a proposta mais recente); as colunas dos anos anteriores podem ser preenchidas manualmente, coladas do Excel, importadas ou recuperadas automaticamente de turmas anteriores da mesma disciplina.</li>
+    <li>Só no ano terminal da disciplina é calculada a CIF (ou CFD, se não sujeita a exame): média aritmética simples das classificações anuais, arredondada às unidades. Nos anos anteriores ao terminal mostra-se apenas a média parcial do percurso já realizado, nunca confundida com a CIF.</li>
+    <li>Clique no resultado de um aluno para ver «Como foi calculada esta classificação?», com as classificações consideradas, a origem de cada uma e a fórmula aplicada.</li>
+    <li>Use o cadeado junto à classificação do ano atual para a validar como definitiva (em vez de proposta) — só depois de validada a CIF deixa de ser «prevista» e passa a «definitiva».</li>
+    <li>Para alunos com equivalência, transferência, mudança de curso ou outra situação especial, assinale-a no respetivo botão — a CIF/CFD não é calculada automaticamente nesses casos.</li>
+    <li>Os cartões no topo do separador mostram, de forma rápida, quantos alunos têm CIF calculada, acima ou abaixo de 10 valores, dados incompletos ou situações a validar — clique num cartão para filtrar a grelha. Pode imprimir ou exportar para Excel.</li>
+  </ol>
+  <p class="hint">Esta etapa não inclui ainda a admissão a exame nem o simulador de classificações — serão desenvolvidos posteriormente, aproveitando a mesma função de cálculo.</p>
+  </div></details>
+  <details class="helpacc" id="passo-cef"><summary><b class="accnum">25</b><span class="acctitle">Cursos CEF</span></summary><div class="accbody">
   <ol class="steps">
     <li>Ao criar ou editar uma turma CEF, indique a tipologia do curso (Tipos 1 a 7 ou formação complementar), a duração e a componente de formação (sociocultural, científica, tecnológica ou prática) — a aplicação sugere a escala de classificação habitual para a tipologia escolhida (níveis 1 a 5 para os Tipos 1 a 3; 0 a 20 valores para os restantes), mas pode sempre confirmar ou alterar.</li>
     <li>Mudar a modalidade de uma turma, ou a escala dentro de um curso CEF, pede sempre confirmação explícita: nenhuma nota é apagada nem recalculada automaticamente.</li>
@@ -5076,7 +5342,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.18';
+const PAUTA_VERSAO = '5.19';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -5288,6 +5554,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Etapa 5 — CIF e Exames: novo separador nas disciplinas do ensino secundário regular (científico-humanístico) para a Classificação Interna Final (CIF) ou Classificação Final da Disciplina (CFD), de acordo com a Portaria n.º 226-A/2018. Configure o percurso da disciplina (anual, bienal ou trienal) em «Editar turma»; a classificação do ano atual é lida automaticamente da pauta e as dos anos anteriores podem ser escritas à mão, coladas do Excel, importadas ou recuperadas de turmas anteriores. Inclui explicação do cálculo por aluno, situações especiais, cartões de resumo com filtros, impressão e exportação para Excel.',
   'Etapa 4 — Cursos CEF: a criação e edição de turmas CEF ganhou tipologia (Tipo 1 a 7 e formação complementar, com sugestão automática da escala de classificação), duração do curso e componente de formação (sociocultural, científica, tecnológica ou prática). Mudar de modalidade, ou de escala dentro do CEF, passa a pedir sempre confirmação explícita — nunca é feita qualquer conversão automática de notas. Novo separador «Recuperações», nas turmas CEF, para registar e acompanhar as recuperações das aprendizagens (individuais ou de vários alunos em simultâneo), com cartões de resumo, filtros e impressão da ficha individual.',
   'Etapa 3 da reorganização das modalidades de ensino: a barra lateral organiza agora «As minhas turmas» por modalidade (Ensino Regular — com Básico/Secundário quando coexistem —, Ensino Profissional e Cursos CEF), em grupos que se podem recolher/expandir; a página inicial ganhou filtros discretos por modalidade. Acrescentado o campo «Ano de escolaridade» às turmas do ensino regular.',
   'Etapa 2 da reorganização das modalidades de ensino: nova janela de criação de turma em 3 passos (modalidade, identificação, avaliação), com cartões para Ensino Regular, Ensino Profissional e CEF. Em «Editar turma» pode agora confirmar ou corrigir a modalidade das turmas antigas.',
@@ -5904,6 +6171,15 @@ document.addEventListener('click', async e => {
   if ((el = a('[data-recup-print]'))) { const r = recupList(cur()).find(x => x.id === el.dataset.recupPrint); if (r) imprimirFichaRecuperacao(cur(), r); return; }
   if ((el = a('[data-recup-del]'))) { if (!(await confirmBox('Eliminar esta recuperação?', 'O registo desta recuperação é eliminado. As classificações já lançadas na turma não são afetadas.', 'Eliminar', true))) return; const c2 = cur(); c2.recuperacoes = recupList(c2).filter(x => x.id !== el.dataset.recupDel); changed(); render(); return; }
   if ((el = a('[data-recup-quick]'))) { view.recupFiltro ||= { aluno: '', dominio: '', periodo: '', estado: '', data: '' }; const k = el.dataset.recupQuick; view.recupFiltro.estado = view.recupFiltro.estado === k ? '' : k; return render(); }
+  if ((el = a('[data-cif-quick]'))) { const k = el.dataset.cifQuick; view.cifFiltro = view.cifFiltro === k ? '' : k; return render(); }
+  if ((el = a('[data-cif-atual]'))) { const c2 = cur(); go('class', { classId: c2.id, tab: 'pauta', term: Math.max(0, terms(c2).length - 1) }); return; }
+  if ((el = a('[data-cif-explicar]'))) { const c2 = cur(); const s = activeStudents(c2).find(x => x.id === el.dataset.cifExplicar); if (s) explicarCIFDialog(c2, s); return; }
+  if ((el = a('[data-cif-situacao]'))) { const c2 = cur(); const s = activeStudents(c2).find(x => x.id === el.dataset.cifSituacao); if (s) situacaoEspecialDialog(c2, s); return; }
+  if ((el = a('[data-cif-validar]'))) { const c2 = cur(); const s = activeStudents(c2).find(x => x.id === el.dataset.cifValidar); if (s) validarAtualDialog(c2, s); return; }
+  if (a('[data-cif-recuperar]')) return recuperarDaPautaCIF(cur());
+  if (a('[data-cif-importar]')) return importarColarCIFDialog(cur());
+  if (a('[data-cif-print]')) return imprimirCIF(cur());
+  if (a('[data-cif-excel]')) return exportarExcelCIF(cur());
   if ((el = a('[data-new-class-from]'))) return APP.demo ? demoBlocked() : newClassDialog(el.dataset.newClassFrom);
   if ((el = a('[data-open-class]'))) return go('class', { classId: el.dataset.openClass, tab: 'momentos', term: bestTerm(APP.state.classes.find(c => c.id === el.dataset.openClass)) });
   if ((el = a('[data-goto-aluno]'))) {
@@ -6180,6 +6456,11 @@ document.addEventListener('input', e => {
 document.addEventListener('change', async e => {
   const t = e.target; const c = cur();
   if (t.dataset.recupF) { view.recupFiltro ||= { aluno: '', dominio: '', periodo: '', estado: '', data: '' }; view.recupFiltro[t.dataset.recupF] = t.value; return render(); }
+  if (t.dataset.cifCell) { const [sid, anoS] = t.dataset.cifCell.split('|'); const ano = Number(anoS); const v = t.value === '' ? null : parseNum(t.value);
+    if (v !== null && (!isNum(v) || v < 0 || v > 20)) { toast('A classificação deve estar entre 0 e 20.'); return render(); }
+    c.cif ||= {}; c.cif.anos ||= {}; c.cif.anos[sid] ||= {};
+    if (v === null) delete c.cif.anos[sid][ano]; else c.cif.anos[sid][ano] = { valor: v, origem: 'manual' };
+    changed(); return render(); }
   if (t.dataset.orpshared) { const [rid, pid] = t.dataset.orpshared.split('|'); const r = (c.oralRubrics || []).find(x => x.id === rid); const p = r?.params.find(x => x.id === pid); if (p) { if (t.checked) p.shared = true; else delete p.shared; changed(); } return; }
   if (t.dataset.aulaInicio !== undefined || t.dataset.aulaFim !== undefined) {
     const v = t.value || ''; const ano = Number(v.slice(0, 4));
@@ -6271,6 +6552,9 @@ document.addEventListener('change', async e => {
       c.level = escolha2.level; c.ciclo = escolha2.ciclo; c.writing = { ...(c.writing || {}), model: escolha2.level === 'basico' ? 'prova91' : 'exame639' };
       c.modalidade = novo; delete c.modalidadePorConfirmar; changed(); render(); return;
     }
+    else if (k === 'percursoDuracao') { percursoOf(c).duracao = t.value; percursoOf(c); }
+    else if (k === 'percursoAnoFim') { percursoOf(c).anoFim = Number(t.value); percursoOf(c); }
+    else if (k === 'percursoExame') { c.percurso.exame = t.value; }
     else if (t.tagName === 'SELECT') c[k] = t.value;
     changed(); render(); return;
   }
