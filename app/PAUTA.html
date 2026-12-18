@@ -2925,10 +2925,365 @@ function cargaHorariaTurmaHTML(c) {
 }
 function cargaHorariaGeralHTML() {
   const turmas = turmasCargaHorariaFiltradas();
-  const rows = turmas.map(c => { const R = resumoCargaHoraria(c); return `<div class="recuprow"><div class="recupinfo"><b>${esc(c.name)}</b><small>${esc(c.subject)}${c.cursoNome ? ' · ' + esc(c.cursoNome) : ''}</small></div><span class="hint">${isNum(R.cargaAtribuidaMin) ? horasTxtDeMinutos(R.cargaAtribuidaMin) : 'sem carga atribuída'} · ${horasTxtDeMinutos(R.cargaSemanalMin)}/semana</span><div class="btnrow"><button class="btn xs" data-ch-abrir-turma="${c.id}">${ic('calendar')}Abrir</button></div></div>`; }).join('');
-  return `<section class="chead herohome"><div><h1>Carga horária</h1><p>Configure, por turma, a carga horária atribuída e o horário semanal do ensino profissional e dos cursos CEF. Organize aqui também o calendário de lecionação — férias, interrupções, feriados e outras exceções, partilhadas entre turmas.</p><div class="herobar"></div></div></section>
-    <section class="panel">${turmas.length ? `<div class="recuplist">${rows}</div>` : `<div class="empty sm"><p>Sem turmas profissionais ou CEF na modalidade selecionada.</p></div>`}
+  const sub = (view.chSub === 'aulas') ? 'aulas' : 'geral';
+  const rows = turmas.map(c => { const R = resumoCargaHoraria(c); const P = painelCargaHoraria(c);
+    return `<div class="recuprow"><div class="recupinfo"><b>${esc(c.name)}</b><small>${esc(c.subject)}${c.cursoNome ? ' · ' + esc(c.cursoNome) : ''}</small></div><span class="hint">${isNum(R.cargaAtribuidaMin) ? horasTxtDeMinutos(R.cargaAtribuidaMin) : 'sem carga atribuída'} · ${horasTxtDeMinutos(P.lecionadaMin)} lecionadas${P.pctCumprimento !== null ? ` (${P.pctCumprimento}%)` : ''}${P.aulasPorConfirmar ? ` · ${P.aulasPorConfirmar} por confirmar` : ''}</span><div class="btnrow"><button class="btn xs" data-ch-abrir-turma="${c.id}">${ic('calendar')}Abrir</button></div></div>`; }).join('');
+  const geralBody = `<section class="panel">${turmas.length ? `<div class="recuplist">${rows}</div>` : `<div class="empty sm"><p>Sem turmas profissionais ou CEF na modalidade selecionada.</p></div>`}
     ${turmas.length ? excecoesListHTML(turmas[0]) : ''}</section>`;
+  const aulasBody = cargaHorariaGeralAulasHTML(turmas);
+  return `<section class="chead herohome"><div><h1>Carga horária</h1><p>Configure, por turma, a carga horária atribuída e o horário semanal do ensino profissional e dos cursos CEF. Organize aqui também o calendário de lecionação e confirme, em bloco, as aulas já decorridas.</p><div class="herobar"></div></div></section>
+    <section class="panel" style="background:transparent;border:0;box-shadow:none;padding:0 0 0 0">${cargaHorariaSubNavHTML(sub, false)}</section>
+    ${sub === 'aulas' ? aulasBody : geralBody}`;
+}
+function cargaHorariaGeralAulasHTML(turmas) {
+  const agoraISO = new Date().toISOString(); const hoje = todayISO();
+  const porTurma = turmas.map(c => {
+    const ocorrencias = aulasOcorrenciasRange(c, cargaHorariaOf(c).dataInicio || '2000-01-01', hoje, agoraISO);
+    const elegiveis = elegiveisParaConfirmacaoColetiva(c, ocorrencias, agoraISO);
+    return { c, elegiveis };
+  }).filter(x => x.elegiveis.length);
+  const totalElegiveis = porTurma.flatMap(x => x.elegiveis.map(o => ({ ...o, turmaId: x.c.id })));
+  const resumo = resumoConfirmacaoColetiva(totalElegiveis);
+  return `<section class="panel">
+    ${porTurma.length ? `<div class="alert"><span class="ic">${ic('help')}</span><span>${esc(resumoConfirmacaoColetivaTxt(resumo))}</span><button type="button" class="btn xs primary" data-confirmar-lote-geral>Rever e confirmar</button></div>
+    <div class="recuplist">${porTurma.map(({ c, elegiveis }) => `<div class="recuprow"><div class="recupinfo"><b>${esc(c.name)}</b><small>${esc(c.subject)}</small></div><span class="hint">${elegiveis.length} aula(s) por confirmar</span><div class="btnrow"><button class="btn xs" data-ch-abrir-turma="${c.id}">${ic('calendar')}Abrir turma</button></div></div>`).join('')}</div>`
+    : `<div class="empty sm"><p>Não há aulas por confirmar, de acordo com a modalidade selecionada.</p></div>`}
+  </section>`;
+}
+
+// ================================================================== ETAPA 9.2 — Registo e contabilização das aulas efetivamente lecionadas ==================================================================
+// Segunda fase do controlo de carga horária (ensino profissional e CEF) — agora sim regista o que foi realmente
+// dado, mas sempre por ação explícita do professor: a passagem da data/hora nunca, por si só, torna uma aula lecionada.
+const AULA_ESTADOS = ['prevista', 'porConfirmar', 'lecionada', 'parcial', 'naoLecionada', 'dispensada'];
+const AULA_ESTADO_LABEL = { prevista: 'Prevista', porConfirmar: 'Por confirmar', lecionada: 'Lecionada', parcial: 'Parcialmente lecionada', naoLecionada: 'Não lecionada', dispensada: 'Dispensada' };
+const MOTIVOS_NAO_LECIONACAO = [['greve', 'Greve'], ['faltaDocente', 'Falta do docente'], ['doenca', 'Doença'], ['formacaoDocente', 'Formação do docente'], ['reuniao', 'Participação em reunião'], ['visitaEstudo', 'Visita de estudo'], ['atividadeEscola', 'Atividade da escola'], ['ausenciaTurma', 'Ausência da turma'], ['encerramentoEscola', 'Encerramento da escola'], ['alteracaoHorario', 'Alteração de horário'], ['fct', 'Formação em contexto de trabalho'], ['outro', 'Outro motivo']];
+const MOTIVO_LABEL = Object.fromEntries(MOTIVOS_NAO_LECIONACAO);
+const TIPO_AULA_MANUAL = [['adicional', 'Aula adicional'], ['antecipacao', 'Antecipação'], ['substituicao', 'Substituição'], ['alteracaoPontual', 'Alteração pontual de horário']];
+const TIPO_AULA_MANUAL_LABEL = Object.fromEntries(TIPO_AULA_MANUAL);
+const registoAulasOf = c => (c.aulasRegisto ||= {});
+const motivosPersonalizados = () => (APP.state.teacher.motivosPersonalizados ||= []);
+const aulaOcorrenciaId = (blocoId, data) => `h:${blocoId}:${data}`;
+/** Os blocos do horário que, nessa data, realmente se traduzem numa aula prevista — já descontadas as exceções
+ *  (dia inteiro ou bloco específico) e a alternância de semanas A/B. */
+function blocosEfetivosDoDia(c, data) {
+  const dia = diaSemanaISO(data);
+  const blocos = horarioBlocosOf(c).filter(b => b.dia === dia && blocoVigente(b, data) && blocoSemanaAtiva(c, b, data));
+  if (!blocos.length) return [];
+  const excs = calendarioExcecoesList().filter(e => excecaoAfetaData(e, data) && excecaoAfetaTurma(e, c));
+  if (excs.some(e => !e.blocoId)) return [];
+  return blocos.filter(b => !excs.some(e => e.blocoId === b.id));
+}
+function aulaDefault(id, data, bloco, origem) {
+  const duracaoPrevistaMin = bloco ? duracaoBloco(bloco) : 0;
+  return { id, origem, data, blocoId: bloco ? bloco.id : null, inicio: bloco ? bloco.inicio : '', fim: bloco ? bloco.fim : '',
+    duracaoPrevistaMin, duracaoEfetivaMin: null, estado: null, disciplina: '', motivo: null, motivoObs: '', reposicao: null,
+    dispensaFundamento: '', distrib: [], observacoes: '', confirmadaEm: null, confirmadaPor: null, loteId: null, anulada: false };
+}
+/** A aula ainda não passou (prevista) ou já passou sem confirmação (por confirmar) — nunca «lecionada» só pela data. */
+const estadoPorOmissao = (data, agoraISO = new Date().toISOString()) => data > agoraISO.slice(0, 10) ? 'prevista' : 'porConfirmar';
+/** Devolve a ocorrência completa (registo guardado, se houver e não estiver anulado, por cima dos valores previstos). */
+function aulaEfetiva(c, id, data, bloco, origem, agoraISO) {
+  const r = registoAulasOf(c)[id]; const base = aulaDefault(id, data, bloco, origem);
+  if (!r || r.anulada) { base.estado = estadoPorOmissao(data, agoraISO); return base; }
+  return { ...base, ...r, estado: r.estado || estadoPorOmissao(data, agoraISO) };
+}
+/** Todas as ocorrências (do horário + aulas manuais) num intervalo de datas — a base de toda a grelha e do painel. */
+function aulasOcorrenciasRange(c, dataIni, dataFim, agoraISO) {
+  const out = [];
+  if (dataIni && dataFim && dataFim >= dataIni) {
+    for (let d = new Date(dataIni + 'T12:00'); d <= new Date(dataFim + 'T12:00'); d.setDate(d.getDate() + 1)) {
+      const data = d.toISOString().slice(0, 10);
+      blocosEfetivosDoDia(c, data).forEach(b => out.push(aulaEfetiva(c, aulaOcorrenciaId(b.id, data), data, b, 'horario', agoraISO)));
+    }
+  }
+  Object.values(registoAulasOf(c)).forEach(r => {
+    if (r.origem === 'horario' || r.anulada) return;
+    if (dataIni && r.data < dataIni) return; if (dataFim && r.data > dataFim) return;
+    out.push(aulaEfetiva(c, r.id, r.data, null, r.origem, agoraISO));
+  });
+  return out.sort((a, b) => a.data.localeCompare(b.data) || (a.inicio || '').localeCompare(b.inicio || ''));
+}
+/** Minutos que faltam até ao fim da aula (0 se já lecionada por completo) — nunca arredondados. */
+const aulaDiferencaMin = o => Math.max(0, (o.duracaoPrevistaMin || 0) - (isNum(o.duracaoEfetivaMin) ? o.duracaoEfetivaMin : 0));
+function confirmarAula(c, id, data, bloco, opts = {}) {
+  const reg = registoAulasOf(c); const anterior = reg[id];
+  const base = aulaDefault(id, data, bloco, opts.origem || anterior?.origem || 'horario');
+  const duracaoPrevistaMin = bloco ? duracaoBloco(bloco) : (anterior?.duracaoPrevistaMin ?? base.duracaoPrevistaMin);
+  const duracaoEfetivaMin = isNum(opts.duracaoEfetivaMin) ? Math.round(opts.duracaoEfetivaMin) : duracaoPrevistaMin;
+  const estado = duracaoEfetivaMin <= 0 ? 'naoLecionada' : duracaoEfetivaMin >= duracaoPrevistaMin ? 'lecionada' : 'parcial';
+  reg[id] = { ...base, ...(anterior || {}), estado, duracaoPrevistaMin, duracaoEfetivaMin, disciplina: opts.disciplina ?? anterior?.disciplina ?? '',
+    confirmadaEm: Date.now(), confirmadaPor: opts.confirmadaPor || 'individual', loteId: opts.loteId || null, anulada: false };
+  return reg[id];
+}
+function marcarNaoLecionada(c, id, data, bloco, { motivo = null, motivoOutro = '', motivoObs = '', reposicao = null } = {}) {
+  const reg = registoAulasOf(c); const anterior = reg[id]; const base = aulaDefault(id, data, bloco, anterior?.origem || 'horario');
+  reg[id] = { ...base, ...(anterior || {}), estado: 'naoLecionada', duracaoEfetivaMin: 0, motivo, motivoOutro, motivoObs, reposicao: reposicao ?? null,
+    confirmadaEm: Date.now(), confirmadaPor: 'individual', loteId: null, anulada: false };
+  if (motivo === 'outro' && motivoOutro && !motivosPersonalizados().includes(motivoOutro)) motivosPersonalizados().push(motivoOutro);
+  return reg[id];
+}
+function marcarDispensada(c, id, data, bloco, fundamento) {
+  const reg = registoAulasOf(c); const anterior = reg[id]; const base = aulaDefault(id, data, bloco, anterior?.origem || 'horario');
+  reg[id] = { ...base, ...(anterior || {}), estado: 'dispensada', dispensaFundamento: fundamento || '', duracaoEfetivaMin: null,
+    confirmadaEm: Date.now(), confirmadaPor: 'individual', loteId: null, anulada: false };
+  return reg[id];
+}
+/** Repõe o estado calculado (prevista/por confirmar) de uma ocorrência do horário, preservando o horário original —
+ *  nunca apaga o registo, só o assinala como anulado, para o histórico nunca se perder. */
+function anularConfirmacao(c, id) { const r = registoAulasOf(c)[id]; if (r) r.anulada = true; }
+/** Elimina de vez uma aula introduzida manualmente (adicional, antecipação, substituição…) — nunca uma do horário. */
+function eliminarAulaManual(c, id) { const r = registoAulasOf(c)[id]; if (r && r.origem !== 'horario') delete registoAulasOf(c)[id]; }
+// --- confirmação coletiva (prioritária) ------------------------------------------------------------------------
+/** Já passou a hora de fim desta aula? (comparação por data e, no próprio dia, também por hora). */
+function aulaJaDecorreu(o, agoraISO = new Date().toISOString()) {
+  const hoje = agoraISO.slice(0, 10); if (o.data < hoje) return true; if (o.data > hoje) return false;
+  const horaAgora = agoraISO.slice(11, 16); return !o.fim || o.fim <= horaAgora;
+}
+/** As únicas candidatas a confirmação em bloco: do horário habitual, já decorridas, ainda por confirmar — exclui
+ *  automaticamente futuras/a decorrer, já confirmadas, não lecionadas, parciais, exceções e aulas manuais (estas
+ *  exigem sempre verificação individual). */
+function elegiveisParaConfirmacaoColetiva(c, ocorrencias, agoraISO = new Date().toISOString()) {
+  const hoje = agoraISO.slice(0, 10);
+  return ocorrencias.filter(o => o.origem === 'horario' && !o.anulada && o.estado === 'porConfirmar' && o.data <= hoje && aulaJaDecorreu(o, agoraISO));
+}
+const NUM_EXTENSO = ['zero', 'uma', 'duas', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez'];
+function resumoConfirmacaoColetiva(elegiveis) {
+  const minutos = sum(elegiveis.map(o => o.duracaoPrevistaMin || 0));
+  const turmas = new Set(elegiveis.map(o => o.turmaId || '_')).size;
+  return { aulas: elegiveis.length, minutos, turmas };
+}
+function resumoConfirmacaoColetivaTxt(r) {
+  const turmasTxt = NUM_EXTENSO[r.turmas] || String(r.turmas);
+  return `Serão confirmadas ${r.aulas} aula${r.aulas === 1 ? '' : 's'}, correspondentes a ${horasTxtDeMinutos(r.minutos)} de lecionação, distribuídas por ${turmasTxt} turma${r.turmas === 1 ? '' : 's'}.`;
+}
+/** Confirma várias ocorrências de uma só vez, registando um lote que permite desfazer tudo em segurança. */
+function confirmarEmLote(c, ids) {
+  const loteId = uid(); const reg = registoAulasOf(c); const antes = {};
+  ids.forEach(id => {
+    const [, blocoId, data] = id.split(':'); const bloco = horarioBlocosOf(c).find(b => b.id === blocoId);
+    antes[id] = reg[id] ? { ...reg[id] } : null;
+    confirmarAula(c, id, data, bloco, { confirmadaPor: 'coletiva', loteId });
+  });
+  c.lotesConfirmacao ||= []; c.lotesConfirmacao.push({ id: loteId, ids: [...ids], em: Date.now(), antes });
+  return loteId;
+}
+/** Desfaz uma confirmação coletiva por completo, repondo exatamente o que cada aula tinha antes. */
+function desfazerLote(c, loteId) {
+  const lote = (c.lotesConfirmacao || []).find(l => l.id === loteId); if (!lote) return false;
+  const reg = registoAulasOf(c);
+  lote.ids.forEach(id => { const anterior = lote.antes[id]; if (anterior === null) delete reg[id]; else reg[id] = anterior; });
+  c.lotesConfirmacao = c.lotesConfirmacao.filter(l => l.id !== loteId);
+  return true;
+}
+// --- aulas adicionais, antecipações, substituições e alterações pontuais ---------------------------------------
+/** Há sobreposição de horário nesse dia? — impede registar duas vezes a mesma aula. */
+function existeSobreposicao(c, data, inicio, fim, excluirId = null) {
+  const iniMin = hmParaMin(inicio), fimMin = hmParaMin(fim); if (!isNum(iniMin) || !isNum(fimMin)) return false;
+  return aulasOcorrenciasRange(c, data, data).some(o => { if (o.id === excluirId || o.anulada) return false;
+    const oi = hmParaMin(o.inicio), of_ = hmParaMin(o.fim); return isNum(oi) && isNum(of_) && iniMin < of_ && fimMin > oi; });
+}
+function adicionarAulaManual(c, dados) {
+  if (existeSobreposicao(c, dados.data, dados.inicio, dados.fim)) return { ok: false, erro: 'Já existe uma aula registada nesse horário — verifique antes de continuar.' };
+  const duracaoPrevistaMin = Math.max(0, (hmParaMin(dados.fim) ?? 0) - (hmParaMin(dados.inicio) ?? 0));
+  const id = 'm:' + uid(); const origem = TIPO_AULA_MANUAL_LABEL[dados.tipo] ? dados.tipo : 'adicional';
+  registoAulasOf(c)[id] = { id, origem, data: dados.data, blocoId: null, inicio: dados.inicio, fim: dados.fim, duracaoPrevistaMin,
+    duracaoEfetivaMin: duracaoPrevistaMin, estado: 'lecionada', disciplina: dados.disciplina || '', observacoes: dados.observacoes || '',
+    distrib: [], motivo: null, motivoObs: '', reposicao: null, dispensaFundamento: '', confirmadaEm: Date.now(), confirmadaPor: 'individual', loteId: null, anulada: false };
+  return { ok: true, id };
+}
+// --- distribuição por módulos / unidades (facultativa, nunca ultrapassando a duração efetiva) -------------------
+function distribuirAulaPorUnidades(c, id, distrib) {
+  const r = registoAulasOf(c)[id]; if (!r) return { ok: false, erro: 'Aula não encontrada.' };
+  const efetiva = isNum(r.duracaoEfetivaMin) ? r.duracaoEfetivaMin : r.duracaoPrevistaMin;
+  const total = sum((distrib || []).map(d => Number(d.min) || 0));
+  if (total > efetiva) return { ok: false, erro: 'A soma dos minutos distribuídos não pode ultrapassar a duração efetivamente lecionada.' };
+  r.distrib = (distrib || []).filter(d => Number(d.min) > 0).map(d => ({ refId: d.refId, min: Math.round(Number(d.min)) }));
+  return { ok: true };
+}
+function associarLoteAModulo(c, ids, refId) { ids.forEach(id => { const r = registoAulasOf(c)[id]; if (!r) return; const efetiva = isNum(r.duracaoEfetivaMin) ? r.duracaoEfetivaMin : r.duracaoPrevistaMin; r.distrib = efetiva > 0 ? [{ refId, min: efetiva }] : []; }); }
+// --- saldo inicial de horas já cumpridas (para quem começa a meio do ano) --------------------------------------
+function definirSaldoInicial(c, data, minutos) { cargaHorariaOf(c).saldoInicial = { data, minutos: Math.max(0, Math.round(minutos)) }; }
+/** Horas lecionadas até hoje: o saldo inicial (se existir) mais só as confirmações posteriores a essa data —
+ *  nunca conta duas vezes as aulas já cobertas pelo saldo. */
+function horasLecionadasMin(c) {
+  const saldo = cargaHorariaOf(c).saldoInicial;
+  const confirmadas = Object.values(registoAulasOf(c)).filter(r => !r.anulada && (r.estado === 'lecionada' || r.estado === 'parcial'));
+  const base = saldo ? saldo.minutos : 0; const limite = saldo ? saldo.data : null;
+  const extra = sum(confirmadas.filter(r => !limite || r.data > limite).map(r => isNum(r.duracaoEfetivaMin) ? r.duracaoEfetivaMin : (r.duracaoPrevistaMin || 0)));
+  return base + extra;
+}
+const horasNaoLecionadasMin = c => sum(Object.values(registoAulasOf(c)).filter(r => !r.anulada && r.estado === 'naoLecionada').map(r => r.duracaoPrevistaMin || 0));
+/** Painel de indicadores da «Visão geral» — tudo calculado, nada guardado em duplicado. */
+function painelCargaHoraria(c, dataIni, dataFim, agoraISO) {
+  const CH = cargaHorariaOf(c); const lecionadaMin = horasLecionadasMin(c); const naoLecionadaMin = horasNaoLecionadasMin(c);
+  const porCumprirMin = isNum(CH.cargaAtribuidaMin) ? Math.max(0, CH.cargaAtribuidaMin - lecionadaMin) : null;
+  const aulasPorConfirmar = aulasOcorrenciasRange(c, dataIni || CH.dataInicio || null, dataFim || todayISO(), agoraISO).filter(o => o.estado === 'porConfirmar').length;
+  const pctCumprimento = isNum(CH.cargaAtribuidaMin) && CH.cargaAtribuidaMin > 0 ? round(lecionadaMin / CH.cargaAtribuidaMin * 100, 1) : null;
+  return { cargaAtribuidaMin: CH.cargaAtribuidaMin, lecionadaMin, naoLecionadaMin, porCumprirMin, aulasPorConfirmar, pctCumprimento };
+}
+
+
+function cargaHorariaSubNavHTML(ativo, dentroDaTurma) {
+  const tabs = dentroDaTurma ? [['geral', 'Visão geral'], ['horario', 'Horário e configuração'], ['aulas', 'Registo de aulas']] : [['geral', 'Visão geral'], ['aulas', 'Registo de aulas']];
+  return `<div class="btnrow left" style="margin:4px 0 14px">${tabs.map(([k, l]) => `<button type="button" class="btn sm ${ativo === k ? 'primary' : ''}" data-ch-sub="${k}">${esc(l)}</button>`).join('')}</div>`;
+}
+function estadoBadgeHTML(estado) {
+  const map = { prevista: ['var(--graph)', '#eef1ef'], porConfirmar: ['#8a6d1d', '#fff3cd'], lecionada: ['var(--ok)', '#e2f0e4'], parcial: ['#8a6d1d', '#fff3cd'], naoLecionada: ['var(--bad)', '#fde8e8'], dispensada: ['var(--ink2)', '#eef1ef'] };
+  const [fg, bg] = map[estado] || ['var(--ink2)', '#eef1ef'];
+  return `<span style="font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;color:${fg};background:${bg};white-space:nowrap">${esc(AULA_ESTADO_LABEL[estado])}</span>`;
+}
+const mondayOf = data => { const dow = diaSemanaISO(data); const d = new Date(data + 'T12:00'); d.setDate(d.getDate() - dow); return d.toISOString().slice(0, 10); };
+const addDays = (data, n) => { const d = new Date(data + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+function painelCargaHorariaHTML(c) {
+  const P = painelCargaHoraria(c);
+  const card = (n, label) => `<div class="recupcard"><b>${n}</b><span>${label}</span></div>`;
+  return `<section><h2>Cumprimento da carga horária</h2>
+    <div class="recupcards">
+      ${card(isNum(P.cargaAtribuidaMin) ? horasTxtDeMinutos(P.cargaAtribuidaMin) : '—', 'Carga horária atribuída')}
+      ${card(horasTxtDeMinutos(P.lecionadaMin), 'Horas efetivamente lecionadas')}
+      ${card(P.porCumprirMin === null ? '—' : horasTxtDeMinutos(P.porCumprirMin), 'Horas por cumprir')}
+      ${card(horasTxtDeMinutos(P.naoLecionadaMin), 'Horas não lecionadas')}
+      ${card(P.aulasPorConfirmar, 'Aulas por confirmar')}
+      ${card(P.pctCumprimento === null ? '—' : P.pctCumprimento + '%', 'Cumprimento')}
+    </div>
+    <p class="hint">Valores sempre em horas e minutos; em tempos letivos: ${isNum(P.lecionadaMin) ? temposTxt(P.lecionadaMin, duracaoTempoDe(c)) : '—'} lecionados${isNum(P.cargaAtribuidaMin) ? ' de ' + temposTxt(P.cargaAtribuidaMin, duracaoTempoDe(c)) + ' atribuídos' : ''}.</p></section>`;
+}
+function saldoInicialDialog(c) {
+  const s = cargaHorariaOf(c).saldoInicial;
+  modal({ title: 'Registo inicial de horas já cumpridas', body: `<p class="hint">Para quem começa a usar a PAUTA a meio do ano letivo — indique quanto já foi lecionado até uma data, sem ter de reconstruir aula a aula.</p>
+    <div class="fgrid"><label class="f">Até à data<input type="date" id="siData" value="${esc(s?.data || todayISO())}"></label>
+    <label class="f">Horas já cumpridas<input id="siHoras" inputmode="decimal" value="${s ? Math.floor(s.minutos / 60) : ''}" placeholder="horas"></label>
+    <label class="f">Minutos<input id="siMin" inputmode="numeric" value="${s ? s.minutos % 60 : ''}" placeholder="minutos"></label></div>`,
+    actions: [{ label: 'Cancelar', run: () => {} }, { label: 'Guardar', kind: 'primary', run: async () => {
+      if (s && !(await confirmBox('Alterar o registo inicial?', 'Esta alteração precisa de confirmação explícita, pois afeta todo o cálculo de cumprimento.', 'Confirmar', true))) return;
+      const h = Number($('#siHoras').value) || 0, m = Number($('#siMin').value) || 0;
+      definirSaldoInicial(c, $('#siData').value || todayISO(), minutosDeHorasMin(h, m));
+      changed(); render(); toast('Registo inicial guardado.');
+    } }] });
+}
+function aulaRowHTML(c, o) {
+  return `<div class="drow aularow" data-aula="${o.id}">
+    <span style="min-width:88px">${fmtD(o.data)}</span><span class="hint" style="min-width:100px">${esc(o.inicio)}–${esc(o.fim)}</span>
+    <span class="hint" style="min-width:64px">${o.duracaoPrevistaMin} min</span>
+    ${estadoBadgeHTML(o.estado)}
+    ${(o.estado === 'parcial' || o.estado === 'naoLecionada') ? `<span class="hint">${isNum(o.duracaoEfetivaMin) ? o.duracaoEfetivaMin : 0} min lecionados</span>` : ''}
+    ${o.origem !== 'horario' ? `<span class="hint">${esc(TIPO_AULA_MANUAL_LABEL[o.origem] || 'Adicional')}</span>` : ''}
+    <div class="btnrow">
+      ${o.estado === 'porConfirmar' ? `<button type="button" class="btn xs primary" data-confirmar-rapido="${o.id}" title="Confirmar com a duração prevista">${ic('check')}Confirmar</button>` : ''}
+      <button type="button" class="btn xs icon" data-editar-aula="${o.id}" aria-label="Editar" title="Editar">${ic('pen')}</button>
+      ${(o.estado !== 'porConfirmar' && o.estado !== 'prevista') ? `<button type="button" class="btn xs icon" data-anular-aula="${o.id}" aria-label="Anular confirmação" title="Anular confirmação">${ic('reset')}</button>` : ''}
+      ${o.origem !== 'horario' ? `<button type="button" class="btn xs icon danger" data-eliminar-aula-manual="${o.id}" aria-label="Eliminar" title="Eliminar aula">${ic('trash')}</button>` : ''}
+    </div></div>`;
+}
+function registoAulasTurmaHTML(c) {
+  view.chSemana ||= mondayOf(todayISO());
+  const semIni = view.chSemana, semFim = addDays(semIni, 6);
+  const agoraISO = new Date().toISOString();
+  const ocorrencias = aulasOcorrenciasRange(c, semIni, semFim, agoraISO);
+  view.chFiltroEstado ||= '';
+  const lista = view.chFiltroEstado ? ocorrencias.filter(o => o.estado === view.chFiltroEstado) : ocorrencias;
+  const elegiveis = elegiveisParaConfirmacaoColetiva(c, ocorrencias, agoraISO);
+  return `<section><div class="segrow"><h2 style="margin:0">${fmtD(semIni)} a ${fmtD(semFim)}</h2>
+      <div class="btnrow"><button type="button" class="btn sm icon" data-ch-semana="-7" aria-label="Semana anterior">${ic('back')}</button><button type="button" class="btn sm" data-ch-semana="hoje">Hoje</button><button type="button" class="btn sm icon" data-ch-semana="7" aria-label="Semana seguinte">${ic('chev')}</button></div></div>
+    <div class="btnrow left" style="margin:10px 0 6px"><select id="chFiltroEstado" class="mcode" style="max-width:210px">
+      <option value="">Todos os estados</option>${AULA_ESTADOS.map(e => `<option value="${e}" ${view.chFiltroEstado === e ? 'selected' : ''}>${AULA_ESTADO_LABEL[e]}</option>`).join('')}</select>
+      <button type="button" class="btn sm" data-add-aula-manual>${ic('plus')}Aula adicional</button>
+      <button type="button" class="btn sm" data-saldo-inicial>${ic('lock')}Registo inicial de horas cumpridas</button></div>
+    ${elegiveis.length ? `<div class="alert"><span class="ic">${ic('help')}</span><span>${elegiveis.length} aula${elegiveis.length === 1 ? '' : 's'} por confirmar nesta semana.</span>
+      <div class="btnrow"><button type="button" class="btn xs" data-confirmar-lote="hoje">Hoje</button><button type="button" class="btn xs" data-confirmar-lote="semana">Esta semana</button><button type="button" class="btn xs" data-confirmar-lote="mes">Este mês</button><button type="button" class="btn xs primary" data-confirmar-lote="ateHoje">Até hoje</button></div></div>` : ''}
+    ${(c.lotesConfirmacao || []).length ? `<div class="alert soft"><span class="ic">${ic('undo')}</span><span>Última confirmação em bloco: ${(c.lotesConfirmacao.at(-1).ids || []).length} aula(s), ${whenTxt(c.lotesConfirmacao.at(-1).em)}.</span><button type="button" class="btn xs" data-desfazer-lote="${c.lotesConfirmacao.at(-1).id}">Desfazer</button></div>` : ''}
+    <div class="dlist">${lista.map(o => aulaRowHTML(c, o)).join('') || '<p class="hint">Sem aulas nesta semana, de acordo com o filtro escolhido.</p>'}</div></section>`;
+}
+function cargaHorariaTurmaHTML(c) {
+  const sub = view.chSub || 'geral';
+  const body = sub === 'horario' ? (cargaHorariaConfigHTML(c) + horarioBlocosHTML(c) + excecoesListHTML(c))
+    : sub === 'aulas' ? registoAulasTurmaHTML(c)
+    : (painelCargaHorariaHTML(c) + resumoCargaHorariaHTML(c) + distribuicaoUnidadesHTML(c));
+  return `<div class="phead"><div><h2 style="margin:0">Carga horária</h2><p>Serviço letivo do professor nesta turma — distinto da assiduidade dos alunos.</p></div></div>
+    ${cargaHorariaSubNavHTML(sub, true)}${body}`;
+}
+function aulaOutroMotivoOptionsHTML(selecionado) {
+  return `<option value="">—</option>${MOTIVOS_NAO_LECIONACAO.map(([k, l]) => `<option value="${k}" ${selecionado === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}`;
+}
+function editarAulaDialog(c, id) {
+  const agoraISO = new Date().toISOString();
+  const reg = registoAulasOf(c)[id];
+  const bloco = reg?.blocoId ? horarioBlocosOf(c).find(b => b.id === reg.blocoId) : null;
+  const data = reg?.data || id.split(':')[2];
+  const origem = reg?.origem || (id.startsWith('h:') ? 'horario' : 'adicional');
+  const o = aulaEfetiva(c, id, data, bloco, origem, agoraISO);
+  const unidades = FEATURE_SCOPE.cefUnidades(c) ? cefUnidadesList(c).map(u => ({ id: u.id, nome: cefUnidadeNome(u) })) : (c.modules || []).map(m => ({ id: m.id, nome: modName(m) }));
+  const distribAtual = o.distrib || [];
+  modal({ wide: true, title: `Aula de ${fmtD(o.data)} (${esc(o.inicio)}–${esc(o.fim)})`,
+    body: `<div class="fgrid">
+      <label class="f">Estado<select id="aEstado"><option value="lecionada" ${o.estado === 'lecionada' || o.estado === 'parcial' ? 'selected' : ''}>Lecionada / parcialmente lecionada</option><option value="naoLecionada" ${o.estado === 'naoLecionada' ? 'selected' : ''}>Não lecionada</option><option value="dispensada" ${o.estado === 'dispensada' ? 'selected' : ''}>Dispensada de contabilização</option></select></label>
+      <div id="aDurBox" class="f" ${o.estado === 'naoLecionada' || o.estado === 'dispensada' ? 'hidden' : ''}><label class="f">Duração efetiva (min, máx. ${o.duracaoPrevistaMin})<input id="aDur" type="number" min="0" max="${o.duracaoPrevistaMin}" value="${isNum(o.duracaoEfetivaMin) ? o.duracaoEfetivaMin : o.duracaoPrevistaMin}"></label></div>
+      <div id="aMotivoBox" class="f wide" ${o.estado !== 'naoLecionada' ? 'hidden' : ''}>
+        <div class="fgrid"><label class="f">Motivo<select id="aMotivo">${aulaOutroMotivoOptionsHTML(o.motivo)}</select></label>
+        <label class="f" id="aOutroBox" ${o.motivo !== 'outro' ? 'hidden' : ''}>Motivo personalizado<input id="aOutroTxt" value="${esc(o.motivoOutro || '')}" list="motivosPersList"><datalist id="motivosPersList">${motivosPersonalizados().map(m => `<option value="${esc(m)}">`).join('')}</datalist></label>
+        <label class="f">Reposição<select id="aRepos"><option value="" ${!o.reposicao ? 'selected' : ''}>Por esclarecer</option><option value="necessaria" ${o.reposicao === 'necessaria' ? 'selected' : ''}>Necessária</option><option value="dispensada" ${o.reposicao === 'dispensada' ? 'selected' : ''}>Dispensada</option></select></label></div>
+        <label class="f wide">Observações<textarea id="aObs" rows="2">${esc(o.motivoObs || '')}</textarea></label></div>
+      <div id="aDispensaBox" class="f wide" ${o.estado !== 'dispensada' ? 'hidden' : ''}><label class="f wide">Fundamentação<textarea id="aFund" rows="2">${esc(o.dispensaFundamento || '')}</textarea></label></div>
+      ${unidades.length ? `<div class="f wide"><b>Distribuição por módulos/unidades <small style="font-weight:500;color:var(--graph)">(facultativo)</small></b><div class="fgrid">${unidades.map(u => { const atual = distribAtual.find(d => d.refId === u.id); return `<label class="f" style="flex-direction:row;align-items:center;gap:6px"><span style="min-width:150px;font-weight:500">${esc(u.nome)}</span><input type="number" min="0" data-distrib="${u.id}" value="${atual ? atual.min : ''}" style="max-width:90px" placeholder="min"></label>`; }).join('')}</div></div>` : ''}
+    </div>`,
+    actions: [{ label: 'Cancelar', run: () => {} }, { label: 'Guardar', kind: 'primary', run: () => {
+      const estado = $('#aEstado').value;
+      if (estado === 'naoLecionada') { const motivoSel = $('#aMotivo').value || null; const motivoOutro = motivoSel === 'outro' ? $('#aOutroTxt').value.trim() : ''; marcarNaoLecionada(c, id, o.data, bloco, { motivo: motivoSel, motivoOutro, motivoObs: $('#aObs').value.trim(), reposicao: $('#aRepos').value || null }); }
+      else if (estado === 'dispensada') marcarDispensada(c, id, o.data, bloco, $('#aFund').value.trim());
+      else { const durInput = Number($('#aDur').value); if (!Number.isFinite(durInput) || durInput < 0) return mErr('Indique uma duração válida.'); confirmarAula(c, id, o.data, bloco, { duracaoEfetivaMin: durInput }); }
+      if (unidades.length) { const distrib = unidades.map(u => ({ refId: u.id, min: Number($(`[data-distrib="${u.id}"]`)?.value) || 0 })).filter(d => d.min > 0);
+        const r = distribuirAulaPorUnidades(c, id, distrib); if (!r.ok) toast(r.erro, 4500); }
+      changed(); render(); toast('Aula atualizada.');
+    } }],
+    onOpen: () => { $('#aEstado').addEventListener('change', e => { const v = e.target.value; $('#aDurBox').hidden = v !== 'lecionada'; $('#aMotivoBox').hidden = v !== 'naoLecionada'; $('#aDispensaBox').hidden = v !== 'dispensada'; });
+      $('#aMotivo')?.addEventListener('change', e => { $('#aOutroBox').hidden = e.target.value !== 'outro'; }); }
+  });
+}
+function addAulaManualDialog(c) {
+  modal({ wide: true, title: 'Aula adicional', body: `<div class="fgrid">
+    <label class="f">Data<input type="date" id="amData" value="${todayISO()}"></label>
+    <label class="f">Tipo<select id="amTipo">${TIPO_AULA_MANUAL.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></label>
+    <label class="f">Hora de início<input type="time" id="amIni"></label>
+    <label class="f">Hora de fim<input type="time" id="amFim"></label>
+    <label class="f wide">Disciplina<input id="amDisc" value="${esc(c.subject || '')}"></label>
+    <label class="f wide">Observações<textarea id="amObs" rows="2"></textarea></label></div>`,
+    actions: [{ label: 'Cancelar', run: () => {} }, { label: 'Acrescentar', kind: 'primary', run: () => {
+      const data = $('#amData').value, inicio = $('#amIni').value, fim = $('#amFim').value;
+      if (!data || !inicio || !fim) return mErr('Preencha a data e as horas de início e fim.');
+      if (hmParaMin(fim) <= hmParaMin(inicio)) return mErr('A hora de fim deve ser depois da hora de início.');
+      const r = adicionarAulaManual(c, { data, inicio, fim, tipo: $('#amTipo').value, disciplina: $('#amDisc').value.trim(), observacoes: $('#amObs').value.trim() });
+      if (!r.ok) return mErr(r.erro);
+      changed(); render(); toast('Aula acrescentada.');
+    } }] });
+}
+function confirmacaoColetivaDialog(c, elegiveis) {
+  const r = resumoConfirmacaoColetiva(elegiveis.map(o => ({ ...o, turmaId: c.id })));
+  let excluidos = new Set();
+  modal({ wide: true, title: 'Confirmar aulas em bloco', intro: resumoConfirmacaoColetivaTxt(r),
+    body: `<div class="dlist" id="colList">${elegiveis.map(o => `<label class="drow" style="cursor:pointer"><input type="checkbox" checked data-coletiva-chk="${o.id}"><span style="min-width:88px">${fmtD(o.data)}</span><span class="hint">${esc(o.inicio)}–${esc(o.fim)}</span><span class="hint">${o.duracaoPrevistaMin} min</span></label>`).join('') || '<p class="hint">Sem aulas elegíveis.</p>'}</div>`,
+    actions: [{ label: 'Cancelar', run: () => {} }, { label: 'Confirmar selecionadas', kind: 'primary', run: () => {
+      const ids = elegiveis.filter(o => $(`[data-coletiva-chk="${o.id}"]`)?.checked).map(o => o.id);
+      if (!ids.length) return toast('Nenhuma aula selecionada.');
+      confirmarEmLote(c, ids); changed(); render();
+      toast(`${ids.length} aula(s) confirmada(s). Pode desfazer esta confirmação em bloco a qualquer momento, no aviso que aparece no topo do registo de aulas.`, 7000);
+    } }] });
+}
+/** A mesma confirmação em bloco, mas cruzando várias turmas de uma vez — usada a partir da área geral «Carga horária». */
+function confirmacaoColetivaMultiTurmaDialog(grupos) {
+  const todas = grupos.flatMap(g => g.elegiveis.map(o => ({ ...o, turmaId: g.c.id, turmaNome: g.c.name })));
+  const r = resumoConfirmacaoColetiva(todas);
+  modal({ wide: true, title: 'Confirmar aulas em bloco — várias turmas', intro: resumoConfirmacaoColetivaTxt(r),
+    body: `<div class="dlist" id="colListGeral">${grupos.map(({ c, elegiveis }) => `<div class="hint" style="margin-top:8px"><b>${esc(c.name)}</b></div>${elegiveis.map(o => `<label class="drow" style="cursor:pointer"><input type="checkbox" checked data-coletiva-chk-g="${c.id}|${o.id}"><span style="min-width:88px">${fmtD(o.data)}</span><span class="hint">${esc(o.inicio)}–${esc(o.fim)}</span><span class="hint">${o.duracaoPrevistaMin} min</span></label>`).join('')}`).join('')}</div>`,
+    actions: [{ label: 'Cancelar', run: () => {} }, { label: 'Confirmar selecionadas', kind: 'primary', run: () => {
+      let total = 0;
+      grupos.forEach(({ c, elegiveis }) => {
+        const ids = elegiveis.filter(o => $(`[data-coletiva-chk-g="${c.id}|${o.id}"]`)?.checked).map(o => o.id);
+        if (ids.length) { confirmarEmLote(c, ids); total += ids.length; }
+      });
+      if (!total) return toast('Nenhuma aula selecionada.');
+      changed(); render();
+      toast(`${total} aula(s) confirmada(s) em ${grupos.length} turma(s). Pode desfazer cada lote dentro da respetiva turma.`, 7000);
+    } }] });
 }
 // ---------------------------------------------------------------- CIF/CFD — Classificação Interna Final / Final da Disciplina (secundário regular, ensino científico-humanístico)
 const cifElegivel = c => FEATURE_SCOPE.cifExames(c);
@@ -5616,8 +5971,22 @@ function helpHTML() {
     <li>No horário semanal, acrescente um ou vários blocos por dia (com a sua própria duração), marque os quinzenais (semana A ou B, a partir de uma data de referência) e, quando o horário mudar a meio do ano, use «Alterar c/ data»: o horário anterior fica sempre preservado, e só o novo entra em vigor a partir da data escolhida.</li>
     <li>No calendário de lecionação, registe as exceções da sua escola (férias, interrupções, feriados nacionais ou municipais, dias sem atividades letivas, FCT, visitas de estudo ou outras) — para um dia inteiro ou só para um bloco, aplicadas a todas as turmas ou só às selecionadas. Pode indicar, para cada uma, se conta como serviço letivo — a PAUTA nunca decide isso sozinha.</li>
     <li>Se a disciplina tiver módulos, UFCD ou unidades CEF, pode (facultativamente) distribuir por eles a carga horária atribuída; se a soma não bater certo, aparece um aviso informativo — nada é atribuído automaticamente.</li>
-    <li>O resumo mostra sempre valores de planeamento (carga atribuída, tempos equivalentes, carga semanal, blocos previstos, total calendarizado e a diferença): uma aula calendarizada nunca é considerada lecionada só por a data já ter passado — essa confirmação fica para uma etapa seguinte.</li>
+    <li>O resumo mostra sempre valores de planeamento (carga atribuída, tempos equivalentes, carga semanal, blocos previstos, total calendarizado e a diferença): uma aula calendarizada nunca é considerada lecionada só por a data já ter passado — essa confirmação é feita no separador «Registo de aulas».</li>
     <li>Nas Definições, escolha a duração habitual do tempo letivo que usa por omissão nas novas turmas; pode sempre mudá-la por turma, disciplina ou bloco do horário.</li>
+  </ol>
+  </div></details>
+  <details class="helpacc" id="passo-registo-aulas"><summary><b class="accnum">33</b><span class="acctitle">Registo das aulas efetivamente lecionadas</span></summary><div class="accbody">
+  <ol class="steps">
+    <li>Dentro de «Carga horária» (na barra lateral ou em cada turma), três separadores internos: «Visão geral» (indicadores de cumprimento), «Horário e configuração» (o que já conhece da etapa anterior) e «Registo de aulas» (a grelha semanal). Nenhuma entrada nova foi acrescentada à barra lateral.</li>
+    <li>As aulas previstas aparecem sozinhas, geradas a partir do horário e das exceções já configurados — não precisa de as criar uma a uma. A data já ter passado nunca, por si só, marca uma aula como lecionada: fica «por confirmar» até o professor agir.</li>
+    <li>Confirmar uma aula «por confirmar» é um único clique (assume a duração prevista). Para qualquer outra situação — duração diferente, motivo de não lecionação, dispensa ou distribuição por módulos — use o botão discreto de editar, em qualquer aula.</li>
+    <li>A confirmação em bloco é a forma mais rápida de pôr o registo em dia: escolha «Hoje», «Esta semana», «Este mês» ou «Até hoje» (ou confirme só as selecionadas) — a PAUTA mostra sempre um resumo antes («Serão confirmadas X aulas, correspondentes a Y horas…») e deixa desmarcar qualquer uma antes de confirmar. Ficam sempre de fora: aulas futuras ou a decorrer, já confirmadas, não lecionadas, parciais, dias de exceção e aulas acrescentadas manualmente (essas exigem sempre verificação individual). Pode desfazer uma confirmação em bloco inteira a qualquer momento.</li>
+    <li>Ao marcar uma aula como não lecionada, escolha o motivo (incluindo motivos seus, que ficam guardados para reutilizar) e, à parte, se é preciso repor essa aula, se está dispensada ou se ainda não sabe — o motivo nunca decide isso sozinho.</li>
+    <li>Uma aula parcialmente lecionada regista os minutos realmente dados; a diferença para a duração prevista é calculada automaticamente, sempre em minutos exatos.</li>
+    <li>«Aula adicional» acrescenta uma aula fora do horário habitual (adicional, antecipação, substituição ou alteração pontual) — a PAUTA avisa se o horário escolhido já tiver outra aula registada, para nunca contar a mesma aula duas vezes.</li>
+    <li>Quem começa a usar a PAUTA a meio do ano letivo pode registar, de uma só vez, quantas horas já lecionou até determinada data («Registo inicial de horas cumpridas»), sem ter de reconstruir cada aula anterior — as aulas confirmadas depois dessa data somam-se-lhe sem nunca contar a dobro.</li>
+    <li>Quando a disciplina tem módulos, UFCD ou unidades, pode associar (sempre facultativamente) cada aula lecionada a uma ou mais dessas unidades — a soma nunca pode ultrapassar os minutos efetivamente lecionados nessa aula.</li>
+    <li>Qualquer registo pode ser corrigido mais tarde — duração, motivo, distribuição ou até anular uma confirmação — sem nunca apagar o histórico nem o horário original, mesmo que o horário tenha mudado entretanto.</li>
   </ol>
   </div></details>
   </section>
@@ -6222,7 +6591,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.26';
+const PAUTA_VERSAO = '5.27';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -6434,6 +6803,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Etapa 9.2 — Registo e contabilização das aulas efetivamente lecionadas (ensino profissional e CEF): a área «Carga horária» ganha navegação interna (Visão geral · Horário e configuração · Registo de aulas), sem nova entrada na barra lateral. As aulas previstas são geradas automaticamente a partir do horário e do calendário de exceções, cada uma com identificação estável (confirmar, editar ou anular uma nunca afeta as outras) e um de seis estados — prevista, por confirmar, lecionada, parcialmente lecionada, não lecionada ou dispensada de contabilização (sempre por indicação expressa e fundamentada do professor); a passagem da data/hora nunca, por si só, torna uma aula lecionada. Grelha semanal com navegação entre semanas, filtro por estado e confirmação a um clique. A confirmação coletiva — prioritária nesta etapa — confirma as aulas de hoje, da semana, do mês ou até hoje (ou só as selecionadas), sempre com um resumo prévio (nº de aulas, horas e turmas) e excluindo automaticamente aulas futuras ou a decorrer, já confirmadas, não lecionadas, parciais, exceções do calendário e aulas que exijam verificação individual — e pode ser desfeita em segurança a qualquer momento. Ao marcar uma aula como não lecionada, regista o motivo (doze opções predefinidas, incluindo greve, falta do docente, doença e FCT, mais motivos personalizados) e, separadamente, se a reposição é necessária, dispensada ou por esclarecer — nunca decidido automaticamente pelo motivo. Permite registar aulas parcialmente lecionadas (com a diferença calculada sempre em minutos inteiros, sem arredondamentos) e aulas adicionais, antecipações, substituições ou alterações pontuais de horário, com deteção de sobreposição para nunca contabilizar duas vezes a mesma aula. Novo registo inicial de horas já cumpridas, pensado para quem começa a usar a PAUTA a meio do ano letivo, sem obrigar a reconstruir aula a aula — e sem nunca contar a dobro. Quando a disciplina tem módulos, UFCD ou unidades CEF, permite distribuir (facultativamente) cada aula lecionada por uma ou mais unidades, com associação coletiva, sem nunca ultrapassar a duração efetivamente lecionada. Novo painel de indicadores (carga atribuída, horas lecionadas, por cumprir, não lecionadas, aulas por confirmar e percentagem de cumprimento, sempre também em tempos letivos). Todos os registos continuam editáveis e todas as anulações preservam o histórico e o horário original. Ainda não implementadas a previsão de cumprimento da carga horária e a gestão completa de reposições.',
   'Etapa 9.1 — Carga horária do docente e horário semanal (ensino profissional e CEF): nova área «Carga horária» (barra lateral e em cada turma), que organiza o serviço letivo do professor — distinto da assiduidade dos alunos. Configuração por turma da carga horária atribuída (com conversão automática entre horas e tempos letivos, sempre nos dois sentidos e nunca arredondando o resto para um tempo completo: ex. 25h a 90min = 16 blocos + 60 min), do horário semanal (vários blocos por dia, duração própria de cada bloco, aulas quinzenais com semanas A/B a partir de uma data de referência, e alterações a meio do ano que preservam sempre o horário anterior) e do calendário de lecionação (férias, interrupções, feriados nacionais/municipais, FCT, visitas de estudo e outras situações — nunca um calendário nacional fixo, excluindo o dia todo ou só um bloco específico, sem nunca descontar duas vezes o mesmo tempo mesmo com exceções sobrepostas). Indicação, sempre explícita e nunca automática, de uma atividade contar ou não como serviço letivo. Distribuição facultativa da carga pelos módulos/UFCD ou unidades CEF já existentes, com aviso quando a soma não bate certo com a carga atribuída — nunca atribuída automaticamente. Resumo automático (carga atribuída, tempos equivalentes, carga semanal, blocos previstos, total calendarizado e diferença), sempre relativo ao planeamento: uma aula calendarizada nunca é tratada como lecionada, mesmo com a data já passada. Nas Definições, nova duração habitual do tempo letivo (45/50/60/90/100 min ou personalizada), usada por omissão nas novas turmas e sempre substituível por turma, disciplina ou bloco do horário, mostrando sempre tempos e horas em simultâneo. Ainda não implementados: confirmação das aulas efetivamente lecionadas, cálculo das horas cumpridas e gestão de reposições.',
   'Etapa 8.2 — Cursos CEF por componente de formação: a componente já existente (sociocultural, científica, tecnológica ou prática) passa a adaptar o que a turma mostra — sociocultural/científica continuam a avaliar-se por domínios, sem obrigar a criar UFCD; a tecnológica (ou a sociocultural/científica com organização modular explicitamente ativada) ganha um novo separador «Unidades», com código, designação, ano de formação, carga horária, datas previstas/efetivas, estado, observações e classificações individuais — sempre na escala própria da turma, nunca na fórmula do ensino profissional. Eliminar uma unidade pede sempre confirmação explícita. O separador «Recuperações» (já existente nas turmas CEF) passa a poder associar-se a uma unidade: validar essa recuperação como concluída com aproveitamento atualiza o estado da unidade, só após confirmação explícita do professor. Novo painel de indicadores (unidades previstas, concluídas, em atraso, recuperações agendadas e pendentes), nunca contabilizando como atraso uma unidade ainda não lecionada ou uma nota em branco. Identificação discreta em azul-petróleo no cabeçalho das turmas CEF, sem novas entradas na barra lateral. Ainda não implementada a gestão da formação em contexto de trabalho (componente prática/FCT).',
   'Etapa 8.1 — Conclusão do ensino profissional: recuperações conjuntas entre turmas (assistente de 3 passos, com deteção de módulos/UFCD compatíveis — nunca só pelo número — e de sobreposições de horário com testes ou outras recuperações); grelha de sessão para marcar presenças, lançar classificações pelo teclado, gravar incompleto e retomar depois, com validação explícita que nunca inventa uma classificação nem transforma uma falta em zero; as recuperações passam a aparecer no calendário de Testes de cada turma (com filtro Testes/Recuperações) e numa lista de próximas recuperações na página geral. Novos documentos: listagem de alunos por módulo, mapa de recuperações agendadas, folha de presenças, relatório de resultados da recuperação e relatório de pendências dos finalistas — todos com impressão e exportação para Excel. Ainda não implementados: unificação automática com os cursos CEF, controlo de carga horária, FCT e PAP.',
@@ -7099,6 +7469,14 @@ document.addEventListener('click', async e => {
   if ((el = a('[data-ch-abrir-turma]'))) return go('class', { classId: el.dataset.chAbrirTurma, tab: 'cargaHoraria', term: bestTerm(APP.state.classes.find(c => c.id === el.dataset.chAbrirTurma)) });
   if (a('[data-new-excecao]')) { const classes = turmasCargaHorariaFiltradas(); return newExcecaoDialog(classes[0]); }
   if ((el = a('[data-del-excecao]'))) { const ok = await confirmBox('Eliminar esta exceção?', 'Deixa de ser descontada no calendário de lecionação de todas as turmas a que se aplicava.', 'Eliminar', true); if (!ok) return; APP.state.calendarioExcecoes = calendarioExcecoesList().filter(x => x.id !== el.dataset.delExcecao); changed(); return render(); }
+  if (view.name === 'cargaHoraria' && (el = a('[data-ch-sub]'))) { view.chSub = el.dataset.chSub; return render(); }
+  if (a('[data-confirmar-lote-geral]')) {
+    const agoraISO = new Date().toISOString(); const hoje = todayISO();
+    const turmas = turmasCargaHorariaFiltradas();
+    const grupos = turmas.map(c => { const ocorrencias = aulasOcorrenciasRange(c, cargaHorariaOf(c).dataInicio || '2000-01-01', hoje, agoraISO); return { c, elegiveis: elegiveisParaConfirmacaoColetiva(c, ocorrencias, agoraISO) }; }).filter(g => g.elegiveis.length);
+    if (!grupos.length) { toast('Não há aulas elegíveis.'); return; }
+    confirmacaoColetivaMultiTurmaDialog(grupos); return;
+  }
   if ((el = a('[data-goto-aluno]'))) {
     const [classId, sid] = el.dataset.gotoAluno.split('|');
     go('class', { classId, tab: 'evolucao', term: bestTerm(APP.state.classes.find(c => c.id === classId)) });
@@ -8690,6 +9068,29 @@ document.addEventListener('click', async e => {
   if ((el = t.closest('[data-bloco-vigencia]'))) { blocoVigenciaDialog(c, el.dataset.blocoVigencia); return; }
   if (t.closest('[data-new-excecao]')) { newExcecaoDialog(c); return; }
   if ((el = t.closest('[data-del-excecao]'))) { const ok = await confirmBox('Eliminar esta exceção?', 'Deixa de ser descontada no calendário de lecionação de todas as turmas a que se aplicava.', 'Eliminar', true); if (!ok) return; APP.state.calendarioExcecoes = calendarioExcecoesList().filter(x => x.id !== el.dataset.delExcecao); changed(); return render(); }
+  // Etapa 9.2 — registo e contabilização das aulas lecionadas
+  if ((el = t.closest('[data-ch-sub]'))) { view.chSub = el.dataset.chSub; return render(); }
+  if ((el = t.closest('[data-ch-semana]'))) { const v = el.dataset.chSemana; view.chSemana ||= mondayOf(todayISO()); view.chSemana = v === 'hoje' ? mondayOf(todayISO()) : addDays(view.chSemana, Number(v)); return render(); }
+  if ((el = t.closest('[data-confirmar-rapido]'))) { const id = el.dataset.confirmarRapido; const reg = registoAulasOf(c)[id]; const data = reg?.data || id.split(':')[2]; const bloco = horarioBlocosOf(c).find(b => b.id === (reg?.blocoId || id.split(':')[1])); confirmarAula(c, id, data, bloco); changed(); return render(); }
+  if ((el = t.closest('[data-editar-aula]'))) { editarAulaDialog(c, el.dataset.editarAula); return; }
+  if ((el = t.closest('[data-anular-aula]'))) { const ok = await confirmBox('Anular esta confirmação?', 'A aula volta ao estado «por confirmar» (ou «prevista», se ainda não tiver decorrido) — o horário original não é alterado.', 'Anular', true); if (!ok) return; anularConfirmacao(c, el.dataset.anularAula); changed(); return render(); }
+  if ((el = t.closest('[data-eliminar-aula-manual]'))) { const ok = await confirmBox('Eliminar esta aula?', 'Esta ação não pode ser desfeita.', 'Eliminar', true); if (!ok) return; eliminarAulaManual(c, el.dataset.eliminarAulaManual); changed(); return render(); }
+  if (t.closest('[data-add-aula-manual]')) { addAulaManualDialog(c); return; }
+  if (t.closest('[data-saldo-inicial]')) { saldoInicialDialog(c); return; }
+  if ((el = t.closest('[data-desfazer-lote]'))) { const ok = await confirmBox('Desfazer esta confirmação em bloco?', 'Repõe exatamente o que cada aula tinha antes de ser confirmada.', 'Desfazer', true); if (!ok) return; desfazerLote(c, el.dataset.desfazerLote); changed(); return render(); }
+  if ((el = t.closest('[data-confirmar-lote]'))) {
+    view.chSemana ||= mondayOf(todayISO()); const agoraISO = new Date().toISOString(); const hoje = todayISO();
+    const modo = el.dataset.confirmarLote;
+    let desde, ate = hoje;
+    if (modo === 'hoje') desde = hoje;
+    else if (modo === 'semana') desde = mondayOf(hoje);
+    else if (modo === 'mes') desde = hoje.slice(0, 7) + '-01';
+    else desde = cargaHorariaOf(c).dataInicio || '2000-01-01';
+    const ocorrencias = aulasOcorrenciasRange(c, desde, ate, agoraISO);
+    const elegiveis = elegiveisParaConfirmacaoColetiva(c, ocorrencias, agoraISO);
+    if (!elegiveis.length) { toast('Não há aulas elegíveis nesse período.'); return; }
+    confirmacaoColetivaDialog(c, elegiveis); return;
+  }
 });
 document.addEventListener('input', e => {
   const t = e.target; const c = cur(); if (!c) return;
@@ -8714,6 +9115,7 @@ document.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'durTempoSel') { const v = t.value; APP.state.teacher.duracaoTempoPadrao = v === 'outra' ? '' : Number(v); changed(); return render(); }
   if (t.id === 'durTempoOutra') { const n = Number(t.value.trim()); if (Number.isFinite(n) && n > 0) { APP.state.teacher.duracaoTempoPadrao = n; changed(); } return; }
+  if (t.id === 'chFiltroEstado') { view.chFiltroEstado = t.value; return render(); }
 });
 
 // =====================================================================================
