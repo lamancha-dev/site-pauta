@@ -890,6 +890,32 @@ html.sidecollapsed .sidecollapsebtn .ic{transform:rotate(180deg)}
 .sidecollapsebtn:hover{color:#fff;background:#ffffff0d}
 .sidecollapsebtn .ic{transition:transform .15s}
 .tabs .tabsep{width:1px;align-self:stretch;background:var(--line2);margin:6px 4px}
+
+.mbox.wizwide{max-width:960px}
+.wizsteps{display:flex;gap:0;margin:2px 0 18px}
+.wizstep{flex:1;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--graph);position:relative}
+.wizstep i{width:24px;height:24px;border-radius:50%;background:var(--mark2);color:var(--graph);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11.5px;flex:none}
+.wizstep i svg{width:13px;height:13px}
+.wizstep.on i{background:var(--pen);color:#fff}
+.wizstep.done i{background:var(--ok);color:#fff}
+.wizstep span{white-space:nowrap}
+.wizstep:not(:last-child)::after{content:'';flex:1;height:1px;background:var(--line2);margin:0 8px}
+.wizintro{margin-top:0}
+.modcards{display:flex;gap:16px;margin:4px 0 6px}
+.modcard{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:20px 18px;cursor:pointer;position:relative;transition:transform .12s,box-shadow .12s,border-color .12s}
+.modcard:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(22,58,50,.1)}
+.modcard:focus-visible{outline:2px solid var(--ink2);outline-offset:2px}
+.modcard.on{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok) inset,0 8px 20px rgba(22,58,50,.12)}
+.modicon{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb, var(--modc) 14%, #fff);color:var(--modc)}
+.modicon svg{width:24px;height:24px}
+.modcard b{font:700 17px/1.2 var(--serif);color:var(--ink)}
+.modcard small{color:var(--modc);font-weight:700;font-size:12.5px}
+.modcard p{margin:2px 0 0;color:var(--graph);font-size:13px;line-height:1.45}
+.modok{position:absolute;top:12px;right:12px;width:22px;height:22px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center}
+.modok svg{width:13px;height:13px}
+@media (max-width:720px){.modcards{flex-direction:column}}
+.modalidade-warn{display:flex;align-items:center;gap:10px;background:var(--pen3);border:1px solid #f0cbb0;border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:13.5px;color:var(--pen2)}
+.modalidade-warn button{margin-left:auto}
 </style><script>window.pautaLib=(function(){const cache={};return function(key){if(!cache[key])cache[key]=(async()=>{const el=document.getElementById('lib-'+key);
 const bytes=Uint8Array.from(atob(el.textContent.trim()),c=>c.charCodeAt(0));if(!('DecompressionStream' in window))throw new Error('Navegador desatualizado: use o Chrome ou o Edge.');
 const blob=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).blob();return URL.createObjectURL(new Blob([blob],{type:'text/javascript'}));})().catch(e=>{delete cache[key];throw e;});return cache[key];};})();</script></head>
@@ -1005,6 +1031,14 @@ const levelKey = c => c.level === 'basico' && c.ciclo === '2' ? 'basico2' : c.le
 const levelTag = c => c.level === 'basico' ? `${cic(c)} · níveis 1–5` : (LEVEL_TAG[c.level] || LEVEL_TAG.secundario);
 const levelOptions = sel => [['basico2', '2.º ciclo — níveis 1 a 5'], ['basico', '3.º ciclo — níveis 1 a 5'], ['secundario', 'Secundário — 0 a 20 valores'], ['profissional', 'Profissional — módulos/UFCD']]
   .map(([v, l]) => `<option value="${v}" ${sel === v ? 'selected' : ''}>${l}</option>`).join('');
+// Só as escalas do ensino regular/CEF (sem profissional) — usadas no assistente de criação e na troca de modalidade.
+const levelOptionsRegular = sel => [['basico2', '2.º ciclo — níveis 1 a 5'], ['basico', '3.º ciclo — níveis 1 a 5'], ['secundario', 'Secundário — 0 a 20 valores']]
+  .map(([v, l]) => `<option value="${v}" ${sel === v ? 'selected' : ''}>${l}</option>`).join('');
+const MOD_META = {
+  regular: { label: 'Ensino Regular', sub: 'Básico e Secundário', desc: 'Avaliação por domínios, organizada por períodos ou semestres.', color: '#2f6f5a' },
+  profissional: { label: 'Ensino Profissional', sub: 'Cursos profissionais', desc: 'Avaliação por módulos e unidades de formação de curta duração.', color: '#b4812e' },
+  cef: { label: 'Cursos CEF', sub: 'Cursos de Educação e Formação', desc: 'Avaliação por disciplinas, domínios e componentes de formação.', color: '#2b5f6b' },
+};
 /** Nota interna (0–20) apresentada na escala do nível: 3.º ciclo em % (= pontos em 100); restantes em valores. */
 const gShow = (c, g) => g === null || g === undefined ? null : isBasic(c) ? g * 5 : g;
 const gUnit = c => isBasic(c) ? '%' : 'val.';
@@ -1551,6 +1585,11 @@ function mErr(msg) { const e = $('#modal .merr'); if (e) e.textContent = msg; re
 function closeModal() { cronStop(); const m = $('#modal'); m.classList.remove('open'); m.innerHTML = ''; }
 function confirmBox(title, text, okLabel = 'Confirmar', danger = false) {
   return new Promise(res => modal({ title, intro: text, actions: [{ label: 'Cancelar', run: () => res(false) }, { label: okLabel, kind: danger ? 'danger' : 'primary', run: () => res(true) }], closable: false }));
+}
+// Escala a aplicar depois de uma turma deixar de ser do ensino profissional (modalidade passa a regular/CEF).
+function escolherEscalaRegular() {
+  return new Promise(res => modal({ title: 'Escala a utilizar', intro: 'Escolha o ciclo ou nível de ensino desta turma.', body: `<label class="f">Ciclo / nível de ensino<select id="escNivel">${levelOptionsRegular('basico')}</select></label>`,
+    actions: [{ label: 'Cancelar', run: () => res(null) }, { label: 'Confirmar', kind: 'primary', run: () => { const v = $('#escNivel').value; res({ level: v === 'basico2' ? 'basico' : v, ciclo: v === 'basico2' ? '2' : '3' }); } }] }));
 }
 function download(blob, name) { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 15000); }
 const safeName = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.-]+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
@@ -3910,13 +3949,24 @@ function addStudentsDialog(c) {
 // --- configuração da turma
 function configHTML(c) {
   const ws = weightSum(c); const R = rubricFor(c); const lim = c.writing?.limits?.[R.id] || R.words;
+  const modal_ = modalidadeOf(c);
   return `<div class="cfg">
   <p class="hint cfgintro">${ic('pen')}Corrija aqui o que quiser: as alterações ficam guardadas logo e as notas já lançadas não se perdem.</p>
+  <section><h2>Modalidade de ensino</h2>
+    ${c.modalidadePorConfirmar ? `<div class="modalidade-warn">${ic('help')}<span>Confirme a modalidade de ensino desta turma.</span><button class="btn xs" data-confirm-modalidade>Confirmar</button></div>` : ''}
+    <div class="fgrid">
+      <label class="f">Modalidade<select data-cfg="modalidade"><option value="regular" ${modal_ === 'regular' ? 'selected' : ''}>Ensino regular (Básico e Secundário)</option><option value="profissional" ${modal_ === 'profissional' ? 'selected' : ''}>Ensino profissional</option><option value="cef" ${modal_ === 'cef' ? 'selected' : ''}>Cursos CEF</option></select></label>
+      ${modal_ !== 'regular' ? `<label class="f">Designação do curso<input data-cfg="cursoNome" value="${esc(c.cursoNome || '')}" placeholder="Ex.: Técnico de Turismo Ambiental"></label>
+      <label class="f">Ano de frequência do curso<input data-cfg="anoFrequencia" value="${esc(c.anoFrequencia || '')}" placeholder="Ex.: 1.º ano, 2.º ano"></label>` : ''}
+      ${modal_ === 'profissional' ? `<label class="f">Ano de escolaridade<input data-cfg="anoEscolaridade" value="${esc(c.anoEscolaridade || '')}" placeholder="Ex.: 10.º, 11.º, 12.º"></label>` : ''}
+      ${modal_ === 'cef' ? `<label class="f">Tipologia do CEF<input data-cfg="cefTipo" value="${esc(c.cefTipo || '')}" placeholder="Ex.: Tipo 2, Tipo 3…"></label>
+      <label class="f">Componente de formação<input data-cfg="componenteFormacao" value="${esc(c.componenteFormacao || '')}" placeholder="Ex.: Sociocultural, Científica, Tecnológica"></label>` : ''}
+    </div></section>
   <section><h2>Turma</h2><div class="fgrid">
     <label class="f">Nome<input data-cfg="name" value="${esc(c.name)}"></label>
     <label class="f">Disciplina<input data-cfg="subject" value="${esc(c.subject)}"></label>
     <label class="f">Ano letivo<input data-cfg="year" value="${esc(c.year)}"></label>
-    <label class="f">Nível de ensino<select data-cfg="level">${levelOptions(levelKey(c))}</select></label>
+    <label class="f" ${isProf(c) ? 'hidden' : ''}>Ciclo / nível de ensino<select data-cfg="level">${levelOptionsRegular(levelKey(c))}</select></label>
     <label class="f" ${isProf(c) ? 'hidden' : ''}>Organização<select data-cfg="regime"><option value="periodos">3 períodos</option><option value="semestres" ${c.regime === 'semestres' ? 'selected' : ''}>2 semestres</option></select></label>
     <label class="f check" ${isProf(c) ? 'hidden' : ''}><input type="checkbox" data-cfg="cumulative" ${c.cumulative ? 'checked' : ''}><span>Avaliação contínua<small>A pauta do 2.º período inclui também os momentos do 1.º, etc.</small></span></label>
   </div></section>
@@ -4757,7 +4807,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.15';
+const PAUTA_VERSAO = '5.16';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -4969,6 +5019,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Etapa 2 da reorganização das modalidades de ensino: nova janela de criação de turma em 3 passos (modalidade, identificação, avaliação), com cartões para Ensino Regular, Ensino Profissional e CEF. Em «Editar turma» pode agora confirmar ou corrigir a modalidade das turmas antigas.',
   'Primeira etapa da reorganização das modalidades de ensino (regular, profissional e CEF): preparação interna da estrutura de dados, sem qualquer alteração visual, de fórmulas ou de classificações. Todas as turmas já criadas continuam disponíveis exatamente como estavam.',
   'Fase 3 da revisão visual: tipografia uniformizada (variáveis comuns), barra lateral com botão para recolher/expandir, e separadores da turma reorganizados em grupos (Avaliação, Análise, Gestão).',
   'Cartões e páginas sem dados mais elegantes: já sem retângulos tracejados; nos Apoios, criar o primeiro apoio oferece já duas opções (escolher turma ou escrever lista).',
@@ -5414,43 +5465,116 @@ function copyClassSetup(src, dest, { moments = false, students = false } = {}) {
   });
   if (students) dest.students = activeStudents(src).map(x => ({ id: uid(), n: x.n, name: x.name, ...(x.medidas ? { medidas: true, medidasNota: x.medidasNota || '' } : {}) }));
 }
+// ---------------------------------------------------------------- assistente de criação de turma (3 passos)
 function newClassDialog(fromId = '') {
   if (!APP.state) return;
-  const askTeacher = !APP.state.teacher.name; const cls = APP.state.classes;
-  const fromSel = `<div class="sep"></div><div class="fgrid"><label class="f wide">Domínios, pesos e critérios<select id="ncFrom"><option value="">Exemplo da disciplina (preenchido pela PAUTA)</option>${cls.map(c => `<option value="${c.id}" ${c.id === fromId ? 'selected' : ''}>Copiar da turma ${esc(c.name)} · ${esc(c.subject)} · ${esc(c.year)}</option>`).join('')}</select></label></div>
-      <div class="copyopts" id="ncCopyOpts" hidden><label class="f check"><input type="checkbox" id="ncCopyMoments"><span>Copiar também os testes e trabalhos<small>Perguntas e cotações, sem notas</small></span></label>
-      <label class="f check"><input type="checkbox" id="ncCopyStudents"><span>Copiar também a lista de alunos<small>Por exemplo, a mesma turma no ano letivo seguinte</small></span></label></div>`;
-  modal({ title: fromId ? 'Nova turma a partir de outra' : 'Nova turma', body: `${askTeacher ? `<div class="fgrid"><label class="f">O seu nome<input id="ncTeacher" placeholder="Aparece nas pautas impressas"></label><label class="f">Escola / agrupamento<input id="ncSchool" placeholder="Opcional"></label></div><div class="sep"></div>` : ''}<div class="fgrid">
-      <label class="f">Turma<input id="ncName" placeholder="Ex.: 9.º C"></label>
-      <label class="f">Disciplina<input id="ncSubject" list="subjects" value="Português"><datalist id="subjects"><option>Português</option><option>PLNM</option><option>Matemática</option><option>Inglês</option><option>História</option><option>Geografia</option></datalist></label>
-      <label class="f">Nível de ensino<select id="ncLevel">${levelOptions('basico')}</select></label>
-      <label class="f">Organização do ano<select id="ncRegime"><option value="periodos">3 períodos</option><option value="semestres">2 semestres</option></select></label>
-      <label class="f">Ano letivo<input id="ncYear" value="${esc(anoLetivo())}"></label></div>
-      ${fromSel}
-      <p class="hint" id="ncHint">${fromId ? '' : 'Os domínios e pesos aparecem preenchidos com um exemplo da disciplina. Pode alterá-los depois em «Editar turma».'}</p>`,
-    onOpen: () => {
-      if (askTeacher) setTimeout(() => $('#ncTeacher')?.focus(), 40);
-      const last = cls.at(-1); if (last) { $('#ncSubject').value = last.subject; $('#ncLevel').value = levelKey(last); $('#ncRegime').value = last.regime; } else { $('#ncLevel').value = 'basico'; }
-      $('#ncName').addEventListener('input', e => { if ($('#ncLevel').value === 'profissional') return; if (/1[012]\.?º?/.test(e.target.value)) $('#ncLevel').value = 'secundario'; else if (/[789]\.?º?/.test(e.target.value)) $('#ncLevel').value = 'basico'; else if (/[56]\.?º?/.test(e.target.value)) $('#ncLevel').value = 'basico2'; });
-      const fromChange = () => {
-        const src = cls.find(c => c.id === $('#ncFrom')?.value); $('#ncCopyOpts') && ($('#ncCopyOpts').hidden = !src);
-        if (src) { $('#ncSubject').value = src.subject; $('#ncLevel').value = levelKey(src); $('#ncRegime').value = src.regime; $('#ncHint').textContent = `Fica com os mesmos domínios, pesos, limiares dos níveis e critérios da escrita da turma ${src.name}. Pode alterá-los depois em «Editar turma».`; }
-        else $('#ncHint').textContent = 'Os domínios e pesos aparecem preenchidos com um exemplo da disciplina. Pode alterá-los depois em «Editar turma».';
-      };
-      $('#ncFrom')?.addEventListener('change', fromChange); fromChange();
-    },
-    actions: [{ label: 'Cancelar' }, { label: 'Criar turma', kind: 'primary', run: () => {
-      const name = $('#ncName').value.trim(), subject = $('#ncSubject').value.trim(); if (!name) return mErr('Escreva o nome da turma.'); if (!subject) return mErr('Escreva a disciplina.');
-      if (askTeacher) { APP.state.teacher.name = ($('#ncTeacher').value || '').trim(); APP.state.teacher.school = ($('#ncSchool').value || '').trim(); }
-      const lvSel = $('#ncLevel').value;
-      const c = newClass({ name, subject, level: lvSel === 'basico2' ? 'basico' : lvSel, regime: $('#ncRegime').value, year: ($('#ncYear').value || '').trim() || anoLetivo() });
-      const src = cls.find(x => x.id === $('#ncFrom')?.value);
-      c.ciclo = lvSel === 'basico2' ? '2' : '3';
-      if (src) copyClassSetup(src, c, { moments: !!$('#ncCopyMoments')?.checked, students: !!$('#ncCopyStudents')?.checked });
-      APP.state.classes.push(c); changed();
-      if (c.students.length) { go('class', { classId: c.id, tab: 'momentos', term: 0 }); toast(`Turma ${c.name} criada a partir de ${src.name}.`, 4500); }
-      else { go('class', { classId: c.id, tab: 'alunos', term: 0 }); setTimeout(() => addStudentsDialog(c), 150); }
-    } }] });
+  const cls = APP.state.classes;
+  const askTeacher = !APP.state.teacher.name;
+  const src = cls.find(x => x.id === fromId);
+  const last = cls.at(-1);
+  const W = {
+    step: 1,
+    modalidade: src ? modalidadeOf(src) : '',
+    teacher: '', school: '',
+    name: '', subject: src ? src.subject : (last ? last.subject : 'Português'),
+    year: anoLetivo(),
+    nivel: src ? levelKey(src) : (last && !isProf(last) ? levelKey(last) : 'basico'),
+    cursoNome: '', anoEscolaridade: '', anoFrequencia: '', componenteFormacao: '', cefTipo: '', cefEscala: 'secundario',
+    regime: src ? src.regime : (last ? last.regime : 'periodos'), cumulative: true,
+    fromId: fromId || '', copyMoments: false, copyStudents: false,
+  };
+  const STEPS = [[1, 'Modalidade de ensino'], [2, 'Identificação da turma'], [3, 'Configuração da avaliação']];
+  const m = $('#modal');
+
+  function g(id) { return m.querySelector('#' + id); }
+  function syncFromDOM() {
+    if (W.step === 2) {
+      if (askTeacher) { W.teacher = g('wTeacher')?.value ?? W.teacher; W.school = g('wSchool')?.value ?? W.school; }
+      W.year = g('wYear')?.value ?? W.year; W.name = g('wName')?.value ?? W.name; W.subject = g('wSubject')?.value ?? W.subject;
+      if (W.modalidade === 'regular') W.nivel = g('wNivel')?.value ?? W.nivel;
+      if (W.modalidade !== 'regular') W.cursoNome = g('wCursoNome')?.value ?? W.cursoNome;
+      if (W.modalidade === 'profissional') W.anoEscolaridade = g('wAnoEsc')?.value ?? W.anoEscolaridade;
+      if (W.modalidade === 'cef') W.cefTipo = g('wCefTipo')?.value ?? W.cefTipo;
+      if (W.modalidade !== 'regular') W.anoFrequencia = g('wAnoFreq')?.value ?? W.anoFrequencia;
+      if (W.modalidade === 'cef') W.componenteFormacao = g('wComponente')?.value ?? W.componenteFormacao;
+    } else if (W.step === 3) {
+      W.regime = g('wRegime')?.value ?? W.regime; W.cumulative = !!g('wCumulative')?.checked;
+      if (W.modalidade === 'cef') W.cefEscala = g('wCefEscala')?.value ?? W.cefEscala;
+      W.fromId = g('wFrom')?.value ?? W.fromId; W.copyMoments = !!g('wCopyMoments')?.checked; W.copyStudents = !!g('wCopyStudents')?.checked;
+    }
+  }
+  const stepsHTML = () => `<div class="wizsteps">${STEPS.map(([n, label]) => `<div class="wizstep ${W.step === n ? 'on' : W.step > n ? 'done' : ''}"><i>${W.step > n ? ic('check') : String(n).padStart(2, '0')}</i><span>${esc(label)}</span></div>`).join('')}</div>`;
+  const step1HTML = () => `<p class="hint wizintro">Selecione a modalidade de ensino para configurar a sua turma.</p>
+    <div class="modcards">${Object.entries(MOD_META).map(([k, mm]) => `<button type="button" class="modcard ${W.modalidade === k ? 'on' : ''}" data-mod="${k}" style="--modc:${mm.color}" aria-pressed="${W.modalidade === k}">
+      <span class="modicon">${ic('book')}</span><b>${esc(mm.label)}</b><small>${esc(mm.sub)}</small><p>${esc(mm.desc)}</p>${W.modalidade === k ? `<span class="modok">${ic('check')}</span>` : ''}</button>`).join('')}</div>`;
+  const step2HTML = () => `${askTeacher ? `<div class="fgrid"><label class="f">O seu nome<input id="wTeacher" value="${esc(W.teacher)}" placeholder="Aparece nas pautas impressas"></label><label class="f">Escola / agrupamento<input id="wSchool" value="${esc(W.school)}" placeholder="Opcional"></label></div><div class="sep"></div>` : ''}
+    <div class="fgrid">
+      <label class="f">Ano letivo<input id="wYear" value="${esc(W.year)}"></label>
+      <label class="f">Designação da turma<input id="wName" value="${esc(W.name)}" placeholder="Ex.: 9.º C"></label>
+      <label class="f">Disciplina<input id="wSubject" list="subjects2" value="${esc(W.subject)}"><datalist id="subjects2"><option>Português</option><option>PLNM</option><option>Matemática</option><option>Inglês</option><option>História</option><option>Geografia</option></datalist></label>
+      ${W.modalidade === 'regular' ? `<label class="f">Ciclo / nível de ensino<select id="wNivel">${levelOptionsRegular(W.nivel)}</select></label>` : ''}
+      ${W.modalidade !== 'regular' ? `<label class="f">Designação do curso<input id="wCursoNome" value="${esc(W.cursoNome)}" placeholder="Ex.: Técnico de Turismo Ambiental"></label>` : ''}
+      ${W.modalidade === 'profissional' ? `<label class="f">Ano de escolaridade<input id="wAnoEsc" value="${esc(W.anoEscolaridade)}" placeholder="Ex.: 10.º, 11.º, 12.º"></label>` : ''}
+      ${W.modalidade === 'cef' ? `<label class="f">Tipologia do CEF<input id="wCefTipo" value="${esc(W.cefTipo)}" placeholder="Ex.: Tipo 2, Tipo 3…"></label>` : ''}
+      ${W.modalidade !== 'regular' ? `<label class="f">Ano de frequência do curso<input id="wAnoFreq" value="${esc(W.anoFrequencia)}" placeholder="Ex.: 1.º ano, 2.º ano"></label>` : ''}
+      ${W.modalidade === 'cef' ? `<label class="f">Componente de formação<input id="wComponente" value="${esc(W.componenteFormacao)}" placeholder="Ex.: Sociocultural, Científica, Tecnológica"></label>` : ''}
+    </div>`;
+  const step3HTML = () => `<div class="fgrid">
+      <label class="f" ${W.modalidade === 'profissional' ? 'hidden' : ''}>Organização do ano<select id="wRegime"><option value="periodos" ${W.regime === 'periodos' ? 'selected' : ''}>3 períodos</option><option value="semestres" ${W.regime === 'semestres' ? 'selected' : ''}>2 semestres</option></select></label>
+      <label class="f check" ${W.modalidade === 'profissional' ? 'hidden' : ''}><input type="checkbox" id="wCumulative" ${W.cumulative ? 'checked' : ''}><span>Avaliação contínua<small>A pauta do 2.º período inclui também os momentos do 1.º, etc.</small></span></label>
+      ${W.modalidade === 'cef' ? `<label class="f wide">Escala de classificação<select id="wCefEscala"><option value="secundario" ${W.cefEscala === 'secundario' ? 'selected' : ''}>0 a 20 valores (cotações de 0 a 200 pontos)</option><option value="basico" ${W.cefEscala === 'basico' ? 'selected' : ''}>Níveis 1 a 5 (cotações de 0 a 100 pontos)</option></select></label>` : ''}
+    </div>
+    <p class="hint">${W.modalidade === 'cef' ? 'Mecanismo de avaliação provisoriamente compatível com o já existente; não é aplicada nenhuma regra própria do ensino profissional, nem a escala de níveis 1 a 5 é generalizada a qualquer tipologia. ' : ''}${W.modalidade === 'profissional' ? 'Indique os módulos/UFCD depois de criar a turma, em «Editar turma» (ou copie-os já de outra turma profissional, abaixo). ' : ''}Os domínios e pesos aparecem preenchidos com um exemplo da disciplina. Pode alterá-los depois em «Editar turma».</p>
+    <div class="sep"></div><div class="fgrid"><label class="f wide">Domínios, pesos e critérios<select id="wFrom"><option value="">Exemplo da disciplina (preenchido pela PAUTA)</option>${cls.map(c => `<option value="${c.id}" ${c.id === W.fromId ? 'selected' : ''}>Copiar da turma ${esc(c.name)} · ${esc(c.subject)} · ${esc(c.year)}</option>`).join('')}</select></label></div>
+    <div class="copyopts" id="wCopyOpts" ${W.fromId ? '' : 'hidden'}><label class="f check"><input type="checkbox" id="wCopyMoments" ${W.copyMoments ? 'checked' : ''}><span>Copiar também os testes e trabalhos<small>Perguntas e cotações, sem notas</small></span></label>
+      <label class="f check"><input type="checkbox" id="wCopyStudents" ${W.copyStudents ? 'checked' : ''}><span>Copiar também a lista de alunos<small>Por exemplo, a mesma turma no ano letivo seguinte</small></span></label></div>`;
+  const footerHTML = () => W.step === 1 ? `<button class="btn" data-wiz-cancel type="button">Cancelar</button><button class="btn primary" data-wiz-next type="button" ${W.modalidade ? '' : 'disabled'}>Continuar</button>`
+    : W.step === 2 ? `<button class="btn" data-wiz-back type="button">Voltar</button><button class="btn primary" data-wiz-next type="button">Continuar</button>`
+    : `<button class="btn" data-wiz-back type="button">Voltar</button><button class="btn primary" data-wiz-create type="button">Criar turma</button>`;
+
+  function render() {
+    m.innerHTML = `<div class="mbox wide wizwide" role="dialog" aria-modal="true" aria-labelledby="wizTitle">
+      <button class="mclose" data-wiz-cancel type="button" aria-label="Fechar">${ic('x')}</button>
+      <h2 id="wizTitle">Criar turma</h2><p class="mintro">Selecione a modalidade de ensino para configurar a sua turma.</p>
+      ${stepsHTML()}<div class="mbody wizbody">${W.step === 1 ? step1HTML() : W.step === 2 ? step2HTML() : step3HTML()}</div>
+      <div class="merr" role="alert"></div><div class="mactions">${footerHTML()}</div></div>`;
+    m.classList.add('open');
+    setTimeout(() => { const f = m.querySelector('input:not([type=checkbox]),select'); if (f && !m.contains(document.activeElement)) f.focus(); }, 30);
+  }
+  const err = msg => { const e = m.querySelector('.merr'); if (e) e.textContent = msg; };
+  function create() {
+    if (askTeacher) { APP.state.teacher.name = (W.teacher || '').trim(); APP.state.teacher.school = (W.school || '').trim(); }
+    let level, ciclo = '3';
+    if (W.modalidade === 'regular') { level = W.nivel === 'basico2' ? 'basico' : W.nivel; ciclo = W.nivel === 'basico2' ? '2' : '3'; }
+    else if (W.modalidade === 'profissional') level = 'profissional';
+    else level = W.cefEscala === 'basico' ? 'basico' : 'secundario';
+    const c = newClass({ name: W.name.trim(), subject: W.subject.trim(), level, regime: W.regime, year: (W.year || '').trim() || anoLetivo() });
+    c.ciclo = ciclo; c.modalidade = W.modalidade; c.cumulative = !!W.cumulative;
+    if (W.modalidade !== 'regular') { c.cursoNome = W.cursoNome.trim(); c.anoFrequencia = W.anoFrequencia.trim(); }
+    if (W.modalidade === 'profissional') c.anoEscolaridade = W.anoEscolaridade.trim();
+    if (W.modalidade === 'cef') { c.cefTipo = W.cefTipo.trim(); c.componenteFormacao = W.componenteFormacao.trim(); }
+    const srcC = cls.find(x => x.id === W.fromId);
+    if (srcC) copyClassSetup(srcC, c, { moments: W.copyMoments, students: W.copyStudents });
+    APP.state.classes.push(c); changed();
+    if (c.students.length) { go('class', { classId: c.id, tab: 'momentos', term: 0 }); toast(`Turma ${c.name} criada a partir de ${srcC.name}.`, 4500); }
+    else { go('class', { classId: c.id, tab: 'alunos', term: 0 }); setTimeout(() => addStudentsDialog(c), 150); }
+  }
+  m.onclick = e => {
+    if (e.target === m || e.target.closest('[data-wiz-cancel]')) return closeModal();
+    const modBtn = e.target.closest('[data-mod]'); if (modBtn) { W.modalidade = modBtn.dataset.mod; if (!W.nivel) W.nivel = 'basico'; return render(); }
+    if (e.target.closest('[data-wiz-back]')) { syncFromDOM(); W.step -= 1; return render(); }
+    if (e.target.closest('[data-wiz-next]')) {
+      if (W.step === 1) { if (!W.modalidade) return; W.step = 2; return render(); }
+      syncFromDOM();
+      if (!W.name.trim()) return err('Escreva a designação da turma.');
+      if (!W.subject.trim()) return err('Escreva a disciplina.');
+      if (W.modalidade !== 'regular' && !W.cursoNome.trim()) return err('Escreva a designação do curso.');
+      W.step = 3; return render();
+    }
+    if (e.target.closest('[data-wiz-create]')) { syncFromDOM(); return create(); }
+  };
+  m.oninput = e => { if (e.target.id === 'wFrom') { syncFromDOM(); const box = g('wCopyOpts'); if (box) box.hidden = !W.fromId; } };
+  render();
 }
 function makeDemoClass() {
   const c = newClass({ name: '9.º X (exemplo)', subject: 'Português', level: 'basico', regime: 'periodos' });
@@ -5640,6 +5764,7 @@ document.addEventListener('click', async e => {
   if ((el = a('[data-add-orparam]'))) { const r = (cur().oralRubrics || []).find(x => x.id === el.dataset.addOrparam); r.params.push({ id: uid(), name: 'Novo parâmetro', weight: 0 }); changed(); render(); setTimeout(() => $$('[data-orpname]').at(-1)?.select(), 30); return; }
   if ((el = a('[data-del-orparam]'))) { const [rid, pid] = el.dataset.delOrparam.split('|'); const r = (cur().oralRubrics || []).find(x => x.id === rid); r.params = r.params.filter(p => p.id !== pid); changed(); return render(); }
   if (a('[data-del-class]')) { const c = cur(); if (await confirmBox('Apagar a turma ' + esc(c.name) + '?', 'Apaga a turma, os alunos e todas as notas. Não pode ser desfeito.', 'Apagar turma', true)) { APP.state.classes = APP.state.classes.filter(x => x !== c); changed(); go('home'); } return; }
+  if (a('[data-confirm-modalidade]')) { const c = cur(); delete c.modalidadePorConfirmar; changed(); render(); toast('Modalidade confirmada.'); return; }
   if ((el = a('[data-archive-class]'))) { const c = APP.state.classes.find(x => x.id === el.dataset.archiveClass); c.archived = true; changed(); go('home'); toast(`Turma «${c.name}» arquivada. Pode desarquivá-la em qualquer altura.`, 5000); return; }
   if ((el = a('[data-unarchive-class]'))) { const c = APP.state.classes.find(x => x.id === el.dataset.unarchiveClass); c.archived = false; changed(); render(); toast(`Turma «${c.name}» desarquivada.`); return; }
   if (a('[data-del-logo]')) { APP.state.teacher.logo = ''; changed(); return render(); }
@@ -5830,8 +5955,27 @@ document.addEventListener('change', async e => {
     else if (k === 'writingModel') c.writing = { ...(c.writing || {}), model: t.value };
     else if (k === 'writingGenre') c.writing = { ...(c.writing || {}), genre: t.value };
     else if (k === 'regime') { if (t.value === 'semestres' && c.moments.some(m => m.term > 1)) { t.value = c.regime; return toast('Há momentos no 3.º período: mude-os de período antes.'); } c.regime = t.value; }
-    else if (k === 'level') { const lv = t.value === 'basico2' ? 'basico' : t.value; c.ciclo = t.value === 'basico2' ? '2' : '3'; c.level = lv; c.writing = { ...(c.writing || {}), model: lv === 'basico' ? 'prova91' : 'exame639' }; if (t.value === 'profissional') { c.modules ||= []; if (!isNum(c.modMin)) c.modMin = 10; }
-      toast(t.value === 'basico' ? 'Níveis 1–5, cotações de 0 a 100 pontos e rubrica da Prova Final 91. As notas já lançadas mantêm-se.' : t.value === 'profissional' ? 'Ensino profissional: módulos/UFCD de 0 a 20, cotações de 0 a 200. Indique os módulos/UFCD.' : 'Escala 0–20, cotações de 0 a 200 pontos e rubrica do Exame 639.', 5000); }
+    else if (k === 'level') { const lv = t.value === 'basico2' ? 'basico' : t.value; c.ciclo = t.value === 'basico2' ? '2' : '3'; c.level = lv; c.writing = { ...(c.writing || {}), model: lv === 'basico' ? 'prova91' : 'exame639' };
+      toast(t.value === 'basico' ? 'Níveis 1–5, cotações de 0 a 100 pontos e rubrica da Prova Final 91. As notas já lançadas mantêm-se.' : 'Escala 0–20, cotações de 0 a 200 pontos e rubrica do Exame 639.', 5000); }
+    else if (k === 'modalidade') {
+      const novo = t.value, atual = modalidadeOf(c);
+      if (novo === atual) { c.modalidade = novo; delete c.modalidadePorConfirmar; changed(); render(); return; }
+      if (novo === 'profissional') {
+        const ok = await confirmBox('Mudar para Ensino Profissional?', 'Esta turma passa a usar a escala do ensino profissional (módulos/UFCD, classificações de 0 a 20 valores). Os testes e as notas já lançados não são apagados nem recalculados, mas deixam de pertencer a qualquer módulo até os atribuir em «Editar turma», e os limiares de níveis deixam de se aplicar.', 'Mudar modalidade', true);
+        if (!ok) { t.value = atual; return; }
+        c.level = 'profissional'; c.modules ||= []; if (!isNum(c.modMin)) c.modMin = 10;
+        c.modalidade = novo; delete c.modalidadePorConfirmar; changed(); render(); return;
+      }
+      if (isProf(c)) {
+        const ok = await confirmBox('Mudar modalidade de ensino?', 'Esta turma deixa de usar módulos/UFCD. Os módulos atualmente configurados mantêm-se guardados (nada é apagado), mas deixam de ser usados. De seguida escolha a escala a aplicar.', 'Continuar', true);
+        if (!ok) { t.value = atual; return; }
+        const escolha = await escolherEscalaRegular();
+        if (!escolha) { t.value = atual; return; }
+        c.level = escolha.level; c.ciclo = escolha.ciclo; c.writing = { ...(c.writing || {}), model: escolha.level === 'basico' ? 'prova91' : 'exame639' };
+        c.modalidade = novo; delete c.modalidadePorConfirmar; changed(); render(); return;
+      }
+      c.modalidade = novo; delete c.modalidadePorConfirmar; changed(); render(); return;
+    }
     else if (t.tagName === 'SELECT') c[k] = t.value;
     changed(); render(); return;
   }
