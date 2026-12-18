@@ -354,7 +354,8 @@ table.grade{border-collapse:separate;border-spacing:0;width:100%;font-size:13.5p
 .apgroup{border:1px solid var(--line);border-radius:var(--r);padding:12px 16px;background:#fff;box-shadow:var(--shadow-sm);transition:box-shadow .15s}.apgroup[open]{box-shadow:var(--shadow-md)}.apgroup+.apgroup{margin-top:12px}.apgroup summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:9px;font:600 16px var(--serif);color:var(--ink);padding:2px 0}.apgroup summary::-webkit-details-marker{display:none}.apgroup summary::before{content:'▸';display:inline-flex;align-items:center;justify-content:center;color:#fff;background:var(--ink);width:18px;height:18px;border-radius:50%;font-size:10px;transition:transform .18s}.apgroup[open] summary::before{transform:rotate(90deg)}.apgroup .slist{border:none;max-width:none;padding:0;margin-top:10px}.apgroup .slist .srow:nth-child(odd){background:#17211d08}.apavatar{flex:none;min-width:38px;height:38px;padding:0 7px;border-radius:7px;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#ff7e35,var(--pen));color:#fff;font:800 12px/1 var(--sans);letter-spacing:-.01em;white-space:nowrap;box-shadow:0 1px 4px #e8590c3a}.apavatar .ic{width:15px;height:15px;stroke:#fff}.apavatar.aplogo{background:none;box-shadow:none;min-width:0;height:auto;padding:0}.apavatar.aplogo img.ic{width:44px;height:auto;object-fit:contain}.appill{margin-left:auto;font:600 11px var(--sans);color:var(--ok);background:#1f8a5c17;padding:3px 9px;border-radius:99px}
 .studgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:6px 16px}
 .studrow{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;cursor:pointer;min-height:38px}.studrow:hover{background:var(--mark2)}.studrow:has(input:checked){background:#e4f5e8}.studrow input{flex:none}.studrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.apoiocard{padding-bottom:6px}.apoiocard.archived{opacity:.72}.apoiocard .cardmenu{position:absolute;top:10px;right:10px}.apoiocard .cardmenu>button{background:#ffffff2e;color:#fff}.cardopen{all:unset;box-sizing:border-box;display:flex;flex-direction:column;cursor:pointer;width:100%}
+.relbar{display:flex;justify-content:flex-end;flex-wrap:wrap;margin:8px 0 6px}
+.apoiocard{padding-bottom:6px;overflow:visible}.apoiocard .chead2{border-radius:26px 26px 0 0}.apoiocard.archived{opacity:.72}.apoiocard .cardmenu{position:absolute;top:10px;right:10px}.apoiocard .cardmenu>button{background:#ffffff2e;color:#fff}.apoiocard .cardmenu .pop{z-index:120}.cardopen{all:unset;box-sizing:border-box;display:flex;flex-direction:column;cursor:pointer;width:100%}
 .importbox{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 textarea{width:100%;border:1px solid #cfdad5;border-radius:10px;padding:12px;resize:vertical;font-size:14px;line-height:1.6;box-shadow:inset 0 1px 2px #17211d08}
 
@@ -1029,6 +1030,23 @@ tr.scenatual td{background:#eef6ee}
 .modfiltitem.mod-regular::before{background:#bfe8d2}
 .modfiltitem.mod-prof::before{background:#f0cf86}
 .modfiltitem.mod-cef::before{background:#a9d4dd}
+/* portáteis e ecrãs mais baixos: cabeçalho ilustrado mais compacto, sem deformar a imagem (mesma proporção, só mais pequena) — ao fundo da folha de estilo para vencer as regras específicas de cada imagem de cabeçalho */
+@media (max-width:1600px),(max-height:850px){
+  .herohome,.cheadhero{min-height:150px;background-size:725px auto;margin-bottom:96px}
+  .herohome::after,.cheadhero::after{height:84px;background-size:725px auto;background-position:right -150px}
+  .cheadhero{background-size:1064px auto}
+  .cheadhero::after{background-size:1064px auto;background-position:right -150px}
+  .herohome.herobook{height:150px;background-size:749px auto}
+  .herohome.herobook::after{background-size:749px auto;background-position:right -150px}
+  .herohome{padding:22px 30px 22px 46px}
+  .hbook3head h1{font-size:30px !important}
+  .hbook3head p,.hbook3head.chead p{font-size:14.5px !important}
+  .hbook3head{--hbook-h:140px}
+  .herobook.heroapoios.hbook3head{--hbook-w:419.17px;--hbook-py:15.54px;--hbook-after-py:-118.09px;--hbook-after-h:23.2px}
+  .herobook.herosaladeestudo.hbook3head{--hbook-w:414.9px;--hbook-py:15.67px;--hbook-after-py:-117.98px;--hbook-after-h:23.32px}
+  .herohome.heroajuda.hbook3head{--hbook-w:410.8px;--hbook-py:15.85px;--hbook-after-py:-117.80px;--hbook-after-h:23.5px}
+  #main{padding-left:22px;padding-right:22px}
+}
 </style><script>window.pautaLib=(function(){const cache={};return function(key){if(!cache[key])cache[key]=(async()=>{const el=document.getElementById('lib-'+key);
 const bytes=Uint8Array.from(atob(el.textContent.trim()),c=>c.charCodeAt(0));if(!('DecompressionStream' in window))throw new Error('Navegador desatualizado: use o Chrome ou o Edge.');
 const blob=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).blob();return URL.createObjectURL(new Blob([blob],{type:'text/javascript'}));})().catch(e=>{delete cache[key];throw e;});return cache[key];};})();</script></head>
@@ -1861,7 +1879,7 @@ function modalidadeFiltroAtual() {
   try { const v = localStorage.getItem('pautaModalidadeFiltro') || 'todas'; return MODALIDADE_FILTRO_OPCOES.includes(v) ? v : 'todas'; } catch (e) { return 'todas'; }
 }
 function setModalidadeFiltro(v) { try { localStorage.setItem('pautaModalidadeFiltro', v); } catch (e) { } }
-function modalidadeSecaoAberta() { try { return localStorage.getItem('pautaModalidadeAberta') !== '0'; } catch (e) { return true; } }
+function modalidadeSecaoAberta() { try { const v = localStorage.getItem('pautaModalidadeAberta'); if (v === null) return false; return v !== '0'; } catch (e) { return false; } }
 function setModalidadeSecaoAberta(b) { try { localStorage.setItem('pautaModalidadeAberta', b ? '1' : '0'); } catch (e) { } }
 /** Verdadeiro quando a turma pertence à modalidade/nível pedido pelo filtro — nunca altera a turma, só decide se aparece. */
 function classeNaModalidade(c, filtro) {
@@ -1974,12 +1992,29 @@ function render() {
   else if (view.name === 'modulosAtraso') main.innerHTML = modulosAtrasoGeralHTML();
   else if (view.name === 'cargaHoraria') main.innerHTML = cargaHorariaGeralHTML();
 }
+const AJUDA_SINONIMOS = [
+  ['cif', 'classificacao interna final'], ['exame', 'exames', 'admissao'],
+  ['modulo', 'modulos', 'ufcd', 'unidade', 'unidades'], ['cef', 'formacao e formacao'],
+  ['carga horaria', 'horario', 'horario semanal'], ['reposicao', 'reposicoes', 'repor'],
+  ['recuperacao', 'recuperacoes', 'recuperar'], ['presenca', 'presencas', 'assiduidade'],
+  ['imprimir', 'impressao', 'relatorio', 'relatorios'], ['pen', 'pendrive', 'atualizar', 'atualizacao'],
+  ['apoio', 'apoios'], ['backup', 'copia de seguranca', 'cópia de segurança'],
+];
+function ajudaExpandirPalavra(w) {
+  const out = new Set([w]);
+  AJUDA_SINONIMOS.forEach(grupo => { const norm = grupo.map(normalize); if (norm.includes(w)) norm.forEach(x => out.add(x)); });
+  return [...out];
+}
 function filterSituacoes(q) {
   const list = document.getElementById('situacoesList'); const nav = document.getElementById('topicnav');
-  const term = q.trim().toLowerCase();
+  const term = normalize(q);
   if (!term) { list.hidden = true; nav.hidden = false; return; }
   nav.hidden = true; list.hidden = false;
-  list.querySelectorAll('li').forEach(li => { li.hidden = !li.textContent.toLowerCase().includes(term); });
+  const grupos = term.split(/\s+/).filter(Boolean).map(ajudaExpandirPalavra);
+  list.querySelectorAll('li').forEach(li => {
+    const hay = normalize(li.textContent);
+    li.hidden = !grupos.every(opcoes => opcoes.some(w => hay.includes(w)));
+  });
 }
 function openHelp(id) {
   const el = document.getElementById(id);
@@ -2095,7 +2130,11 @@ function apoioCardHTML(a) {
 function apoioTabsHTML(a) {
   const tabs = [['presencas', 'Presenças', 'check'], ['alunos', 'Alunos', 'users'], ['historico', 'Histórico', 'calendar'], ['estatisticas', 'Estatísticas', 'chart']];
   view.apoioTab ||= 'presencas';
-  return `<nav class="tabs">${tabs.map(([k, l, i]) => `<button class="${view.apoioTab === k ? 'on' : ''}" data-apoiotab="${k}">${ic(i)}${l}</button>`).join('')}<button class="btn sm" style="margin-left:auto" data-relatorios-apoio="${a.id}">${ic('print')}Relatórios</button></nav>`;
+  return `<nav class="tabs">${tabs.map(([k, l, i]) => `<button class="${view.apoioTab === k ? 'on' : ''}" data-apoiotab="${k}">${ic(i)}${l}</button>`).join('')}</nav>`;
+}
+function relatoriosBarraHTML(modo, a) {
+  const attr = modo === 'apoio' ? `data-relatorios-apoio="${a.id}"` : 'data-relatorios-estudo';
+  return `<div class="relbar"><button class="btn primary" ${attr}>${ic('print')}Relatórios</button></div>`;
 }
 function apoioHTML() {
   const a = curApoio();
@@ -2106,7 +2145,10 @@ function apoioHTML() {
     : view.apoioTab === 'historico' ? apoioHistoricoTabHTML(a)
     : view.apoioTab === 'estatisticas' ? apoioEstatisticasTabHTML(a)
     : apoioPresencasTabHTML(a);
-  return `<section class="chead herohome herobook heroapoios hbook3head"><div><button class="link" data-go="apoios">${ic('back')}Apoios</button><h1>${esc(a.name)}</h1><p>${ativos} aluno${ativos === 1 ? '' : 's'} · ${est.sessoesRealizadas} ${est.sessoesRealizadas === 1 ? 'sessão realizada' : 'sessões realizadas'}</p><div class="herobar"></div></div></section>
+  return `<section class="chead herohome herobook heroapoios hbook3head"><div><button class="link" data-go="apoios">${ic('back')}Apoios</button><h1>${esc(a.name)}</h1><p>${ativos} aluno${ativos === 1 ? '' : 's'} · ${est.sessoesRealizadas} ${est.sessoesRealizadas === 1 ? 'sessão realizada' : 'sessões realizadas'}</p>
+  <div class="btnrow" style="margin-top:4px"><button class="btn sm" data-apoio-editar="${a.id}">${ic('pen')}Editar apoio</button><button class="btn sm danger" data-apoio-eliminar="${a.id}">${ic('trash')}Eliminar apoio</button></div>
+  <div class="herobar"></div></div></section>
+  ${relatoriosBarraHTML('apoio', a)}
   ${apoioTabsHTML(a)}
   ${body}`;
 }
@@ -2213,7 +2255,7 @@ function apoioAddCustomDialog(a) {
 function estudoTabsHTML() {
   const tabs = [['marcar', 'Marcar presenças', 'check'], ['historico', 'Histórico de sessões', 'calendar'], ['estatisticas', 'Estatísticas', 'chart']];
   view.estudoTab ||= 'marcar';
-  return `<nav class="tabs">${tabs.map(([k, l, i]) => `<button class="${view.estudoTab === k ? 'on' : ''}" data-estudotab="${k}">${ic(i)}${l}</button>`).join('')}<button class="btn sm" style="margin-left:auto" data-relatorios-estudo>${ic('print')}Relatórios</button></nav>`;
+  return `<nav class="tabs">${tabs.map(([k, l, i]) => `<button class="${view.estudoTab === k ? 'on' : ''}" data-estudotab="${k}">${ic(i)}${l}</button>`).join('')}</nav>`;
 }
 function estudoKeyName(key, est, classes) {
   const p = key.split('|');
@@ -2225,6 +2267,7 @@ function estudoHTML() {
   view.estudoTab ||= 'marcar';
   const body = view.estudoTab === 'historico' ? estudoHistoricoTabHTML() : view.estudoTab === 'estatisticas' ? estudoEstatisticasTabHTML() : estudoMarcarTabHTML();
   return `<section class="chead herohome herobook herosaladeestudo hbook3head"><div><h1>Sala de estudo.</h1><p>Registe a participação voluntária dos alunos e acompanhe a frequência das sessões ao longo do ano letivo.</p><div class="herobar"></div></div></section>
+  ${relatoriosBarraHTML('estudo')}
   ${estudoTabsHTML()}${body}`;
 }
 function buscaMatch(nameNorm, numero, q) {
@@ -2233,7 +2276,7 @@ function buscaMatch(nameNorm, numero, q) {
 }
 function estudoBuscaBoxHTML(busca, date, sessaoAtual, presentSet) {
   if (!busca || busca.trim().length < 2) return '';
-  const est = estudoOf(); const classes = APP.state.classes;
+  const est = estudoOf(); const classes = classesFiltradas(APP.state.classes);
   const nq = normalize(busca); const out = [];
   classes.forEach(c => activeStudents(c).forEach(s => { if (buscaMatch(normalize(s.name), s.n, nq)) out.push({ key: `c|${c.id}|${s.id}`, name: s.name, numero: s.n, turma: c.name }); }));
   est.externos.filter(e => e.ativo).forEach(e => { if (buscaMatch(normalize(e.name), null, nq)) out.push({ key: `x|${e.id}`, name: e.name, numero: null, turma: 'Externo' }); });
@@ -2242,7 +2285,7 @@ function estudoBuscaBoxHTML(busca, date, sessaoAtual, presentSet) {
 }
 function estudoMarcarTabHTML() {
   const est = estudoOf(); const date = view.estudoDate || todayISO();
-  const classes = APP.state.classes;
+  const classes = classesFiltradas(APP.state.classes);
   const sessoesData = est.sessoes.filter(s => s.data === date).sort((x, y) => (x.criadaEm || '').localeCompare(y.criadaEm || ''));
   const sessaoAtual = sessoesData.find(s => s.id === view.estudoSessaoId) || sessoesData.at(-1) || null;
   const presentSet = new Set(sessaoAtual ? sessaoAtual.presentes : []);
@@ -2477,8 +2520,13 @@ function relatoriosDialog(ctx) {
     body: `<div class="fgrid"><label class="f wide">Documento<select id="relDoc">${docs.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label></div>
     <div id="relFiltros">${relatoriosFiltrosHTML(modo, docs[0][0], a)}</div>
     <div class="fgrid" style="margin-top:6px"><label class="f wide">Formato<select id="relFormato"><option value="a4">Imprimir (A4)</option><option value="excel">Exportar para Excel</option></select></label></div>`,
-    onOpen: box => { box.querySelector('#relDoc').addEventListener('change', e => { box.querySelector('#relFiltros').innerHTML = relatoriosFiltrosHTML(modo, e.target.value, a); }); },
-    actions: [{ label: 'Cancelar' }, { label: 'Gerar', kind: 'primary', run: box => {
+    onOpen: box => {
+      box.querySelector('#relDoc').addEventListener('change', e => { box.querySelector('#relFiltros').innerHTML = relatoriosFiltrosHTML(modo, e.target.value, a); });
+      const btnGerar = box.querySelector('[data-act="1"]');
+      const atualizarLabel = () => { if (btnGerar) btnGerar.textContent = box.querySelector('#relFormato').value === 'excel' ? 'Exportar para Excel' : 'Imprimir relatório'; };
+      box.querySelector('#relFormato').addEventListener('change', atualizarLabel); atualizarLabel();
+    },
+    actions: [{ label: 'Cancelar' }, { label: 'Imprimir relatório', kind: 'primary', run: box => {
       const doc = box.querySelector('#relDoc').value;
       const formato = box.querySelector('#relFormato').value;
       const q = sel => box.querySelector(sel);
@@ -3180,10 +3228,6 @@ function resumoCargaHorariaHTML(c) {
       ${card(horasTxtDeMinutos(R.totalCalendarizadoMin), 'Total de horas calendarizadas')}
       ${card(R.diferencaMin === null ? '—' : (R.diferencaMin >= 0 ? '+' : '') + horasTxtDeMinutos(Math.abs(R.diferencaMin)), 'Diferença atribuído ↔ calendarizado')}
     </div></section>`;
-}
-function cargaHorariaTurmaHTML(c) {
-  return `<div class="phead"><div><h2 style="margin:0">Carga horária</h2><p>Configuração do serviço letivo do professor nesta turma — não confundir com a assiduidade dos alunos.</p></div></div>
-    ${cargaHorariaConfigHTML(c)}${horarioBlocosHTML(c)}${excecoesListHTML(c)}${distribuicaoUnidadesHTML(c)}${resumoCargaHorariaHTML(c)}`;
 }
 function cargaHorariaGeralHTML() {
   const turmas = turmasCargaHorariaFiltradas();
@@ -4587,7 +4631,7 @@ function testesWorkspaceHTML(c) {
   return `${testesFiltroChipsHTML(c)}<div class="testesWrap">${testesCalendarHTML(c)}<div class="testesCol">${testesAddFormHTML(c)}${testesProximosHTML(c)}</div></div>`;
 }
 function testesMenuHTML() {
-  const cls = APP.state.classes.filter(c => !c.archived);
+  const cls = classesFiltradas(APP.state.classes.filter(c => !c.archived));
   const c = view.testesClassId ? cls.find(x => x.id === view.testesClassId) : null;
   if (!c) {
     const cards = cls.map(x => {
@@ -6408,6 +6452,22 @@ function helpHTML() {
     ['Quero comparar os resultados das minhas turmas', '#passo-comparar'],
     ['Quero lançar notas a ditar, por voz', '#passo-ditado'],
     ['Quero ver depressa o que ainda falta corrigir num teste', '#passo-verificar'],
+    ['Quero ver a CIF (classificação interna final) do ensino secundário', '#passo-cif'],
+    ['Quero verificar as condições de admissão a exame de um aluno', '#passo-admissao'],
+    ['Quero usar o simulador para ver o que falta a um aluno', '#passo-simulador'],
+    ['Tenho módulos em atraso no ensino profissional', '#passo-modulos'],
+    ['Dou aulas em cursos CEF (componentes e unidades/UFCD)', '#passo-cef'],
+    ['Quero escolher ou filtrar por uma modalidade de ensino (Regular, Profissional, CEF)', '#passo-modalidade'],
+    ['Quero agendar uma recuperação conjunta entre turmas (ensino profissional)', '#passo-recup-conjunta'],
+    ['Quero perceber as componentes de formação e unidades de um curso CEF', '#passo-cef-componentes'],
+    ['Quero configurar a carga horária do docente e o horário semanal (45/50/60 minutos)', '#passo-carga-horaria'],
+    ['Quero registar as aulas que efetivamente dei (sumários/registo de aulas)', '#passo-registo-aulas'],
+    ['Quero saber quantas horas tenho de repor e gerir reposições de aulas', '#passo-previsao-reposicoes'],
+    ['Quero atualizar a PAUTA na pen', '#passo-pen'],
+    ['Quero eliminar um apoio', '#passo-apoios'],
+    ['Quero editar uma sessão da sala de estudo', '#passo-estudo'],
+    ['Quero imprimir as presenças de uma turma', '#passo-grelhaescola'],
+    ['Quero recuperar uma cópia de segurança (backup)', '#passo-pen'],
   ];
   return `<section class="hero herohome heroajuda hbook3head"><div><h1>Como funciona</h1><p>Explore as funcionalidades da PAUTA e descubra como tirar o máximo partido de cada ferramenta.</p><p class="hint" style="margin-top:4px;color:#d7e5df">Versão ${PAUTA_VERSAO} · <button type="button" class="link" data-versao>Ver novidades</button></p><div class="herobar"></div></div></section>
   <div class="helpgrid">
@@ -6667,10 +6727,19 @@ function helpHTML() {
         <h2 style="margin-top:0">Consultar por tema</h2>
         <div class="searchbox">${ic('search')}<input type="search" id="helpSearch" placeholder="Pesquisar na ajuda" oninput="filterSituacoes(this.value)"></div>
         <nav class="topicnav" id="topicnav">
-          <a href="javascript:void(0)" onclick="openHelp('passo-turma')">Turmas e alunos${ic('chev')}</a>
-          <a href="javascript:void(0)" onclick="openHelp('passo-momento')">Testes e correção${ic('chev')}</a>
-          <a href="javascript:void(0)" onclick="openHelp('passo-pauta')">Pautas e períodos${ic('chev')}</a>
-          <a href="javascript:void(0)" onclick="openHelp('passo-pen')">Gravação e dados${ic('chev')}</a>
+          <a href="javascript:void(0)" onclick="openHelp('passo-turma')">1. Primeiros passos${ic('chev')}</a>
+          <a href="javascript:void(0)" onclick="openHelp('passo-alunos')">2. Turmas e alunos${ic('chev')}</a>
+          <a href="javascript:void(0)" onclick="openHelp('passo-semtestes')">3. Critérios e avaliação${ic('chev')}</a>
+          <a href="javascript:void(0)" onclick="openHelp('passo-momento')">4. Momentos de avaliação e rubricas${ic('chev')}</a>
+          <a href="javascript:void(0)" onclick="openHelp('passo-pauta')">5. Pautas, sínteses e resultados${ic('chev')}</a>
+          <a href="javascript:void(0)" onclick="openHelp('passo-cif')">6. Ensino secundário, CIF e exames${ic('chev')}</a>
+          <a href="javascript:void(0)" onclick="openHelp('passo-profissional')">7. Ensino profissional${ic('chev')}</a>
+          <a href="javascript:void(0)" onclick="openHelp('passo-cef')">8. Cursos CEF${ic('chev')}</a>
+          <a href="javascript:void(0)" onclick="openHelp('passo-carga-horaria')">9. Carga horária e reposições${ic('chev')}</a>
+          <a href="javascript:void(0)" onclick="openHelp('passo-apoios')">10. Apoios e Sala de estudo${ic('chev')}</a>
+          <a href="javascript:void(0)" onclick="openHelp('passo-imprimir')">11. Impressão e exportação${ic('chev')}</a>
+          <a href="javascript:void(0)" onclick="openHelp('passo-pen')">12. Dados, segurança e atualizações${ic('chev')}</a>
+          <a href="javascript:void(0)" onclick="openHelp('passo-verificar')">13. Resolução de problemas${ic('chev')}</a>
         </nav>
         <ul class="situacoes" id="situacoesList" hidden>${situacoes.map(([t, href]) => `<li><a href="javascript:void(0)" onclick="openHelp('${href.slice(1)}')">${esc(t)}</a></li>`).join('')}</ul>
       </div>
@@ -7263,7 +7332,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.33';
+const PAUTA_VERSAO = '5.34';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -7544,6 +7613,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Última atualização desta fase (5.34): Apoios — o menu de opções (⋮) deixou de ficar cortado, e passam a existir botões «Editar apoio»/«Eliminar apoio» dentro da própria página do apoio, além do menu. Botão «Relatórios» (verde institucional, com ícone de impressora) agora bem visível, logo abaixo do cabeçalho, em Apoios e Sala de estudo, acessível em qualquer separador, com rótulo dinâmico «Imprimir relatório»/«Exportar para Excel». Cabeçalhos ilustrados de todas as páginas muito mais compactos em portáteis (1366×768 e idênticos), sem distorcer as imagens nem reduzir a letra do corpo de texto. Barra lateral: o seletor de modalidade de ensino surge agora recolhido da primeira vez que se usa a PAUTA (passando a respeitar a preferência depois disso), e a filtragem por modalidade passa a aplicar-se também em Testes e na Sala de estudo. Ajuda: pesquisa corrigida — passa a ignorar acentos e maiúsculas/minúsculas, a aceitar pesquisas por várias palavras em qualquer ordem e alguns sinónimos comuns, e a caixa «Consultar por tema» passa a listar as 13 áreas da aplicação; adicionadas às sugestões de pesquisa as situações mais recentes (CIF, exames, simulador, módulos em atraso, CEF/UFCD, carga horária, reposições, recuperações conjuntas, atualização da pen). Removida uma definição antiga e já não utilizada da carga horária por turma (limpeza interna, sem qualquer efeito visível).',
   'Correção prioritária (10.2.2) — atualização automática da PAUTA na pen: o ficheiro remoto latest.js estava a disponibilizar o conteúdo da nova versão codificado de um modo que o atualizador não conseguia interpretar, pelo que a atualização falhava sempre, mesmo detetando corretamente a versão nova (mensagem «Não foi possível atualizar agora»). Corrigido na publicação (o ficheiro remoto volta ao formato de texto simples, compatível com todas as versões já instaladas, incluindo pens que ainda não tinham conseguido atualizar) e no atualizador, que passa também a aceitar esse conteúdo nos dois formatos possíveis, com descodificação correta de acentos. A atualização confirma agora que a versão descarregada corresponde mesmo à anunciada antes de substituir qualquer ficheiro, mantendo a versão anterior a funcionar caso algo falhe, e os avisos («versão nova», «a descarregar», «a instalar», «concluída» ou erro) deixam de se sobrepor, surgindo agora numa única área que se vai atualizando, com mensagens distintas consoante a causa real (sem Internet, ficheiro inválido, sem autorização para escrever na pen, pen indisponível, falha de gravação ou falha de validação) e botões «Tentar novamente»/«Fechar» em caso de erro.',
   'Etapa 10.2.1 — Conclusão dos Apoios e da Sala de estudo: um único botão «Relatórios», acessível em qualquer separador dos Apoios ou da Sala de estudo, substitui os antigos botões avulsos de impressão e dá acesso aos sete documentos pedidos (registo de presenças por sessão, histórico de sessões, relatório individual do aluno, relatório por turma, balanço por período/semestre, balanço anual e relatório global da Sala de estudo), cada um com filtros de data, turma ou aluno, e com escolha entre impressão em A4 ou exportação para Excel. O relatório individual do aluno inclui, nos Apoios, as datas de ausência respeitando o período de inscrição, e na Sala de estudo preserva a natureza facultativa da frequência. Os balanços indicam sessões realizadas, consideradas e excluídas (com a respetiva finalidade), total de presenças, alunos diferentes, média e participação mínima/máxima, com ordenação alfabética ou por frequência. A grelha de alunos foi revista para privilegiar a legibilidade (duas colunas em portáteis, até quatro apenas quando a largura permite), evitando colunas em excesso. A pesquisa rápida da Sala de estudo passa a procurar também pelo número do aluno e por combinações de palavras em qualquer ordem (ex.: «costa ana»).',
   'Correção na Sala de estudo (10.2): a marcação de presenças de alunos de turmas não estava a ser guardada corretamente (o contador de turmas representadas ficava sempre a zero); corrigido.',
