@@ -948,6 +948,11 @@ html.sidecollapsed .sidecollapsebtn .ic{transform:rotate(180deg)}
 .recupcard{all:unset;cursor:pointer;background:var(--panel2,#f4f7f5);border:1px solid var(--line,#e2e8e4);border-radius:10px;padding:10px 14px;min-width:120px;display:flex;flex-direction:column;gap:2px}
 .recupcard b{font-size:19px}
 .recupcard span{font-size:11.5px;color:var(--ink2);line-height:1.25}
+.cefid{display:flex;flex-direction:column;gap:1px;margin:4px 0 2px;font-size:12.5px;color:#2b5f6b;font-weight:700}
+.cefid span:first-child{font-size:11px;letter-spacing:.3px;text-transform:uppercase;opacity:.85}
+.cefulist{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.cefurow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:var(--panel2,#f4f7f5);border:1px solid var(--line,#e2e8e4);border-radius:8px;padding:6px 8px}
+.cefurow select{border-radius:6px}
 .recupcard.ok b{color:var(--ok)}
 .recupcard.bad b{color:var(--bad)}
 .recupcard.on{border-color:var(--pen);box-shadow:inset 0 0 0 1px var(--pen)}
@@ -1144,6 +1149,8 @@ const FEATURE_SCOPE = {
   recuperacoesCEF: c => !c.archived && modalidadeOf(c) === 'cef',                // Cursos CEF
   aulasNaoLecionadas: c => !c.archived && (isProf(c) || modalidadeOf(c) === 'cef'),  // Profissional e CEF (controlo de carga horária)
   assiduidade: c => !c.archived && (isProf(c) || modalidadeOf(c) === 'cef'),         // Profissional e CEF
+  // Etapa 8.2 — CEF tecnológica (sempre) ou sociocultural/científica com organização modular explicitamente ativada pelo professor.
+  cefUnidades: c => !c.archived && modalidadeOf(c) === 'cef' && (c.componenteFormacao === 'tecnologica' || (['sociocultural', 'cientifica'].includes(c.componenteFormacao || 'sociocultural') && !!c.cefModular)),
 };
 const turmasParaFuncionalidade = key => (APP.state?.classes || []).filter(c => FEATURE_SCOPE[key]?.(c));
 function migrarModalidades(state) {
@@ -2490,9 +2497,9 @@ function recuperacoesHTML(c) {
     <label class="f">Data (início ou prazo)<input type="date" data-recup-f="data" value="${esc(F.data)}"></label>
   </div>`;
   const rowsHTML = shown.length ? shown.map(r => {
-    const s = SMap[r.studentId]; const d = c.domains.find(x => x.id === r.domainId);
+    const s = SMap[r.studentId]; const d = c.domains.find(x => x.id === r.domainId); const u = r.unidadeId && cefUnidadesList(c).find(x => x.id === r.unidadeId);
     return `<div class="recuprow">
-      <div class="recupinfo"><b>${esc(s ? s.name : '—')}</b><small>${d ? esc(d.name) + ' · ' : ''}${r.dataInicio ? 'início ' + esc(fmtD(r.dataInicio)) + ' · ' : ''}${r.prazo ? 'prazo ' + esc(fmtD(r.prazo)) : ''}</small>${r.aprendizagens ? `<p>${esc(r.aprendizagens)}</p>` : ''}</div>
+      <div class="recupinfo"><b>${esc(s ? s.name : '—')}</b><small>${d ? esc(d.name) + ' · ' : ''}${u ? esc(cefUnidadeNome(u)) + ' · ' : ''}${r.dataInicio ? 'início ' + esc(fmtD(r.dataInicio)) + ' · ' : ''}${r.prazo ? 'prazo ' + esc(fmtD(r.prazo)) : ''}</small>${r.aprendizagens ? `<p>${esc(r.aprendizagens)}</p>` : ''}</div>
       <span class="recupbadge recup-${r.estado}">${esc(ESTADO_RECUP_LABEL[r.estado] || r.estado)}</span>
       <div class="btnrow"><button class="btn xs" data-recup-edit="${r.id}">${ic('pen')}Editar</button><button class="btn xs" data-recup-print="${r.id}">${ic('print')}Ficha</button><button class="btn xs danger" data-recup-del="${r.id}" title="Eliminar">${ic('x')}</button></div>
     </div>`;
@@ -2514,6 +2521,7 @@ function newRecuperacaoDialog(c) {
     <label class="f">Prazo de realização<input type="date" id="rPrazo"></label>
     <label class="f wide">Atividade proposta<textarea id="rAtividade" rows="2"></textarea></label>
     <label class="f wide">Associar a um momento de avaliação<select id="rMomento"><option value="">Nenhum</option>${c.moments.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select></label>
+    ${FEATURE_SCOPE.cefUnidades(c) && cefUnidadesList(c).length ? `<label class="f wide">Associar a uma unidade de formação<small class="hint" style="display:block">Opcional — quando associada, a conclusão desta recuperação com aproveitamento atualiza automaticamente o estado da unidade.</small><select id="rUnidade"><option value="">Nenhuma</option>${cefUnidadesList(c).map(u => `<option value="${u.id}">${esc(cefUnidadeNome(u))}</option>`).join('')}</select></label>` : ''}
   </div>`;
   modal({
     title: 'Nova recuperação', wide: true, body,
@@ -2524,7 +2532,7 @@ function newRecuperacaoDialog(c) {
       c.recuperacoes ||= [];
       ids.forEach(sid => c.recuperacoes.push({ id: uid(), grupoId, studentId: sid, domainId: $('#rDominio').value, periodo: Number($('#rPeriodo').value) || 0,
         aprendizagens: $('#rAprend').value.trim(), motivo: $('#rMotivo').value.trim(), dataInicio: $('#rInicio').value, prazo: $('#rPrazo').value,
-        atividade: $('#rAtividade').value.trim(), momentoId: $('#rMomento').value, dataRealizacao: '', resultado: '', observacoes: '', estado: 'porIniciar' }));
+        atividade: $('#rAtividade').value.trim(), momentoId: $('#rMomento').value, unidadeId: $('#rUnidade')?.value || '', dataRealizacao: '', resultado: '', observacoes: '', estado: 'porIniciar' }));
       changed(); render(); toast(`Recuperação criada para ${ids.length} aluno${ids.length === 1 ? '' : 's'}.`);
     } }],
   });
@@ -2542,6 +2550,12 @@ function editRecuperacaoDialog(c, r) {
     title: 'Editar recuperação', wide: true, body,
     actions: [{ label: 'Cancelar', run: () => {} }, { label: 'Guardar', kind: 'primary', run: () => {
       r.estado = $('#rEstado').value; r.dataRealizacao = $('#rDataReal').value; r.resultado = $('#rResultado').value.trim(); r.observacoes = $('#rObs').value.trim();
+      // Etapa 8.2 — a conclusão de uma recuperação associada a uma unidade de formação atualiza a situação dessa unidade,
+      // sempre e só após esta validação explícita do professor; nunca o contrário (a unidade nunca altera a recuperação).
+      if (r.unidadeId) {
+        const u = cefUnidadesList(c).find(x => x.id === r.unidadeId);
+        if (u) { if (r.estado === 'concluidaCom') u.estado = 'concluida'; else if (r.estado === 'concluidaSem' || r.estado === 'naoRealizada') u.estado = 'em_curso'; }
+      }
       changed(); render(); toast('Recuperação atualizada.');
     } }],
   });
@@ -2569,6 +2583,118 @@ function imprimirFichaRecuperacao(c, r) {
     <footer class="pf"><span>${esc(licenseLine())}</span>${pautaMark()}</footer></div>`,
     { landscape: false, title: 'Ficha de recuperação — ' + (s ? s.name : c.name) });
 }
+
+// ================================================================== ETAPA 8.2 — Avaliação CEF por componente de formação ==================================================================
+// Cursos CEF: cada turma tem uma componente de formação (sociocultural, científica, tecnológica ou prática), já
+// escolhida em «Editar turma». A componente tecnológica (e, por opção explícita do professor, a sociocultural/
+// científica quando o programa o prevê) ganha uma gestão própria de unidades de formação (UFCD, UC ou outra
+// organização do referencial) — c.cefUnidades — independente do motor de módulos do ensino profissional (c.modules):
+// os dois nunca partilham dados nem fórmulas, para não generalizar automaticamente ao CEF as regras próprias do
+// ensino profissional. A componente prática mantém-se tal como já estava (sem gestão da FCT nesta etapa).
+const CEF_UNIDADE_ESTADOS = [['prevista', 'Prevista'], ['em_curso', 'Em lecionação'], ['concluida', 'Concluída'], ['dispensada', 'Dispensada']];
+const CEF_UNIDADE_ESTADO_LABEL = Object.fromEntries(CEF_UNIDADE_ESTADOS);
+const cefUnidadesList = c => (c.cefUnidades ||= []);
+const cefUnidadeNome = u => [u.codigo, u.designacao].filter(Boolean).join(' — ') || 'Unidade sem nome';
+/** Uma unidade só conta como «em atraso» se já devia ter sido lecionada (data prevista ultrapassada) e ainda não foi
+ *  concluída nem dispensada. Nunca a partir de uma nota em branco nem de uma unidade ainda sem data prevista. */
+function cefUnidadeEmAtraso(u) {
+  return u.estado !== 'concluida' && u.estado !== 'dispensada' && !!u.dataPrevista && u.dataPrevista < todayISO();
+}
+/** Indicadores da área «Unidades em atraso» de uma turma CEF tecnológica (ou modular). */
+function cefUnidadesIndicadores(c) {
+  const list = cefUnidadesList(c); const recs = recupList(c).filter(r => r.unidadeId);
+  return {
+    previstas: list.length,
+    concluidas: list.filter(u => u.estado === 'concluida').length,
+    emAtraso: list.filter(cefUnidadeEmAtraso).length,
+    recupAgendadas: recs.filter(r => !recupFinalizada(r.estado)).length,
+    recupPendentes: new Set(recs.filter(r => !recupFinalizada(r.estado)).map(r => r.studentId)).size,
+  };
+}
+/** Linha discreta de identificação no cabeçalho de uma turma CEF (secção 6 da Etapa 8.2). */
+function cefIdentificacaoHTML(c) {
+  const comp = COMPONENTE_FORMACAO_LABEL[c.componenteFormacao || 'sociocultural'] || 'Formação sociocultural';
+  const linha2 = (c.componenteFormacao === 'tecnologica' || c.componenteFormacao === 'pratica') ? (c.cursoNome || c.subject) : c.subject;
+  const n = cefUnidadesList(c).length;
+  const anoTxt = c.anoFrequencia ? esc(c.anoFrequencia) + (/ano/i.test(c.anoFrequencia) ? '' : '.º ano de formação') : '';
+  return `<div class="cefid">
+    <span>CEF${c.cefTipo ? ' · ' + esc(c.cefTipo) : ''}</span>
+    <span>${esc(linha2)} · ${esc(comp)}</span>
+    ${anoTxt || n ? `<span>${anoTxt}${anoTxt && n ? ' · ' : ''}${n ? n + (n === 1 ? ' unidade' : ' unidades') : ''}</span>` : ''}
+  </div>`;
+}
+function addCefUnidade(c) { cefUnidadesList(c).push({ id: uid(), codigo: '', designacao: '', anoFormacao: '', cargaHoraria: '', dataPrevista: '', dataEfetiva: '', estado: 'prevista', observacoes: '', notas: {} }); changed(); }
+/** Elimina uma unidade só com confirmação explícita, informando quantos registos de avaliação e de recuperação ficam afetados — nunca apaga em silêncio. */
+async function delCefUnidade(c, uidu) {
+  const u = cefUnidadesList(c).find(x => x.id === uidu); if (!u) return;
+  const nNotas = Object.keys(u.notas || {}).filter(sid => isNum(u.notas[sid]?.valor)).length;
+  const recsAfetadas = recupList(c).filter(r => r.unidadeId === uidu);
+  const avisos = [nNotas ? `${nNotas} classificação${nNotas === 1 ? '' : 'ões'} individual${nNotas === 1 ? '' : 'ais'} lançada${nNotas === 1 ? '' : 's'}` : '', recsAfetadas.length ? `${recsAfetadas.length} recuperação${recsAfetadas.length === 1 ? '' : 'ões'} associada${recsAfetadas.length === 1 ? '' : 's'}` : ''].filter(Boolean).join(' e ');
+  const ok = await confirmBox('Eliminar esta unidade de formação?', `«${cefUnidadeNome(u)}»${avisos ? ` tem ${avisos}, que deixam de estar associados a qualquer unidade (as classificações e as recuperações em si não são apagadas).` : ' ainda não tem classificações nem recuperações associadas.'}`, 'Eliminar unidade', true);
+  if (!ok) return;
+  c.cefUnidades = cefUnidadesList(c).filter(x => x.id !== uidu);
+  recsAfetadas.forEach(r => { r.unidadeId = ''; });
+  changed(); render(); toast('Unidade eliminada.');
+}
+function cefUnidadesCatalogoHTML(c) {
+  const list = cefUnidadesList(c);
+  return `<div class="dlist cefulist">${list.map((u, i) => `<div class="drow cefurow" data-cefu="${u.id}">
+    <span class="mnum">${i + 1}</span>
+    <input class="mcode" data-cefuf="${u.id}|codigo" value="${esc(u.codigo || '')}" placeholder="Código (ex.: UFCD 6655)" aria-label="Código">
+    <input class="mname" data-cefuf="${u.id}|designacao" value="${esc(u.designacao || '')}" placeholder="Designação da unidade" aria-label="Designação">
+    <input class="mcode" style="max-width:110px" data-cefuf="${u.id}|anoFormacao" value="${esc(u.anoFormacao || '')}" placeholder="Ano form." aria-label="Ano de formação">
+    <input class="mcode" style="max-width:90px" data-cefuf="${u.id}|cargaHoraria" value="${esc(u.cargaHoraria || '')}" placeholder="Horas" aria-label="Carga horária">
+    <input type="date" class="mcode" style="max-width:150px" data-cefuf="${u.id}|dataPrevista" value="${esc(u.dataPrevista || '')}" aria-label="Data prevista" title="Data prevista">
+    <input type="date" class="mcode" style="max-width:150px" data-cefuf="${u.id}|dataEfetiva" value="${esc(u.dataEfetiva || '')}" aria-label="Data efetiva" title="Data efetiva de conclusão">
+    <select class="mcode" style="max-width:150px" data-cefuf="${u.id}|estado" aria-label="Estado">${CEF_UNIDADE_ESTADOS.map(([k, l]) => `<option value="${k}" ${u.estado === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+    <button class="btn xs" data-cefu-notas="${u.id}" title="Classificações individuais">${ic('grid')}Notas</button>
+    <button class="btn xs icon" data-cefu-detalhes="${u.id}" aria-label="Observações" title="Observações">${ic('pen')}</button>
+    <button class="btn xs icon danger" data-del-cefu="${u.id}" aria-label="Eliminar unidade">${ic('trash')}</button>
+  </div>`).join('')}</div>
+  <div class="btnrow left"><button class="btn sm" data-add-cefu>${ic('plus')}Acrescentar unidade</button></div>`;
+}
+function cefUnidadeObsDialog(c, u) {
+  modal({
+    title: 'Observações — ' + cefUnidadeNome(u), body: `<div class="fgrid"><label class="f wide">Observações<textarea id="cefuObs" rows="4">${esc(u.observacoes || '')}</textarea></label></div>`,
+    actions: [{ label: 'Cancelar', run: () => {} }, { label: 'Guardar', kind: 'primary', run: () => { u.observacoes = $('#cefuObs').value.trim(); changed(); toast('Observações guardadas.'); } }],
+  });
+}
+/** Grelha de classificações individuais de uma unidade (um aluno por linha), com avanço sequencial por Enter — tal como nas sessões de recuperação do ensino profissional (Etapa 8.1), mas usando sempre a escala própria desta turma CEF, nunca a escala do ensino profissional. */
+function cefUnidadeNotasDialog(c, u) {
+  const studs = activeStudents(c).slice().sort((x, y) => x.name.localeCompare(y.name, 'pt'));
+  u.notas ||= {};
+  const max = isBasic(c) ? 100 : 20;
+  const body = `<p class="hint">${esc(cefUnidadeNome(u))} · ${scaleText(c)}</p>
+    <div class="dlist">${studs.map((s, i) => { const n = u.notas[s.id] || {}; return `<div class="drow"><span style="min-width:160px">${esc(s.name)}</span>
+      <input data-cefu-nota="${s.id}" data-seq="${i}" value="${isNum(n.valor) ? n.valor : ''}" inputmode="decimal" placeholder="—" style="max-width:90px" aria-label="Classificação de ${esc(s.name)}">
+      <input data-cefu-notaobs="${s.id}" value="${esc(n.observacoes || '')}" placeholder="Observações" aria-label="Observações de ${esc(s.name)}"></div>`; }).join('')}</div>`;
+  modal({
+    title: 'Classificações individuais', wide: true, body,
+    actions: [{ label: 'Fechar', run: () => {} }, { label: 'Guardar', kind: 'primary', run: () => {
+      studs.forEach(s => {
+        const v = $(`[data-cefu-nota="${s.id}"]`)?.value?.trim(); const obs = $(`[data-cefu-notaobs="${s.id}"]`)?.value?.trim() || '';
+        const num = v === '' ? null : parseNum(v);
+        if (v !== '' && (!isNum(num) || num < 0 || num > max)) return mErr(`Classificação de ${s.name} tem de estar entre 0 e ${max}.`);
+        u.notas[s.id] = { valor: num, observacoes: obs, data: todayISO() };
+      });
+      changed(); render(); toast('Classificações guardadas.');
+    } }],
+    onOpen: () => { $$('[data-cefu-nota]').forEach(inp => inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const next = $(`[data-seq="${Number(inp.dataset.seq) + 1}"]`); next ? next.focus() : inp.blur(); } })); },
+  });
+}
+function cefUnidadesIndicadoresHTML(c) {
+  const I = cefUnidadesIndicadores(c);
+  const card = (n, label) => `<div class="recupcard"><b>${n}</b><span>${label}</span></div>`;
+  return `<div class="recupcards">${card(I.previstas, 'Unidades previstas')}${card(I.concluidas, 'Unidades concluídas')}${card(I.emAtraso, 'Unidades em atraso')}${card(I.recupAgendadas, 'Recuperações agendadas')}${card(I.recupPendentes, 'Alunos com recuperações pendentes')}</div>`;
+}
+function cefUnidadesHTML(c) {
+  const n = activeStudents(c).length;
+  if (!n) return `<div class="empty sm"><p>Adicione alunos à turma para gerir as unidades de formação.</p></div>`;
+  return `<div class="phead"><div><h2 style="margin:0">Unidades de formação</h2><p>Organização modular da componente ${esc(COMPONENTE_FORMACAO_LABEL[c.componenteFormacao] || '')}, de acordo com o referencial do curso. Nunca é usada a fórmula de aprovação do ensino profissional — as classificações seguem sempre a escala desta turma.</p></div></div>
+    ${cefUnidadesIndicadoresHTML(c)}
+    ${cefUnidadesCatalogoHTML(c)}`;
+}
+
 // ---------------------------------------------------------------- CIF/CFD — Classificação Interna Final / Final da Disciplina (secundário regular, ensino científico-humanístico)
 const cifElegivel = c => FEATURE_SCOPE.cifExames(c);
 const PERCURSO_DURACOES = [['anual', 'Anual (1 ano)', 1], ['bienal', 'Bienal (2 anos)', 2], ['trienal', 'Trienal (3 anos)', 3]];
@@ -3301,18 +3427,20 @@ function classHTML() {
   const c = cur(); if (view.term >= terms(c).length) view.term = 0;
   const prof = isProf(c);
   const cef = modalidadeOf(c) === 'cef';
+  const cifU = FEATURE_SCOPE.cefUnidades(c);
   const cif = cifElegivel(c);
   const tabGroups = [
     [['momentos', 'Momentos de avaliação', 'test'], ...(prof ? [] : [['pauta', 'Pauta do período', 'grid']]),
       ...(cif ? [['cif', 'CIF e Exames', 'cap']] : []),
       ...(prof ? [['grelha', 'Grelha final · Profissional', 'excel']] : isBasic(c) ? [['grelha', 'Grelha final · ' + cic(c), 'excel']] : []),
       ...(prof ? [['modulosAtraso', 'Módulos em atraso', 'sliders']] : []),
+      ...(cifU ? [['cefUnidades', 'Unidades', 'sliders']] : []),
       ...(cef ? [['recuperacoes', 'Recuperações', 'sync']] : [])],
     [['sinteses', 'Sínteses', 'text'], ['balanco', 'Balanço', 'chart'], ['evolucao', 'Evolução', 'spark']],
     [['aulas', 'PDA', 'calendar'], ['faltas', 'Faltas', 'x'], ['alunos', 'Alunos', 'users']],
   ];
   const tabs = tabGroups.flat();
-  if ((view.tab === 'pauta' && prof) || (view.tab === 'grelha' && !prof && !isBasic(c)) || (view.tab === 'recuperacoes' && !cef) || (view.tab === 'cif' && !cif) || (view.tab === 'modulosAtraso' && !prof)) view.tab = 'momentos';
+  if ((view.tab === 'pauta' && prof) || (view.tab === 'grelha' && !prof && !isBasic(c)) || (view.tab === 'recuperacoes' && !cef) || (view.tab === 'cif' && !cif) || (view.tab === 'modulosAtraso' && !prof) || (view.tab === 'cefUnidades' && !cifU)) view.tab = 'momentos';
   const n = activeStudents(c).length; const ws = weightSum(c);
   const warn = !n ? `<div class="alert">${ic('users')}<span><b>Falta a lista de alunos.</b> Cole os nomes ou importe um ficheiro Word, Excel ou PDF.</span><button class="btn primary sm" data-tab="alunos">Adicionar alunos</button></div>`
     : Math.abs(ws - 100) > 0.01 ? `<div class="alert">${ic('sliders')}<span><b>Os pesos dos domínios somam ${fmtMax(ws)}%.</b> Têm de somar 100%.</span><button class="btn primary sm" data-tab="config">Corrigir pesos</button></div>` : '';
@@ -3328,12 +3456,15 @@ function classHTML() {
   else if (view.tab === 'alunos') body = studentsHTML(c);
   else if (view.tab === 'recuperacoes') body = cef ? recuperacoesHTML(c) : momentsHTML(c);
   else if (view.tab === 'modulosAtraso') body = prof ? modulosAtrasoTurmaHTML(c) : momentsHTML(c);
+  else if (view.tab === 'cefUnidades') body = cifU ? cefUnidadesHTML(c) : momentsHTML(c);
   else if (view.tab === 'cif') body = cif ? cifHTML(c) : momentsHTML(c);
   else body = configHTML(c);
   const modWarn = prof && n && !(c.modules || []).length ? `<div class="alert">${ic('sliders')}<span><b>Falta indicar os módulos/UFCD da disciplina.</b> Cada momento de avaliação pertence a um módulo ou UFCD.</span><button class="btn primary sm" data-tab="config">Indicar módulos/UFCD</button></div>` : '';
   const prox = proximoTeste(c); const diasProx = prox ? diasAte(prox.data) : null;
   const proxTxt = prox ? `<span class="ctag" style="background:var(--pen3);color:var(--pen2)">${ic('test')}${diasProx === 0 ? 'Teste hoje' : diasProx === 1 ? 'Teste amanhã' : `Faltam ${diasProx} dias para o teste`}: ${esc(prox.nome)}</span>` : '';
+  const cefIdHTML = cef ? cefIdentificacaoHTML(c) : '';
   return `<section class="chead"><div class="cheadhero"><div><div class="ctitle"><h1>${esc(c.name)}</h1></div>
+    ${cefIdHTML}
     <div class="cmeta" style="margin-top:10px"><span class="ctag">${esc(LEVEL_LABEL[c.level] || LEVEL_LABEL.secundario)}</span><span>${esc(c.subject)}</span><span>${ic('users')}${n} aluno${n === 1 ? '' : 's'}</span><span>${esc(c.year)}</span>${proxTxt}</div>
     <div class="herobar"></div></div>${HEROART}</div>
     ${view.tab === 'sinteses' || view.tab === 'balanco' ? termTabs(c) : prof ? (view.tab === 'momentos' ? modTabs(c) : '') : (view.tab === 'momentos' || view.tab === 'pauta' || view.tab === 'grelha') ? termTabs(c) : ''}</section>
@@ -4901,7 +5032,8 @@ function configHTML(c) {
       ${modal_ === 'profissional' ? `<label class="f">Ano de escolaridade<input data-cfg="anoEscolaridade" value="${esc(c.anoEscolaridade || '')}" placeholder="Ex.: 10.º, 11.º, 12.º"></label>` : ''}
       ${modal_ === 'cef' ? `<label class="f">Tipologia do CEF<select data-cfg="cefTipo">${CEF_TIPOLOGIAS.map(t => `<option ${c.cefTipo === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
       <label class="f">Duração do curso<input data-cfg="duracaoCurso" value="${esc(c.duracaoCurso || '')}" placeholder="Ex.: 1 ano, 1050 horas"></label>
-      <label class="f wide">Componente de formação<select data-cfg="componenteFormacao">${COMPONENTES_FORMACAO.map(([k, l]) => `<option value="${k}" ${(c.componenteFormacao || 'sociocultural') === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><small class="hint">${esc(componenteHint(c.componenteFormacao || 'sociocultural'))}</small></label>` : ''}
+      <label class="f wide">Componente de formação<select data-cfg="componenteFormacao">${COMPONENTES_FORMACAO.map(([k, l]) => `<option value="${k}" ${(c.componenteFormacao || 'sociocultural') === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><small class="hint">${esc(componenteHint(c.componenteFormacao || 'sociocultural'))}</small></label>
+      ${['sociocultural', 'cientifica'].includes(c.componenteFormacao || 'sociocultural') ? `<label class="f check wide"><input type="checkbox" data-cfg="cefModular" ${c.cefModular ? 'checked' : ''}><span>Esta disciplina tem organização modular (UFCD/UC)<small>Ative apenas quando o programa da disciplina o previr — não é o caso mais comum em Português, Matemática, etc.</small></span></label>` : ''}` : ''}
     </div></section>
   ${cifElegivel(c) ? (() => { const p = percursoOf(c); return `<section><h2>Percurso da disciplina</h2><p class="hint">Usado para calcular a CIF/CFD, em «CIF e Exames».</p>
     <div class="fgrid">
@@ -5226,6 +5358,16 @@ function helpHTML() {
     <li>Da mesma grelha pode imprimir a folha de presenças (sem classificações) ou exportar os resultados para Excel, e cancelar a recuperação — o histórico de tentativas nunca é apagado.</li>
     <li>O calendário de Testes de cada turma mostra também as recuperações (identificação em mostarda), com um filtro para ver só testes, só recuperações, ou tudo.</li>
     <li>Na página geral encontra ainda o mapa de recuperações agendadas, a listagem de alunos por módulo e o relatório de pendências dos finalistas, todos com impressão e exportação para Excel.</li>
+  </ol>
+  </div></details>
+  <details class="helpacc" id="passo-cef-componentes"><summary><b class="accnum">31</b><span class="acctitle">Cursos CEF — componentes de formação e unidades</span></summary><div class="accbody">
+  <ol class="steps">
+    <li>Em «Editar turma», a componente de formação escolhida (sociocultural, científica, tecnológica ou prática) adapta automaticamente o que a turma mostra. Nas componentes sociocultural e científica, a disciplina continua a avaliar-se normalmente por domínios e ponderações — não é pedido a disciplinas como Português ou Matemática que criem UFCD.</li>
+    <li>Na componente tecnológica surge sempre, e nas componentes sociocultural/científica só se ativar a opção «organização modular (UFCD/UC)» (quando o programa o preveja), um novo separador «Unidades», onde regista código, designação, ano de formação, carga horária, datas previstas e efetivas, estado e observações de cada unidade, além das classificações individuais de cada aluno — sempre na escala própria desta turma, nunca na escala do ensino profissional.</li>
+    <li>Apagar uma unidade pede sempre confirmação explícita, avisando quantas classificações e recuperações ficam afetadas; nada é apagado por engano.</li>
+    <li>No separador «Recuperações», já existente nas turmas CEF, pode associar opcionalmente uma recuperação a uma unidade de formação. Ao validar essa recuperação como concluída com aproveitamento, o estado da unidade atualiza-se automaticamente — só depois dessa confirmação explícita do professor.</li>
+    <li>O separador «Unidades» mostra também cinco indicadores — unidades previstas, concluídas, em atraso, recuperações agendadas e alunos com recuperações pendentes. Uma unidade só conta como «em atraso» se já devia ter sido lecionada e ainda não foi concluída nem dispensada — nunca por ter uma nota em branco.</li>
+    <li>O cabeçalho de uma turma CEF mostra sempre uma identificação discreta (tipologia, disciplina ou curso, componente, ano de formação e número de unidades), em azul-petróleo, sem criar nenhuma entrada nova permanente na barra lateral.</li>
   </ol>
   </div></details>
   </section>
@@ -5830,7 +5972,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.24';
+const PAUTA_VERSAO = '5.25';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -6042,6 +6184,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Etapa 8.2 — Cursos CEF por componente de formação: a componente já existente (sociocultural, científica, tecnológica ou prática) passa a adaptar o que a turma mostra — sociocultural/científica continuam a avaliar-se por domínios, sem obrigar a criar UFCD; a tecnológica (ou a sociocultural/científica com organização modular explicitamente ativada) ganha um novo separador «Unidades», com código, designação, ano de formação, carga horária, datas previstas/efetivas, estado, observações e classificações individuais — sempre na escala própria da turma, nunca na fórmula do ensino profissional. Eliminar uma unidade pede sempre confirmação explícita. O separador «Recuperações» (já existente nas turmas CEF) passa a poder associar-se a uma unidade: validar essa recuperação como concluída com aproveitamento atualiza o estado da unidade, só após confirmação explícita do professor. Novo painel de indicadores (unidades previstas, concluídas, em atraso, recuperações agendadas e pendentes), nunca contabilizando como atraso uma unidade ainda não lecionada ou uma nota em branco. Identificação discreta em azul-petróleo no cabeçalho das turmas CEF, sem novas entradas na barra lateral. Ainda não implementada a gestão da formação em contexto de trabalho (componente prática/FCT).',
   'Etapa 8.1 — Conclusão do ensino profissional: recuperações conjuntas entre turmas (assistente de 3 passos, com deteção de módulos/UFCD compatíveis — nunca só pelo número — e de sobreposições de horário com testes ou outras recuperações); grelha de sessão para marcar presenças, lançar classificações pelo teclado, gravar incompleto e retomar depois, com validação explícita que nunca inventa uma classificação nem transforma uma falta em zero; as recuperações passam a aparecer no calendário de Testes de cada turma (com filtro Testes/Recuperações) e numa lista de próximas recuperações na página geral. Novos documentos: listagem de alunos por módulo, mapa de recuperações agendadas, folha de presenças, relatório de resultados da recuperação e relatório de pendências dos finalistas — todos com impressão e exportação para Excel. Ainda não implementados: unificação automática com os cursos CEF, controlo de carga horária, FCT e PAP.',
   'Etapa 3.1 — Modalidade de ensino: nova secção permanente na barra lateral, sempre visível em qualquer página, com todas as modalidades (Todas, Ensino Regular — com Básico e Secundário como subopções —, Ensino Profissional e Cursos CEF), incluindo as que ainda não têm turmas (mostrando 0), mesmo na versão experimental. A modalidade escolhida filtra, de forma coerente, as turmas da barra lateral e do Início e as funcionalidades específicas (como «Módulos em atraso»); nunca altera classificações, configurações ou modalidades das turmas. Uma modalidade sem turmas mostra uma página de acolhimento com um botão para criar logo a primeira turma dessa modalidade, já pré-selecionada no assistente. A modalidade escolhida e o estado da secção ficam guardados neste computador. Substitui o antigo filtro de turmas da página inicial, agora redundante.',
   'Etapa 8 — Módulos em atraso (ensino profissional): nova área, na barra lateral e em cada turma profissional, que acompanha o estado de cada módulo/UFCD (por iniciar, em lecionação, aguarda avaliação, por recuperar, recuperação agendada, a aguardar resultado, concluído ou a verificar), reutilizando inteiramente a avaliação modular já existente. Permite recuperar automaticamente módulos em atraso de turmas anteriores (sempre por número de processo, disciplina e referencial, nunca só pelo nome, sempre com pré-visualização) ou colar/importar uma lista; criar recuperações individuais ou coletivas com várias tentativas e histórico preservado; validar a conclusão com confirmação explícita, sem nunca inventar classificações; ficha individual do aluno com linha cronológica, impressão em A4 e filtro de finalistas. Ainda não incluídos nesta etapa: recuperação conjunta entre turmas, integração com o calendário de Testes e unificação com os cursos CEF.',
@@ -7039,6 +7182,7 @@ document.addEventListener('change', async e => {
   if (t.dataset.cfg) {
     const k = t.dataset.cfg;
     if (k === 'cumulative') c.cumulative = t.checked;
+    else if (k === 'cefModular') { c.cefModular = t.checked; if (t.checked) c.cefUnidades ||= []; }
     else if (k === 'writingModel') c.writing = { ...(c.writing || {}), model: t.value };
     else if (k === 'writingGenre') c.writing = { ...(c.writing || {}), genre: t.value };
     else if (k === 'regime') { if (t.value === 'semestres' && c.moments.some(m => m.term > 1)) { t.value = c.regime; return toast('Há momentos no 3.º período: mude-os de período antes.'); } c.regime = t.value; }
@@ -8276,6 +8420,11 @@ document.addEventListener('click', async e => {
   if (t.closest('[data-paste-modules]')) return pasteModulesDialog(c);
   if ((el = t.closest('[data-mmove]'))) { const [id, d] = el.dataset.mmove.split('|'); const i = c.modules.findIndex(x => x.id === id); const j = i + Number(d); if (j < 0 || j >= c.modules.length) return; [c.modules[i], c.modules[j]] = [c.modules[j], c.modules[i]]; changed(); return render(); }
   if ((el = t.closest('[data-del-module]'))) { const md = c.modules.find(x => x.id === el.dataset.delModule); if (c.moments.some(m => m.moduleId === md.id)) return toast('Este módulo tem momentos de avaliação. Mude-os de módulo (ou apague-os) primeiro.', 4500); if (c.modFinals?.[md.id] && Object.keys(c.modFinals[md.id]).length && !(await confirmBox('Apagar ' + esc(modName(md)) + '?', 'Este módulo tem classificações validadas, que também são apagadas.', 'Apagar', true))) return; c.modules = c.modules.filter(x => x !== md); if (c.modFinals) delete c.modFinals[md.id]; changed(); return render(); }
+  // Etapa 8.2 — unidades de formação CEF
+  if (t.closest('[data-add-cefu]')) { addCefUnidade(c); render(); setTimeout(() => $$('[data-cefuf$="|codigo"]').at(-1)?.focus(), 30); return; }
+  if ((el = t.closest('[data-del-cefu]'))) return delCefUnidade(c, el.dataset.delCefu);
+  if ((el = t.closest('[data-cefu-notas]'))) { const u = cefUnidadesList(c).find(x => x.id === el.dataset.cefuNotas); if (u) cefUnidadeNotasDialog(c, u); return; }
+  if ((el = t.closest('[data-cefu-detalhes]'))) { const u = cefUnidadesList(c).find(x => x.id === el.dataset.cefuDetalhes); if (u) cefUnidadeObsDialog(c, u); return; }
 });
 document.addEventListener('input', e => {
   const t = e.target; const c = cur(); if (!c) return;
@@ -8283,12 +8432,14 @@ document.addEventListener('input', e => {
   if (t.dataset.mcode) { md(t.dataset.mcode).code = t.value; changed(); return; }
   if (t.dataset.mname) { md(t.dataset.mname).name = t.value; changed(); return; }
   if (t.dataset.mhours) { md(t.dataset.mhours).hours = t.value.trim(); changed(); return; }
+  if (t.dataset.cefuf) { const [uidu, campo] = t.dataset.cefuf.split('|'); const u = cefUnidadesList(c).find(x => x.id === uidu); if (u && campo !== 'estado') { u[campo] = t.value.trim ? t.value.trim() : t.value; changed(); } return; }
 });
 document.addEventListener('change', e => {
   const t = e.target; const c = cur(); if (!c) return;
   if (t.dataset.gmod !== undefined && t.tagName === 'SELECT') { view.gmod = t.value; return render(); }
   if (t.dataset.mf) { const v = t.value === '' ? null : Number(t.value); const r = modStatus(c, c.students.find(x => x.id === t.dataset.mf), view.gmod); setModFinal(c, view.gmod, t.dataset.mf, v, v !== null && v === r.prop ? 'validar' : 'ajuste'); changed(); return render(); }
   if (t.dataset.modmin !== undefined) { const v = parseNum(t.value); if (!Number.isFinite(v) || v < 0 || v > 20) { t.value = modMin(c); return toast('Escreva um valor entre 0 e 20.'); } c.modMin = v; changed(); return; }
+  if (t.dataset.cefuf && t.dataset.cefuf.endsWith('|estado')) { const [uidu] = t.dataset.cefuf.split('|'); const u = cefUnidadesList(c).find(x => x.id === uidu); if (u) { u.estado = t.value; changed(); render(); } return; }
 });
 
 // =====================================================================================
