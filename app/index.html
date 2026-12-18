@@ -7263,7 +7263,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.32';
+const PAUTA_VERSAO = '5.33';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -7320,10 +7320,64 @@ if (location.protocol === 'file:' || LOCAL) {
     // e nunca mais vê versões seguintes enquanto a página não for fechada e reaberta.
     delete window.PAUTA_LATEST;
     const s = document.createElement('script'); s.src = PAUTA_ONLINE + 'latest.js?t=' + Date.now();
-    s.onload = () => { window.PAUTA_LATEST ? resolve(window.PAUTA_LATEST) : reject(new Error('sem dados')); s.remove(); };
-    s.onerror = () => { reject(new Error('falhou')); s.remove(); };
+    const to = setTimeout(() => { reject(erroAtualizacao('internet', 'demorou a responder')); s.remove(); }, 15000);
+    s.onload = () => { clearTimeout(to); window.PAUTA_LATEST ? resolve(window.PAUTA_LATEST) : reject(erroAtualizacao('internet', 'sem dados')); s.remove(); };
+    s.onerror = () => { clearTimeout(to); reject(erroAtualizacao('internet', 'falhou')); s.remove(); };
     document.head.appendChild(s);
   });
+  // O campo «html» do latest.js é, desde a v4.51, texto simples (HTML escapado em JSON) — formato que os
+  // atualizadores de todas as versões já publicadas sabem interpretar diretamente. Por segurança, este
+  // descodificador também aceita o mesmo conteúdo em Base64 (UTF-8), caso uma publicação futura o exija.
+  function decodificarHtmlAtualizacao(raw) {
+    if (!raw || typeof raw !== 'string') return null;
+    if (raw.includes('PAUTA_VERSAO') && raw.trimStart().slice(0, 1) === '<') return raw;
+    try {
+      const bin = atob(raw);
+      const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+      const txt = new TextDecoder('utf-8').decode(bytes);
+      if (txt.includes('PAUTA_VERSAO') && txt.trimStart().slice(0, 1) === '<') return txt;
+    } catch (e) { /* não era Base64 — cai para a verificação seguinte */ }
+    return raw.includes('PAUTA_VERSAO') && raw.trimStart().slice(0, 1) === '<' ? raw : null;
+  }
+  // Erros tipificados: cada etapa da atualização lança um erro com um código próprio, para a mensagem
+  // mostrada ao utilizador distinguir a causa real em vez de atribuir tudo à ligação à Internet.
+  function erroAtualizacao(codigo, detalhe) { const e = new Error(detalhe || codigo); e.codigoPauta = codigo; return e; }
+  const MENSAGENS_ERRO_ATUALIZACAO = {
+    internet: 'Não foi possível ligar à Internet para descarregar a atualização.',
+    ficheiro: 'O ficheiro de atualização descarregado está corrompido ou incompleto.',
+    autorizacao: 'A PAUTA não tem autorização para escrever na pen. Volte a escolher a pasta da PAUTA na pen.',
+    pen: 'Não foi possível aceder à pen (verifique se está ligada e não foi removida).',
+    gravacao: 'Não foi possível gravar o ficheiro atualizado na pen.',
+    validacao: 'A versão descarregada não corresponde à versão anunciada; a atualização foi cancelada por segurança.',
+    generico: 'Não foi possível atualizar agora. Tente mais tarde.',
+  };
+  // Área única de notificação de atualização — substitui o conteúdo consoante o estado, em vez de empilhar
+  // avisos sobrepostos (o aviso de versão nova e a mensagem de erro já não aparecem um por cima do outro).
+  function notificacaoAtualizacao(estado, opts = {}) {
+    let d = $('#novaVersao');
+    if (!d) {
+      d = document.createElement('div'); d.id = 'novaVersao';
+      d.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center;padding:12px 14px 12px 18px;border-radius:12px;background:var(--ink,#163a32);color:#fff;box-shadow:0 10px 30px #17211d66;max-width:calc(100vw - 32px)';
+      document.body.appendChild(d);
+    }
+    if (estado === 'disponivel') {
+      d.innerHTML = `<span><b>Há uma versão nova da PAUTA${opts.v ? ' (' + esc(opts.v) + ')' : ''}.</b> Os seus dados não mudam.</span><button class="btn sm" id="nvGo" style="background:#ff6a1a;border-color:#ff6a1a;color:#fff">Atualizar a PAUTA da pen</button>`;
+      $('#nvGo').onclick = atualizarPen;
+      const nb = $('#btnNovaVersao'); if (nb) { nb.hidden = false; nb.disabled = false; nb.onclick = atualizarPen; }
+    } else if (estado === 'descarregando') {
+      d.innerHTML = `<span>${ic('sync')} A descarregar atualização…</span>`;
+    } else if (estado === 'instalando') {
+      d.innerHTML = `<span>${ic('sync')} A instalar atualização…</span>`;
+    } else if (estado === 'concluida') {
+      d.innerHTML = `<span>${ic('check')} Atualização concluída.</span>`;
+    } else if (estado === 'erro') {
+      const msg = MENSAGENS_ERRO_ATUALIZACAO[opts.codigo] || MENSAGENS_ERRO_ATUALIZACAO.generico;
+      d.innerHTML = `<span>${esc(msg)}</span><div class="btnrow" style="gap:8px"><button class="btn sm" id="nvRetry" style="background:#ff6a1a;border-color:#ff6a1a;color:#fff">Tentar novamente</button><button class="btn sm" id="nvClose">Fechar</button></div>`;
+      $('#nvRetry').onclick = atualizarPen;
+      $('#nvClose').onclick = () => d.remove();
+    }
+    return d;
+  }
   const avisoPen = async () => {
     // Não confiamos só em navigator.onLine: em alguns computadores (sobretudo com o ícone PAUTA.exe) este
     // valor fica errado (diz "offline" mesmo com Internet), e isso impedia este aviso de aparecer. Tentamos
@@ -7331,37 +7385,52 @@ if (location.protocol === 'file:' || LOCAL) {
     if ($('#novaVersao')) return;
     let v = null; try { v = (await carregarLatest()).versao; } catch (e) { return; }
     if (!v || !maisNova(v, PAUTA_VERSAO)) return;
-    const d = document.createElement('div'); d.id = 'novaVersao';
-    d.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 18px;border-radius:12px;background:var(--ink,#163a32);color:#fff;box-shadow:0 10px 30px #17211d66;max-width:calc(100vw - 32px)';
-    d.innerHTML = `<span><b>Há uma versão nova da PAUTA (${esc(v)}).</b> Os seus dados não mudam.</span><button class="btn sm" id="nvGo" style="background:#ff6a1a;border-color:#ff6a1a;color:#fff">Atualizar a PAUTA da pen</button>`;
-    document.body.appendChild(d);
-    $('#nvGo').onclick = atualizarPen;
-    const nb = $('#btnNovaVersao'); if (nb) { nb.hidden = false; nb.disabled = false; nb.onclick = atualizarPen; }
+    notificacaoAtualizacao('disponivel', { v });
   };
   async function atualizarPen() {
-    const b = this instanceof HTMLElement ? this : ($('#nvGo') || $('#btnNovaVersao'));
-    b.disabled = true; b.textContent = 'A descarregar…';
+    const b = this instanceof HTMLElement ? this : null;
+    if (b) { b.disabled = true; b.textContent = 'A descarregar…'; }
+    notificacaoAtualizacao('descarregando');
     try {
-      const html = (await carregarLatest()).html;
-      if (!html || html.length < 500000 || !html.includes('PAUTA_VERSAO')) throw new Error('download');
+      let latest; try { latest = await carregarLatest(); } catch (e) { throw e.codigoPauta ? e : erroAtualizacao('internet'); }
+      const v = latest.versao;
+      const html = decodificarHtmlAtualizacao(latest.html);
+      if (!html || html.length < 500000) throw erroAtualizacao('ficheiro', 'html inválido ou incompleto');
+      // Verificação de que o conteúdo descarregado corresponde mesmo à versão anunciada — antes de escrever
+      // fosse o que fosse na pen. Se não corresponder, a atualização é cancelada e a versão instalada
+      // mantém-se intacta e a funcionar.
+      if (v && !html.includes("PAUTA_VERSAO = '" + v + "'") && !html.includes('PAUTA_VERSAO = "' + v + '"')) throw erroAtualizacao('validacao');
       // A pasta da PAUTA na pen: a mesma onde estão os dados, se lá estiver o PAUTA.html; senão, pergunta.
       let dir = null;
       if (APP.folder) { try { await APP.folder.dir.getFileHandle('PAUTA.html'); dir = APP.folder.dir; } catch (e) { } }
       if (!dir && APP.folder) { try { const r = await APP.folder.dir.getDirectoryHandle('recursos'); await r.getFileHandle('PAUTA.html'); dir = r; } catch (e) { } }
       if (!dir) {
         toast('Escolha a pasta da PAUTA na pen.', 6000);
-        try { dir = await showDirectoryPicker({ id: 'pauta-dados', mode: 'readwrite' }); } catch (e) { b.disabled = false; b.textContent = 'Atualizar a PAUTA da pen'; return; }
+        try { dir = await showDirectoryPicker({ id: 'pauta-dados', mode: 'readwrite' }); }
+        catch (e) { if (b) { b.disabled = false; b.textContent = 'Atualizar a PAUTA da pen'; } $('#novaVersao')?.remove(); return; } // o utilizador cancelou a escolha da pasta — não é um erro a mostrar
         try { await dir.getFileHandle('PAUTA.html'); } catch (e) { try { const r = await dir.getDirectoryHandle('recursos'); await r.getFileHandle('PAUTA.html'); dir = r; } catch (e2) { dir = null; } }
-        if (!dir) { b.disabled = false; b.textContent = 'Atualizar a PAUTA da pen'; return toast('Essa pasta não tem o ficheiro PAUTA.html. Escolha a pasta da PAUTA na pen.', 6000); }
+        if (!dir) { if (b) { b.disabled = false; b.textContent = 'Atualizar a PAUTA da pen'; } return toast('Essa pasta não tem o ficheiro PAUTA.html. Escolha a pasta da PAUTA na pen.', 6000); }
       }
-      b.textContent = 'A atualizar…';
-      clearTimeout(saveTimer); try { await persist(); } catch (e) { }
-      await writeFolderFileText(dir, 'PAUTA.html', html);
+      if (b) b.textContent = 'A atualizar…';
+      notificacaoAtualizacao('instalando');
+      clearTimeout(saveTimer);
+      try { await persist(); } catch (e) { throw erroAtualizacao('gravacao', 'não foi possível gravar os dados pendentes antes de atualizar'); }
+      try {
+        await writeFolderFileText(dir, 'PAUTA.html', html);
+      } catch (e) {
+        if (e && (e.name === 'NotAllowedError')) throw erroAtualizacao('autorizacao');
+        if (e && (e.name === 'NotFoundError' || e.name === 'InvalidStateError')) throw erroAtualizacao('pen');
+        throw erroAtualizacao('gravacao');
+      }
       // O ícone da PAUTA (PAUTA.exe, com o logótipo): abre a PAUTA sem pedir pastas. Vai para a pasta principal da PAUTA.
       if (!LOCAL) { try { const exe = await (await fetch(PAUTA_ONLINE + 'PAUTA.exe?t=' + Date.now(), { cache: 'no-store' })).blob(); if (exe.size > 500000) { const root = APP.folder?.dir || dir; const h = await root.getFileHandle('PAUTA.exe', { create: true }); const w = await h.createWritable({ keepExistingData: false }); await w.write(exe); await w.close(); } } catch (e) { } }
       if (APP.key && !APP.demo) { try { await idbPut('pendingUnlock', { key: APP.key, exp: Date.now() + 20000 }); } catch (e) { } }
+      notificacaoAtualizacao('concluida');
       location.reload();
-    } catch (e) { b.disabled = false; b.textContent = 'Atualizar a PAUTA da pen'; toast('Não foi possível atualizar agora (sem Internet?). Tente mais tarde.', 5000); }
+    } catch (e) {
+      if (b) { b.disabled = false; b.textContent = 'Atualizar a PAUTA da pen'; }
+      notificacaoAtualizacao('erro', { codigo: e && e.codigoPauta || 'generico' });
+    }
   }
   setTimeout(avisoPen, 4000); setInterval(avisoPen, 30 * 60 * 1000); window.addEventListener('online', avisoPen);
 }
@@ -7475,6 +7544,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Correção prioritária (10.2.2) — atualização automática da PAUTA na pen: o ficheiro remoto latest.js estava a disponibilizar o conteúdo da nova versão codificado de um modo que o atualizador não conseguia interpretar, pelo que a atualização falhava sempre, mesmo detetando corretamente a versão nova (mensagem «Não foi possível atualizar agora»). Corrigido na publicação (o ficheiro remoto volta ao formato de texto simples, compatível com todas as versões já instaladas, incluindo pens que ainda não tinham conseguido atualizar) e no atualizador, que passa também a aceitar esse conteúdo nos dois formatos possíveis, com descodificação correta de acentos. A atualização confirma agora que a versão descarregada corresponde mesmo à anunciada antes de substituir qualquer ficheiro, mantendo a versão anterior a funcionar caso algo falhe, e os avisos («versão nova», «a descarregar», «a instalar», «concluída» ou erro) deixam de se sobrepor, surgindo agora numa única área que se vai atualizando, com mensagens distintas consoante a causa real (sem Internet, ficheiro inválido, sem autorização para escrever na pen, pen indisponível, falha de gravação ou falha de validação) e botões «Tentar novamente»/«Fechar» em caso de erro.',
   'Etapa 10.2.1 — Conclusão dos Apoios e da Sala de estudo: um único botão «Relatórios», acessível em qualquer separador dos Apoios ou da Sala de estudo, substitui os antigos botões avulsos de impressão e dá acesso aos sete documentos pedidos (registo de presenças por sessão, histórico de sessões, relatório individual do aluno, relatório por turma, balanço por período/semestre, balanço anual e relatório global da Sala de estudo), cada um com filtros de data, turma ou aluno, e com escolha entre impressão em A4 ou exportação para Excel. O relatório individual do aluno inclui, nos Apoios, as datas de ausência respeitando o período de inscrição, e na Sala de estudo preserva a natureza facultativa da frequência. Os balanços indicam sessões realizadas, consideradas e excluídas (com a respetiva finalidade), total de presenças, alunos diferentes, média e participação mínima/máxima, com ordenação alfabética ou por frequência. A grelha de alunos foi revista para privilegiar a legibilidade (duas colunas em portáteis, até quatro apenas quando a largura permite), evitando colunas em excesso. A pesquisa rápida da Sala de estudo passa a procurar também pelo número do aluno e por combinações de palavras em qualquer ordem (ex.: «costa ana»).',
   'Correção na Sala de estudo (10.2): a marcação de presenças de alunos de turmas não estava a ser guardada corretamente (o contador de turmas representadas ficava sempre a zero); corrigido.',
   'Etapa 10.2 — Reformulação funcional e visual dos Apoios e da Sala de estudo: todos os dados existentes foram preservados (a PAUTA converte automaticamente os registos antigos ao abri-los, sem perder uma única presença). Os apoios ganham um menu de opções (editar, gerir alunos, duplicar sem copiar presenças, arquivar e consultar, ou eliminar definitivamente, sempre com confirmação explícita a indicar quantos alunos e sessões são afetados) e quatro separadores internos — Presenças, Alunos, Histórico e Estatísticas. Retirar um aluno de um apoio ou da Sala de estudo deixa de apagar o seu histórico de presenças: fica apenas marcado como inativo, com data de saída, podendo ser reativado a qualquer momento; as sessões anteriores à entrada ou posteriores à saída nunca contam como falta. Permite agora mais de uma sessão no mesmo dia, distingue uma sessão realizada com ninguém presente de uma data ainda por preencher, e cada sessão pode ter a sua data corrigida ou ser eliminada a partir do novo separador Histórico. A grelha de alunos adapta-se ao espaço disponível (uma, duas ou três colunas), com toda a linha a marcar a presença e destaque verde discreto para quem está presente. A Sala de estudo ganha pesquisa rápida de alunos (ignorando maiúsculas e acentos, com a turma indicada), uma finalidade facultativa por sessão (incluindo "realização de momentos de avaliação em falta"), que pode ser excluída das estatísticas gerais, e os alunos externos passam também a poder ser retirados sem perder o seu histórico. Preservadas, sem qualquer alteração: a distinção entre a frequência obrigatória dos Apoios e a facultativa da Sala de estudo, a identidade gráfica, as imagens dos livros e a estrutura global da Ajuda.',
