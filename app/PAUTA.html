@@ -6239,7 +6239,7 @@ function pautaScreenHTML(c) {
   const basic = c.level === 'basico'; const tn = sid => c.termNotes?.[t]?.[sid] || {};
   const lockInfo = c.termLock?.[t]; const locked = !!lockInfo;
   const scaleOpts = (sel, ph) => `<option value="">${ph}</option>` + (basic ? [1, 2, 3, 4, 5] : Array.from({ length: 21 }, (_, i) => i)).map(v => `<option ${Number(sel) === v && isNum(sel) ? 'selected' : ''}>${v}</option>`).join('');
-  const compact = !!view.pautaCompact;
+  const compact = !!(view.pautaCompactByTerm && view.pautaCompactByTerm[t]);
   const head1 = `<th rowspan="2" class="n">N.º</th><th rowspan="2" class="nm">Aluno</th>` + cols.map(({ d, ms }) => `<th colspan="${d.direct || compact ? 1 : ms.length + 2}" class="dg">${esc(d.name)}<small>peso ${fmtMax(d.weight)}%</small></th>`).join('') + `<th colspan="2" class="dg fin">Proposta</th><th colspan="4" class="dg fin2">Decisão do professor</th>`;
   const head2 = cols.map(({ d, ms }) => d.direct ? `<th class="dt" title="Sem testes: escreva aqui a nota deste período">Nota${basic ? ' (%)' : ' (0–20)'}</th>` : compact ? `<th class="dt">Nota</th>` : ms.map(m => `<th class="q" title="${esc(m.name)}">${esc(shortName(m))}${m.term !== t ? `<small>${m.term + 1}.º</small>` : ''}</th>`).join('') + '<th class="dt">Média</th><th class="dt">Pond.</th>').join('') + `${basic ? '<th class="fin">%</th><th class="fin">Nível</th>' : '<th class="fin">/20</th><th class="fin">%</th>'}<th class="fin2">Autoavaliação</th><th class="fin2">${basic ? 'Nível final' : 'Classificação final'}</th><th class="fin2">Observações</th><th class="fin2"></th>`;
   const rows = students.map(s => {
@@ -7359,7 +7359,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.36';
+const PAUTA_VERSAO = '5.37';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -7640,6 +7640,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Última atualização desta fase (5.37): na pauta do período, o botão «Ver só as notas de domínio» passa a guardar a escolha por período — pode ter o 1.º período em modo compacto e o 2.º período com todos os momentos à vista, por exemplo, sem ter de andar a trocar sempre que muda de separador.',
   'Última atualização desta fase (5.36): em «Editar turma», novo botão «Converter notas diretas em momentos» — transforma as notas já escritas diretamente em domínios «Sem testes» num momento de avaliação «Só a nota de cada domínio», um por período, com os mesmos valores, e desliga «Sem testes» nesses domínios. Útil para quem começou a avaliar um domínio (ex.: um projeto) escrevendo a nota direto na pauta e quer passar a usar critérios sem perder as notas já lançadas.',
   'Última atualização desta fase (5.35): no momento de avaliação, o modo «Pergunta a pergunta» passa a chamar-se «Pergunta a pergunta / Critério a critério», para deixar claro que serve também para projetos e trabalhos, não só testes.',
   'Última atualização desta fase (5.34): Apoios — o menu de opções (⋮) deixou de ficar cortado, e passam a existir botões «Editar apoio»/«Eliminar apoio» dentro da própria página do apoio, além do menu. Botão «Relatórios» (verde institucional, com ícone de impressora) agora bem visível, logo abaixo do cabeçalho, em Apoios e Sala de estudo, acessível em qualquer separador, com rótulo dinâmico «Imprimir relatório»/«Exportar para Excel». Cabeçalhos ilustrados de todas as páginas muito mais compactos em portáteis (1366×768 e idênticos), sem distorcer as imagens nem reduzir a letra do corpo de texto. Barra lateral: o seletor de modalidade de ensino surge agora recolhido da primeira vez que se usa a PAUTA (passando a respeitar a preferência depois disso), e a filtragem por modalidade passa a aplicar-se também em Testes e na Sala de estudo. Ajuda: pesquisa corrigida — passa a ignorar acentos e maiúsculas/minúsculas, a aceitar pesquisas por várias palavras em qualquer ordem e alguns sinónimos comuns, e a caixa «Consultar por tema» passa a listar as 13 áreas da aplicação; adicionadas às sugestões de pesquisa as situações mais recentes (CIF, exames, simulador, módulos em atraso, CEF/UFCD, carga horária, reposições, recuperações conjuntas, atualização da pen). Removida uma definição antiga e já não utilizada da carga horária por turma (limpeza interna, sem qualquer efeito visível).',
@@ -8428,7 +8429,7 @@ document.addEventListener('click', async e => {
   if ((el = a('[data-djump]'))) { view.did = el.dataset.djump; return render(); }
   if ((el = a('[data-print-cards]'))) return printCards(cur(), cur().moments.find(m => m.id === el.dataset.printCards));
   if ((el = a('[data-excel-moment]'))) return excelMoment(cur(), cur().moments.find(m => m.id === el.dataset.excelMoment)).catch(err => toast('Não foi possível criar o Excel: ' + err.message));
-  if (a('[data-toggle-compact]')) { view.pautaCompact = !view.pautaCompact; return render(); }
+  if (a('[data-toggle-compact]')) { const t2 = view.term; view.pautaCompactByTerm ||= {}; view.pautaCompactByTerm[t2] = !view.pautaCompactByTerm[t2]; return render(); }
   if (a('[data-print-pauta]')) return printPauta(cur(), view.term);
   if (a('[data-excel-pauta]')) return excelPauta(cur(), view.term).catch(err => toast('Não foi possível criar o Excel: ' + err.message));
   if (a('[data-cmp-excel]')) return compareExcelClick().catch(err => toast('Não foi possível criar o Excel: ' + err.message));
