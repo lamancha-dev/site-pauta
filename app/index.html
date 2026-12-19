@@ -1304,6 +1304,32 @@ function domainTermGrade(c, s, did, t) {
   if (d?.direct) return directDomainGrade(c, s, did, t);
   return domainTermGradeFromMoments(c, s, did, t);
 }
+/** Transforma as notas já escritas diretamente (domínios «Sem testes») em momentos de avaliação «Só a nota de cada domínio»,
+ * um por período, com os mesmos valores — e desliga «Sem testes» nesses domínios. Com apply:false só calcula o resumo,
+ * sem alterar nada (para mostrar numa confirmação antes de aplicar). */
+function converterNotasDiretasEmMomentos(c, { apply } = { apply: false }) {
+  const students = activeStudents(c); const T = terms(c);
+  const diretos = c.domains.filter(d => d.direct);
+  const novosMomentos = []; const resumo = [];
+  for (let t = 0; t < T.length; t++) {
+    const domsComDados = diretos.filter(d => students.some(s => isNum(c.termNotes?.[t]?.[s.id]?.direct?.[d.id])));
+    if (!domsComDados.length) continue;
+    const scores = {}; let nAlunos = 0;
+    students.forEach(s => {
+      const row = {};
+      domsComDados.forEach(d => { const v = c.termNotes?.[t]?.[s.id]?.direct?.[d.id]; if (isNum(v)) row[d.id] = Number(v); });
+      if (Object.keys(row).length) { scores[s.id] = row; nAlunos++; }
+    });
+    novosMomentos.push({ id: uid(), name: 'Notas diretas — ' + T[t] + ' (convertido)', short: 'Dir', term: t, date: '', weight: 1, mode: 'dominios', created: Date.now(), questions: [], domainIds: domsComDados.map(d => d.id), scale: isBasic(c) ? 100 : 20, scores, rubrics: {}, absent: {} });
+    resumo.push({ termo: T[t], dominios: domsComDados.map(d => d.name), alunos: nAlunos });
+  }
+  if (apply) {
+    novosMomentos.forEach(m => c.moments.push(m));
+    const idsConvertidos = new Set(novosMomentos.flatMap(m => m.domainIds));
+    c.domains.forEach(d => { if (idsConvertidos.has(d.id)) d.direct = false; });
+  }
+  return resumo;
+}
 /** Classificação do período: média ponderada pelos pesos dos domínios com nota. */
 function finalGrade(c, s, t) {
   const parts = c.domains.filter(d => Number(d.weight) > 0).map(d => ({ d, g: domainTermGrade(c, s, d.id, t) }));
@@ -6351,7 +6377,7 @@ function configHTML(c) {
         <div class="dlist">${(d.subParams || []).map(p => `<div class="drow"><input data-dsubname="${d.id}|${p.id}" value="${esc(p.name)}" aria-label="Critério"><span class="wbox"><input data-dsubweight="${d.id}|${p.id}" value="${fmtMax(p.weight)}" inputmode="decimal" aria-label="Peso"><span>%</span></span><button class="btn xs icon" data-del-subparam="${d.id}|${p.id}" aria-label="Apagar critério">${ic('trash')}</button></div>`).join('')}</div>` : ''}
         <div class="btnrow left"><button class="btn sm" data-add-subparam="${d.id}">${ic('plus')}Acrescentar critério</button></div></div>` : ''}
       </div>`; }).join('')}</div>
-    <div class="btnrow left"><button class="btn sm" data-add-domain>${ic('plus')}Acrescentar domínio</button><button class="btn sm" data-export-grelha title="Guarda estes domínios e pesos num Excel, para partilhar com colegas">${ic('excel')}Exportar esta grelha</button><button class="btn sm primary" data-preencher-grelha title="Carrega a grelha em branco da escola (Excel) e devolve-a preenchida com as notas desta turma">${ic('upload')}Preencher grelha da escola</button></div>
+    <div class="btnrow left"><button class="btn sm" data-add-domain>${ic('plus')}Acrescentar domínio</button><button class="btn sm" data-export-grelha title="Guarda estes domínios e pesos num Excel, para partilhar com colegas">${ic('excel')}Exportar esta grelha</button><button class="btn sm primary" data-preencher-grelha title="Carrega a grelha em branco da escola (Excel) e devolve-a preenchida com as notas desta turma">${ic('upload')}Preencher grelha da escola</button>${c.domains.some(d => d.direct) ? `<button class="btn sm" data-converter-notas-diretas title="Transforma as notas já escritas diretamente em domínios «Sem testes» num momento de avaliação por período, para poder passar a usar critérios">${ic('grid')}Converter notas diretas em momentos</button>` : ''}</div>
     <p class="hint">A escola tem uma grelha própria onde tem de copiar as notas? Use <b>Preencher grelha da escola</b>: carregue o ficheiro em branco (Excel) e a PAUTA devolve-o já preenchido com as notas de cada aluno, pronto a entregar.</p></section>
   <section><h2>Conteúdos <small style="font-weight:500;color:var(--graph)">(opcional)</small></h2><p class="hint">Só para escolas em que os domínios são gerais (por exemplo Conhecimento, Comunicação…) e os conteúdos da disciplina entram dentro deles. Escreva os conteúdos separados por vírgulas, por exemplo: <i>Educação Literária, Gramática, Leitura, Escrita, Oralidade</i>. Em cada teste, cada pergunta passa a ter o seu domínio e o seu conteúdo, e o mesmo conteúdo pode contar para domínios diferentes. Se deixar em branco, nada muda.</p>
     <div class="f"><input data-conteudos value="${esc(conteudosOf(c).join(', '))}" placeholder="Educação Literária, Gramática, Leitura, Escrita, Oralidade"></div></section>
@@ -7333,7 +7359,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.35';
+const PAUTA_VERSAO = '5.36';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -7614,6 +7640,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Última atualização desta fase (5.36): em «Editar turma», novo botão «Converter notas diretas em momentos» — transforma as notas já escritas diretamente em domínios «Sem testes» num momento de avaliação «Só a nota de cada domínio», um por período, com os mesmos valores, e desliga «Sem testes» nesses domínios. Útil para quem começou a avaliar um domínio (ex.: um projeto) escrevendo a nota direto na pauta e quer passar a usar critérios sem perder as notas já lançadas.',
   'Última atualização desta fase (5.35): no momento de avaliação, o modo «Pergunta a pergunta» passa a chamar-se «Pergunta a pergunta / Critério a critério», para deixar claro que serve também para projetos e trabalhos, não só testes.',
   'Última atualização desta fase (5.34): Apoios — o menu de opções (⋮) deixou de ficar cortado, e passam a existir botões «Editar apoio»/«Eliminar apoio» dentro da própria página do apoio, além do menu. Botão «Relatórios» (verde institucional, com ícone de impressora) agora bem visível, logo abaixo do cabeçalho, em Apoios e Sala de estudo, acessível em qualquer separador, com rótulo dinâmico «Imprimir relatório»/«Exportar para Excel». Cabeçalhos ilustrados de todas as páginas muito mais compactos em portáteis (1366×768 e idênticos), sem distorcer as imagens nem reduzir a letra do corpo de texto. Barra lateral: o seletor de modalidade de ensino surge agora recolhido da primeira vez que se usa a PAUTA (passando a respeitar a preferência depois disso), e a filtragem por modalidade passa a aplicar-se também em Testes e na Sala de estudo. Ajuda: pesquisa corrigida — passa a ignorar acentos e maiúsculas/minúsculas, a aceitar pesquisas por várias palavras em qualquer ordem e alguns sinónimos comuns, e a caixa «Consultar por tema» passa a listar as 13 áreas da aplicação; adicionadas às sugestões de pesquisa as situações mais recentes (CIF, exames, simulador, módulos em atraso, CEF/UFCD, carga horária, reposições, recuperações conjuntas, atualização da pen). Removida uma definição antiga e já não utilizada da carga horária por turma (limpeza interna, sem qualquer efeito visível).',
   'Correção prioritária (10.2.2) — atualização automática da PAUTA na pen: o ficheiro remoto latest.js estava a disponibilizar o conteúdo da nova versão codificado de um modo que o atualizador não conseguia interpretar, pelo que a atualização falhava sempre, mesmo detetando corretamente a versão nova (mensagem «Não foi possível atualizar agora»). Corrigido na publicação (o ficheiro remoto volta ao formato de texto simples, compatível com todas as versões já instaladas, incluindo pens que ainda não tinham conseguido atualizar) e no atualizador, que passa também a aceitar esse conteúdo nos dois formatos possíveis, com descodificação correta de acentos. A atualização confirma agora que a versão descarregada corresponde mesmo à anunciada antes de substituir qualquer ficheiro, mantendo a versão anterior a funcionar caso algo falhe, e os avisos («versão nova», «a descarregar», «a instalar», «concluída» ou erro) deixam de se sobrepor, surgindo agora numa única área que se vai atualizando, com mensagens distintas consoante a causa real (sem Internet, ficheiro inválido, sem autorização para escrever na pen, pen indisponível, falha de gravação ou falha de validação) e botões «Tentar novamente»/«Fechar» em caso de erro.',
@@ -8449,6 +8476,15 @@ document.addEventListener('click', async e => {
   if ((el = a('[data-back-student]'))) { const s = cur().students.find(x => x.id === el.dataset.backStudent); delete s.left; changed(); return render(); }
   if ((el = a('[data-del-student]'))) { const c = cur(); const s = c.students.find(x => x.id === el.dataset.delStudent); if (await confirmBox('Apagar ' + esc(s.name) + '?', 'Apaga o aluno e todas as suas notas. Se o aluno saiu da turma, use antes «Saiu da turma».', 'Apagar', true)) { c.students = c.students.filter(x => x !== s); c.moments.forEach(m => { delete m.scores[s.id]; delete m.rubrics?.[s.id]; delete m.absent?.[s.id]; delete m.na?.[s.id]; delete m.nf?.[s.id]; }); changed(); render(); } return; }
   if (a('[data-add-domain]')) { cur().domains.push({ id: uid(), name: 'Novo domínio', weight: 0, writing: false }); changed(); render(); setTimeout(() => $$('[data-dname]').at(-1)?.select(), 30); return; }
+  if (a('[data-converter-notas-diretas]')) {
+    const c = cur(); const resumo = converterNotasDiretasEmMomentos(c, { apply: false });
+    if (!resumo.length) { toast('Não há notas escritas diretamente para converter.'); return; }
+    const texto = resumo.map(r => `${esc(r.termo)}: ${r.dominios.map(esc).join(', ')} (${r.alunos} aluno${r.alunos === 1 ? '' : 's'})`).join('<br>');
+    if (await confirmBox('Converter notas diretas em momentos?', `Cria um momento de avaliação «Só a nota de cada domínio» por período, com os valores que já tem escritos, e desliga «Sem testes» nesses domínios:<br>${texto}<br>As notas já escritas não são apagadas, ficam só por usar.`, 'Converter', true)) {
+      converterNotasDiretasEmMomentos(c, { apply: true }); changed(); toast('Notas convertidas em momentos.'); render();
+    }
+    return;
+  }
   if ((el = a('[data-del-domain]'))) { const c = cur(); const d = c.domains.find(x => x.id === el.dataset.delDomain); const used = c.moments.some(m => momentDomainIds(c, m).includes(d.id)); if (used) return toast('Este domínio é usado em momentos de avaliação. Retire-o primeiro desses momentos.', 4500); c.domains = c.domains.filter(x => x !== d); changed(); return render(); }
   if ((el = a('[data-add-subparam]'))) { const d = cur().domains.find(x => x.id === el.dataset.addSubparam); d.subParams ||= []; d.subParams.push({ id: uid(), name: 'Novo critério', weight: 0 }); changed(); render(); setTimeout(() => $$('[data-dsubname]').at(-1)?.select(), 30); return; }
   if ((el = a('[data-del-subparam]'))) { const [did, pid] = el.dataset.delSubparam.split('|'); const d = cur().domains.find(x => x.id === did); d.subParams = (d.subParams || []).filter(p => p.id !== pid); changed(); return render(); }
