@@ -2028,7 +2028,8 @@ function openHelp(id) {
 function migrarApoio(a) {
   if (a.archived === undefined) a.archived = false;
   if (a.archivedEm === undefined) a.archivedEm = null;
-  (a.students || []).forEach(s => { if (s.entrada === undefined) s.entrada = null; if (s.saida === undefined) s.saida = null; if (s.turmaId === undefined) s.turmaId = null; });
+  if (!Array.isArray(a.students)) a.students = [];
+  a.students.forEach(s => { if (s.entrada === undefined) s.entrada = null; if (s.saida === undefined) s.saida = null; if (s.turmaId === undefined) s.turmaId = null; });
   if (!Array.isArray(a.sessoes)) {
     const old = a.sessoes || {};
     a.sessoes = Object.keys(old).sort().map(data => ({ id: uid(), data, presentes: (old[data] || []).slice(), preenchida: true, criadaEm: data + 'T00:00:00' }));
@@ -2045,10 +2046,10 @@ function migrarEstudo(est) {
   return est;
 }
 const apoioStudentAtivoEm = (s, data) => (!s.entrada || s.entrada <= data) && (!s.saida || data <= s.saida);
-const apoioStudentsAtivos = a => a.students.filter(s => !s.saida);
-const apoioStudentsAtivosEm = (a, data) => a.students.filter(s => apoioStudentAtivoEm(s, data));
+const apoioStudentsAtivos = a => (a.students || []).filter(s => !s.saida);
+const apoioStudentsAtivosEm = (a, data) => (a.students || []).filter(s => apoioStudentAtivoEm(s, data));
 const apoioSessoesNaData = (a, data) => a.sessoes.filter(s => s.data === data).sort((x, y) => (x.criadaEm || '').localeCompare(y.criadaEm || ''));
-const apoioSessoesRealizadas = a => a.sessoes.filter(s => s.preenchida);
+const apoioSessoesRealizadas = a => (a.sessoes || []).filter(s => s.preenchida);
 function apoioNovaSessao(a, data) { const s = { id: uid(), data, presentes: [], preenchida: false, criadaEm: new Date().toISOString() }; a.sessoes.push(s); return s; }
 function apoioMarcarPresenca(a, sessaoId, sid, presente) { const s = a.sessoes.find(x => x.id === sessaoId); if (!s) return; s.preenchida = true; const i = s.presentes.indexOf(sid); if (presente) { if (i < 0) s.presentes.push(sid); } else if (i >= 0) s.presentes.splice(i, 1); }
 function apoioMarcarTodosPresentes(a, sessaoId) { const s = a.sessoes.find(x => x.id === sessaoId); if (!s) return; s.presentes = apoioStudentsAtivosEm(a, s.data).map(x => x.id); s.preenchida = true; }
@@ -8424,7 +8425,7 @@ document.addEventListener('click', async e => {
   if ((el = a('[data-apoio-duplicar]'))) { const ap = apoiosOf().find(x => x.id === el.dataset.apoioDuplicar); const b = apoioDuplicar(ap); apoiosOf().push(b); changed(); toast('Apoio duplicado (sem presenças).'); render(); return; }
   if ((el = a('[data-apoio-arquivar]'))) { const ap = apoiosOf().find(x => x.id === el.dataset.apoioArquivar); apoioArquivar(ap); changed(); render(); toast('Apoio arquivado.'); return; }
   if ((el = a('[data-apoio-restaurar]'))) { const ap = apoiosOf().find(x => x.id === el.dataset.apoioRestaurar); apoioRestaurar(ap); changed(); render(); toast('Apoio restaurado.'); return; }
-  if ((el = a('[data-apoio-eliminar]'))) { const ap = apoiosOf().find(x => x.id === el.dataset.apoioEliminar); const nAl = apoioStudentsAtivos(ap).length; const nSe = apoioSessoesRealizadas(ap).length; if (await confirmBox('Eliminar «' + esc(ap.name) + '»?', `Vai eliminar definitivamente este apoio, com ${nAl} aluno${nAl === 1 ? '' : 's'} e ${nSe} sessão${nSe === 1 ? '' : 'ões'} registada${nSe === 1 ? '' : 's'}. Não pode ser desfeito.`, 'Eliminar', true)) { APP.state.apoios = apoiosOf().filter(x => x !== ap); changed(); go('apoios'); } return; }
+  if ((el = a('[data-apoio-eliminar]'))) { try { const ap = apoiosOf().find(x => x.id === el.dataset.apoioEliminar); if (!ap) { toast('Não encontrei este apoio (pode já ter sido eliminado).'); return; } const nAl = apoioStudentsAtivos(ap).length; const nSe = apoioSessoesRealizadas(ap).length; if (await confirmBox('Eliminar «' + esc(ap.name) + '»?', `Vai eliminar definitivamente este apoio, com ${nAl} aluno${nAl === 1 ? '' : 's'} e ${nSe} sessão${nSe === 1 ? '' : 'ões'} registada${nSe === 1 ? '' : 's'}. Não pode ser desfeito.`, 'Eliminar', true)) { APP.state.apoios = apoiosOf().filter(x => x !== ap); changed(); go('apoios'); } } catch (err) { toast('Não foi possível eliminar o apoio: ' + (err.message || err)); } return; }
   if (a('[data-apoio-add-turma]')) return apoioAddFromTurmaDialog(curApoio());
   if (a('[data-apoio-add-custom]')) return apoioAddCustomDialog(curApoio());
   if ((el = a('[data-apoio-editar-aluno]'))) { const [aid, sid] = el.dataset.apoioEditarAluno.split('|'); const ap = apoiosOf().find(x => x.id === aid); const s = ap.students.find(x => x.id === sid); if (s) apoioEditarAlunoDialog(ap, s); return; }
