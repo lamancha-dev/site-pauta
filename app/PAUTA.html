@@ -7405,7 +7405,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.47';
+const PAUTA_VERSAO = '5.48';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -7686,6 +7686,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Correção prioritária (5.48) — Módulos em atraso: o botão «Colar / importar módulos de anos anteriores» não mostrava nenhuma pré-visualização ao clicar — o diálogo fechava-se sozinho e nada era gravado. Corrigido: era a mesma condição de corrida entre diálogos encadeados já identificada e corrigida na mudança de modalidade (5.47), mas noutro local do código. Aproveitado para que o botão «Voltar» do ecrã de confirmação já não perca o texto colado.',
   'Correção prioritária (5.47) — Ensino Profissional/CEF: mudar a modalidade de ensino de uma turma profissional para Cursos CEF (ou, sem passar pelo profissional, entre Ensino Regular e Cursos CEF) deixava de ter qualquer efeito — o diálogo de escolha da escala de classificação do CEF nunca chegava a aparecer, e a turma ficava presa na modalidade anterior, sem aviso. Corrigido: era uma condição de corrida entre dois diálogos encadeados. Também corrigido: num módulo/UFCD já validado, alterar depois uma nota lançada mantinha visível o estado antigo «Concluído»/«Não concluído» com a classificação desatualizada, só com um pequeno aviso secundário; passa agora a mostrar diretamente o estado «A rever», com a classificação recalculada e todo o histórico de validações anteriores preservado e visível.',
   'Última atualização desta fase (5.46): testes reais de utilização (não só leitura de código) revelaram uma inconsistência no início de utilização — ao sair do modo de experiência clicando «Começar a sério» sem ainda ter licença, o texto prometia «crie a sua palavra-passe» mas o ecrã seguinte pedia antes uma chave de licença, sem aviso; o texto agora avisa corretamente, e o ecrã da licença passa a explicar onde comprar uma, para quem ainda não tem.',
   'Última atualização desta fase (5.45): pequena auditoria de acessibilidade — botão de remover linha (simulador de reposições) ganhou título/rótulo, que faltava.',
@@ -9212,11 +9213,13 @@ function previsualizarRecuperarModulos(c, sugestoes) {
 }
 /** Colagem/importação simples: uma linha por correspondência, no formato
  * «Nome ou número; código/designação do módulo; turma de origem (opcional); classificação (opcional)». */
-function colarModulosAnterioresDialog(c) {
+function colarModulosAnterioresDialog(c, textoAnterior = '') {
   modal({ title: 'Colar / importar módulos de anos anteriores', wide: true,
     intro: 'Uma linha por aluno: Nome ou número de processo ; Módulo ou UFCD ; Turma de origem (opcional) ; Classificação (opcional).',
-    body: `<textarea id="colarMod" rows="8" placeholder="12; UFCD 6655 — Comunicação; 10.º A 2024/2025; 14"></textarea>`,
-    actions: [{ label: 'Cancelar', run: () => {} }, { label: 'Pré-visualizar', kind: 'primary', run: () => previsualizarColarModulos(c, $('#colarMod').value) }] });
+    body: `<textarea id="colarMod" rows="8" placeholder="12; UFCD 6655 — Comunicação; 10.º A 2024/2025; 14">${esc(textoAnterior)}</textarea>`,
+    // "Pré-visualizar" abre um segundo modal (a confirmação) a partir desta função: tem de devolver `false`
+    // para que o próprio clique não feche logo a seguir esse novo modal (ver nota em closeModal/nextTick acima).
+    actions: [{ label: 'Cancelar', run: () => {} }, { label: 'Pré-visualizar', kind: 'primary', run: () => { previsualizarColarModulos(c, $('#colarMod').value); return false; } }] });
 }
 function previsualizarColarModulos(c, texto) {
   const studs = activeStudents(c);
@@ -9232,7 +9235,9 @@ function previsualizarColarModulos(c, texto) {
   const linhasHTML = linhas.map((x, i) => `<tr class="${x.ambiguo ? 'warn' : ''}"><td><input type="checkbox" data-colarmod="${i}" ${x.ambiguo ? 'disabled' : (x.porNumero ? 'checked' : '')}></td><td>${x.s ? esc(x.s.name) : `<b>Não identificado</b>: ${esc(x.linhaOriginal)}`}</td><td>${esc(x.modulo || '')}</td><td>${esc(x.turmaOrigem || '—')}</td><td>${x.classif != null ? x.classif : '—'}</td></tr>`).join('');
   modal({ title: 'Confirmar importação', wide: true, intro: 'Linhas ambíguas ou não identificadas ficam por confirmar manualmente e não são gravadas.',
     body: `<div class="tablewrap"><table class="fichatbl"><thead><tr><th></th><th>Aluno</th><th>Módulo/UFCD</th><th>Turma de origem</th><th>Classificação</th></tr></thead><tbody>${linhasHTML}</tbody></table></div>`,
-    actions: [{ label: 'Voltar', run: () => colarModulosAnterioresDialog(c) }, { label: 'Gravar selecionadas', kind: 'primary', run: () => {
+    // "Voltar" também abre um novo modal a partir daqui: idem, tem de devolver `false`. E reenvia o texto
+    // original para que o utilizador não perca o que colou ao voltar atrás.
+    actions: [{ label: 'Voltar', run: () => { colarModulosAnterioresDialog(c, texto); return false; } }, { label: 'Gravar selecionadas', kind: 'primary', run: () => {
       let n = 0; c.modDebitos ||= [];
       linhas.forEach((x, i) => { if (x.ambiguo || !x.s) return; const chk = document.querySelector(`[data-colarmod="${i}"]`); if (!chk?.checked) return;
         c.modDebitos.push({ id: uid(), studentId: x.s.id, moduloCodigo: x.modulo || '', moduloNome: x.modulo || '', turmaOrigemNome: x.turmaOrigem || '', anoLetivoOrigem: x.turmaOrigem || '', concluido: !!x.classif, classificacaoConhecida: x.classif, semNotaConhecida: !x.classif }); n++; });
