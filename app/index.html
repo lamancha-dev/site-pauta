@@ -1302,6 +1302,9 @@ function directDomainGrade(c, s, did, t) {
 function domainTermGrade(c, s, did, t) {
   const d = c.domains.find(x => x.id === did);
   if (d?.direct) return directDomainGrade(c, s, did, t);
+  // uma nota direta deste período específico (ex.: importada de um período anterior, antes de a turma usar a PAUTA)
+  // tem prioridade sobre os momentos, mesmo que o domínio não esteja marcado "Sem testes".
+  const imported = directDomainGrade(c, s, did, t); if (imported !== null) return imported;
   return domainTermGradeFromMoments(c, s, did, t);
 }
 /** Transforma as notas já escritas diretamente (domínios «Sem testes») em momentos de avaliação «Só a nota de cada domínio»,
@@ -1676,6 +1679,7 @@ function licenseScreen(then, back) {
   const g = gate(`<h1>Ative a sua PAUTA</h1><p>Cole aqui a chave de licença que recebeu (começa por <b>PAUTA1.</b>). Só é pedida uma vez em cada computador.</p>
     <label class="f">Chave de licença<textarea id="licKey" rows="4" placeholder="PAUTA1.…" spellcheck="false"></textarea></label>
     <div class="gerr" id="gerr"></div><button class="btn primary lg" id="lgo">Ativar</button>
+    <p class="hint">Ainda não tem uma licença? <a href="https://aminhapauta.pt" target="_blank" rel="noopener">Veja como comprar em aminhapauta.pt</a> — ou experimente primeiro, sem comprar, com uma turma fictícia.</p>
     <div class="glinks"><button class="link" id="lback">Voltar</button><button class="link" id="ldemo">Experimentar primeiro (turma fictícia)</button></div>`);
   $('#lback').onclick = () => (back || boot)();
   $('#ldemo').onclick = startDemo;
@@ -1733,7 +1737,11 @@ const view = { name: 'home', classId: null, tab: 'momentos', momentId: null, ter
 const cur = () => APP.state?.classes.find(c => c.id === view.classId) || null;
 const testesCur = () => view.name === 'testes' ? (APP.state?.classes.find(c => c.id === view.testesClassId) || null) : cur();
 const curMoment = () => cur()?.moments.find(m => m.id === view.momentId) || null;
-const apoiosOf = () => { const list = (APP.state.apoios ||= []); list.forEach(migrarApoio); return list; };
+const apoiosOf = () => {
+  const list = (APP.state.apoios ||= []); list.forEach(migrarApoio);
+  const vistos = new Set(); list.forEach(a => { if (vistos.has(a.id)) a.id = uid(); vistos.add(a.id); });
+  return list;
+};
 const curApoio = () => apoiosOf().find(a => a.id === view.apoioId) || null;
 const estudoOf = () => { const est = (APP.state.estudo ||= { externos: [], sessoes: [] }); migrarEstudo(est); return est; };
 const todayISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -1764,6 +1772,12 @@ function modal({ title, intro = '', body = '', actions = [], wide = false, onOpe
 }
 function mErr(msg) { const e = $('#modal .merr'); if (e) e.textContent = msg; return false; }
 function closeModal() { cronStop(); const m = $('#modal'); m.classList.remove('open'); m.innerHTML = ''; }
+// Espera que o fecho do diálogo atual (agendado pelo seu próprio botão, depois de a.run() resolver a promise
+// que estamos a aguardar) termine mesmo, antes de abrir um novo modal() a seguir. Sem isto, um modal() chamado
+// logo após `await confirmBox(...)` entra em corrida com o closeModal() do diálogo anterior — que ainda está
+// pendente na fila de microtarefas — e este acaba por apagar o novo modal mal ele abre (#modal é um nó único,
+// partilhado por todos os diálogos). Usar sempre antes de encadear um segundo modal/confirmBox a seguir a outro.
+const nextTick = () => new Promise(res => setTimeout(res, 0));
 function confirmBox(title, text, okLabel = 'Confirmar', danger = false) {
   return new Promise(res => modal({ title, intro: text, actions: [{ label: 'Cancelar', run: () => res(false) }, { label: okLabel, kind: danger ? 'danger' : 'primary', run: () => res(true) }], closable: false }));
 }
@@ -1805,7 +1819,7 @@ function shell() {
       <button class="btn" id="btnNovaVersao" hidden title="Há uma versão nova da PAUTA. Clique para atualizar.">${ic('sync')}<span class="lbl">Versão nova — atualizar</span></button>
       <div class="menu" id="dataMenu"><button class="btn" data-menu>${ic('save')}Os meus dados${ic('chev', 'sm')}</button>
         <div class="pop">
-          <button data-data="pen">${ic('usb')}<span><span id="penLabel">Guardar também numa pen</span><small>Para usar a PAUTA noutro computador</small></span></button>
+          <button data-data="pen">${ic('usb')}<span><span id="penLabel">Guardar também numa pen ou pasta da nuvem</span><small>Para usar a PAUTA noutro computador (casa/escola) — pode escolher uma pen USB ou uma pasta OneDrive/Google Drive/Dropbox já instalada</small></span></button>
           <button data-data="open">${ic('open')}<span>Abrir os meus dados<small>De uma pen, pasta ou ficheiro .pauta</small></span></button>
           <button data-data="backup">${ic('copy')}<span>Guardar cópia de segurança<small>Ficheiro .pauta cifrado (mesma palavra-passe)</small></span></button>
           <hr>
@@ -1840,7 +1854,7 @@ function refreshSaveStatus() {
     else set('warn', 'Guardado neste computador', `ligue a pen «${n}»: sincroniza sozinha`);
   }
   else set('ok', 'Tudo guardado', 'neste computador');
-  $('#penLabel').textContent = APP.folder || APP.remembered ? `Mudar de pen (agora: «${penName(APP.folder || APP.remembered)}»)` : 'Guardar também numa pen';
+  $('#penLabel').textContent = APP.folder || APP.remembered ? `Mudar de pen/pasta (agora: «${penName(APP.folder || APP.remembered)}»)` : 'Guardar também numa pen ou pasta da nuvem';
   $('[data-data="pen"]').hidden = !hasFolderAPI();
   avisoPen();
 }
@@ -2052,6 +2066,7 @@ function openHelp(id) {
 
 // ---------------------------------------------------------------- Etapa 10.2 — Apoios e Sala de estudo (modelo e lógica)
 function migrarApoio(a) {
+  if (!a.id) a.id = uid();
   if (a.archived === undefined) a.archived = false;
   if (a.archivedEm === undefined) a.archivedEm = null;
   if (!Array.isArray(a.students)) a.students = [];
@@ -2086,6 +2101,24 @@ function apoioRemoverAluno(a, sid, dataSaida) { const s = a.students.find(x => x
 function apoioReativarAluno(a, sid, novaEntrada) { const s = a.students.find(x => x.id === sid); if (s) { s.saida = null; if (novaEntrada) s.entrada = novaEntrada; } }
 function apoioArquivar(a) { a.archived = true; a.archivedEm = todayISO(); }
 function apoioRestaurar(a) { a.archived = false; a.archivedEm = null; }
+/** Elimina um apoio sem passar pelo menu ⋯ nem pela janela de confirmação da PAUTA — usa só o "confirm" do próprio browser, para o caso de o menu não reagir. */
+function eliminarApoioDireto(id) {
+  const ap = (APP.state.apoios || []).find(x => x.id === id);
+  if (!ap) { alert('Não encontrei este apoio — pode já ter sido eliminado. Atualize a página.'); return; }
+  const nAl = apoioStudentsAtivos(ap).length, nSe = apoioSessoesRealizadas(ap).length;
+  if (!confirm('Eliminar definitivamente «' + ap.name + '»?\n\nTem ' + nAl + ' aluno(s) e ' + nSe + ' sessão/sessões registada(s). Não pode ser desfeito.')) return;
+  APP.state.apoios = (APP.state.apoios || []).filter(x => x !== ap);
+  changed(); go('apoios');
+}
+window.eliminarApoioDireto = eliminarApoioDireto;
+function abrirApoioDireto(id) { const ap = (APP.state.apoios || []).find(x => x.id === id); if (!ap) { alert('Não encontrei este apoio.'); return; } go('apoio', { apoioId: id, apoioTab: 'presencas' }); }
+function editarApoioDireto(id) { const ap = (APP.state.apoios || []).find(x => x.id === id); if (ap) renameApoioDialog(ap); }
+function gerirAlunosApoioDireto(id) { const ap = (APP.state.apoios || []).find(x => x.id === id); if (ap) go('apoio', { apoioId: id, apoioTab: 'alunos' }); }
+function duplicarApoioDireto(id) { const ap = (APP.state.apoios || []).find(x => x.id === id); if (!ap) return; const b = apoioDuplicar(ap); (APP.state.apoios ||= []).push(b); changed(); toast('Apoio duplicado (sem presenças).'); render(); }
+function arquivarApoioDireto(id) { const ap = (APP.state.apoios || []).find(x => x.id === id); if (!ap) return; apoioArquivar(ap); changed(); render(); toast('Apoio arquivado.'); }
+function restaurarApoioDireto(id) { const ap = (APP.state.apoios || []).find(x => x.id === id); if (!ap) return; apoioRestaurar(ap); changed(); render(); toast('Apoio restaurado.'); }
+window.abrirApoioDireto = abrirApoioDireto; window.editarApoioDireto = editarApoioDireto; window.gerirAlunosApoioDireto = gerirAlunosApoioDireto;
+window.duplicarApoioDireto = duplicarApoioDireto; window.arquivarApoioDireto = arquivarApoioDireto; window.restaurarApoioDireto = restaurarApoioDireto;
 function apoioDuplicar(a) {
   return { id: uid(), name: a.name + ' (cópia)', archived: false, archivedEm: null,
     students: apoioStudentsAtivos(a).map(s => ({ id: uid(), name: s.name, turmaId: s.turmaId, entrada: null, saida: null })), sessoes: [] };
@@ -2133,24 +2166,24 @@ function apoiosHTML() {
   return intro + `<div class="homenewrow"><button class="btn primary lg" data-new-apoio>${ic('plus')}Novo apoio</button></div>
   <div class="cards">${list.map(apoioCardHTML).join('')}</div>
   ${arqList.length ? `<button type="button" class="link" style="margin-top:22px" data-apoios-arq-toggle>${ic('chev')}Apoios arquivados (${arqList.length})</button>
-  ${arqAberto ? `<div class="cards" style="margin-top:12px">${arqList.map(a => `<div class="ccard apoiocard archived"><button class="cardopen" data-open-apoio="${a.id}"><span class="chead2">${classHeaderHTML(a.name, `${apoioStudentsAtivos(a).length} aluno${apoioStudentsAtivos(a).length === 1 ? '' : 's'}`)}</span><span class="cbody"><span class="cmeta"><span class="mut">Arquivado em ${a.archivedEm ? fmtDateShort(a.archivedEm) : '—'}</span></span></span></button>
-    <div class="menu cardmenu" data-menu><button class="btn xs icon" aria-label="Mais opções">${ic('more')}</button><div class="pop"><button data-apoio-restaurar="${a.id}">${ic('open')}<span>Restaurar</span></button><button data-apoio-eliminar="${a.id}">${ic('trash')}<span>Eliminar definitivamente</span></button></div></div></div>`).join('')}</div>` : ''}` : ''}`;
+  ${arqAberto ? `<div class="cards" style="margin-top:12px">${arqList.map(a => `<div class="ccard apoiocard archived"><button type="button" class="cardopen" onclick="abrirApoioDireto('${a.id}')"><span class="chead2">${classHeaderHTML(a.name, `${apoioStudentsAtivos(a).length} aluno${apoioStudentsAtivos(a).length === 1 ? '' : 's'}`)}</span><span class="cbody"><span class="cmeta"><span class="mut">Arquivado em ${a.archivedEm ? fmtDateShort(a.archivedEm) : '—'}</span></span></span></button>
+    <div class="menu cardmenu" data-menu><button class="btn xs icon" aria-label="Mais opções">${ic('more')}</button><div class="pop"><button type="button" onclick="restaurarApoioDireto('${a.id}')">${ic('open')}<span>Restaurar</span></button><button type="button" class="danger" onclick="eliminarApoioDireto('${a.id}')">${ic('trash')}<span>Eliminar definitivamente</span></button></div></div></div>`).join('')}</div>` : ''}` : ''}`;
 }
 function apoioCardHTML(a) {
   const ativos = apoioStudentsAtivos(a).length;
   const est = apoioEstatisticas(a);
   return `<div class="ccard apoiocard">
-    <button class="cardopen" data-open-apoio="${a.id}">
+    <button type="button" class="cardopen" onclick="abrirApoioDireto('${a.id}')">
       <span class="chead2">${classHeaderHTML(a.name, `${ativos} aluno${ativos === 1 ? '' : 's'}`)}</span>
       <span class="cbody"><span class="cmeta"><span>${ic('check')}${est.sessoesRealizadas} ${est.sessoesRealizadas === 1 ? 'sessão realizada' : 'sessões realizadas'}</span>${est.ultima ? `<span>${ic('calendar')}Última: ${fmtDateShort(est.ultima)}</span>` : ''}</span></span>
     </button>
     <div class="menu cardmenu" data-menu><button class="btn xs icon" aria-label="Mais opções do apoio «${esc(a.name)}»">${ic('more')}</button>
       <div class="pop">
-        <button data-apoio-editar="${a.id}">${ic('pen')}<span>Editar apoio</span></button>
-        <button data-apoio-gerir-alunos="${a.id}">${ic('users')}<span>Gerir alunos</span></button>
-        <button data-apoio-duplicar="${a.id}">${ic('copy')}<span>Duplicar (sem presenças)</span></button><hr>
-        <button data-apoio-arquivar="${a.id}">${ic('open')}<span>Arquivar</span></button>
-        <button data-apoio-eliminar="${a.id}">${ic('trash')}<span>Eliminar definitivamente</span></button>
+        <button type="button" onclick="editarApoioDireto('${a.id}')">${ic('pen')}<span>Editar apoio</span></button>
+        <button type="button" onclick="gerirAlunosApoioDireto('${a.id}')">${ic('users')}<span>Gerir alunos</span></button>
+        <button type="button" onclick="duplicarApoioDireto('${a.id}')">${ic('copy')}<span>Duplicar (sem presenças)</span></button><hr>
+        <button type="button" onclick="arquivarApoioDireto('${a.id}')">${ic('open')}<span>Arquivar</span></button>
+        <button type="button" class="danger" onclick="eliminarApoioDireto('${a.id}')">${ic('trash')}<span>Eliminar definitivamente</span></button>
       </div></div>
   </div>`;
 }
@@ -2173,7 +2206,7 @@ function apoioHTML() {
     : view.apoioTab === 'estatisticas' ? apoioEstatisticasTabHTML(a)
     : apoioPresencasTabHTML(a);
   return `<section class="chead herohome herobook heroapoios hbook3head"><div><button class="link" data-go="apoios">${ic('back')}Apoios</button><h1>${esc(a.name)}</h1><p>${ativos} aluno${ativos === 1 ? '' : 's'} · ${est.sessoesRealizadas} ${est.sessoesRealizadas === 1 ? 'sessão realizada' : 'sessões realizadas'}</p>
-  <div class="btnrow" style="margin-top:4px"><button class="btn sm" data-apoio-editar="${a.id}">${ic('pen')}Editar apoio</button><button class="btn sm danger" data-apoio-eliminar="${a.id}">${ic('trash')}Eliminar apoio</button></div>
+  <div class="btnrow" style="margin-top:4px"><button type="button" class="btn sm" onclick="editarApoioDireto('${a.id}')">${ic('pen')}Editar apoio</button><button type="button" class="btn sm danger" onclick="eliminarApoioDireto('${a.id}')">${ic('trash')}Eliminar apoio</button></div>
   <div class="herobar"></div></div></section>
   ${relatoriosBarraHTML('apoio', a)}
   ${apoioTabsHTML(a)}
@@ -3941,7 +3974,7 @@ function simuladorReposicaoDialog(c) {
   const deficeMin = Math.max(0, -p.saldoMin);
   const SIM = { sessoes: [{ n: 1, duracaoMin: 90 }] };
   const m = $('#modal');
-  const linhaHTML = (s, i) => `<div class="row" style="gap:8px;align-items:center"><input type="number" min="1" data-sim-n="${i}" value="${s.n}" style="width:60px"><span>sessões de</span><input type="number" min="1" data-sim-dur="${i}" value="${s.duracaoMin}" style="width:70px"><span>minutos</span><button type="button" class="btn icon xs" data-sim-del="${i}">${ic('x')}</button></div>`;
+  const linhaHTML = (s, i) => `<div class="row" style="gap:8px;align-items:center"><input type="number" min="1" data-sim-n="${i}" value="${s.n}" style="width:60px"><span>sessões de</span><input type="number" min="1" data-sim-dur="${i}" value="${s.duracaoMin}" style="width:70px"><span>minutos</span><button type="button" class="btn icon xs" data-sim-del="${i}" title="Remover esta linha" aria-label="Remover esta linha">${ic('x')}</button></div>`;
   const resultadoHTML = () => { const r = simularCobertura(deficeMin, SIM.sessoes); return r.cumprimento === 'integral' ? `<p><b style="color:var(--ok)">Cumprimento integral</b>${r.excedenteMin ? ` (excedente de ${esc(horasTxtDeMinutos(r.excedenteMin))})` : ''}.</p>` : `<p><b style="color:var(--bad)">Faltam ${esc(horasTxtDeMinutos(r.faltamMin))}</b>.</p>`; };
   const body = () => `<p class="hint">Défice atual previsto: <b>${esc(horasTxtDeMinutos(deficeMin))}</b>. Experimente diferentes números e durações de sessões — nada aqui altera o horário, as aulas ou as reposições reais.</p>
     <div id="simLinhas" class="dlist">${SIM.sessoes.map(linhaHTML).join('')}</div>
@@ -4714,20 +4747,31 @@ function aulasContagemPorDia(a) {
   while (d <= fim) { const ds = d.toISOString().slice(0, 10); if (!feriadoNome(ds)) out[d.getDay()]++; d.setDate(d.getDate() + 1); }
   return out;
 }
-function aulasCounts(a) {
+function temposPorDiaDeHorario(c, dataRef) {
+  const t = {};
+  horarioBlocosOf(c).filter(b => blocoVigente(b, dataRef)).forEach(b => { t[b.dia] = (t[b.dia] || 0) + (b.quinzenal ? 0.5 : 1); });
+  return t;
+}
+function temposEfetivos(c, a, dataRef) {
+  const auto = temposPorDiaDeHorario(c, dataRef || a.inicio || todayISO());
+  return d => isNum(a.tempos?.[d]) ? Number(a.tempos[d]) : (auto[d] || 1);
+}
+function aulasCounts(a, tf = () => 1) {
   const porDia = aulasContagemPorDia(a); const dias = new Set(a.dias || []);
-  let previstas = 0; dias.forEach(d => previstas += porDia[d]);
+  let previstas = 0; dias.forEach(d => previstas += porDia[d] * tf(d));
   let faltas = 0;
-  Object.entries(a.marcas || {}).forEach(([ds, m]) => { const dw = new Date(ds + 'T12:00').getDay(); if (!dias.has(dw)) return; if (m) faltas++; });
-  return { previstas, faltas, dadas: Math.max(0, previstas - faltas), porDia };
+  Object.entries(a.marcas || {}).forEach(([ds, m]) => { const dw = new Date(ds + 'T12:00').getDay(); if (!dias.has(dw)) return; if (m) faltas += tf(dw); });
+  return { previstas: round(previstas, 1), faltas: round(faltas, 1), dadas: round(Math.max(0, previstas - faltas), 1), porDia };
 }
 function diaFeiraLabel(d) { return d === 0 ? 'domingo' : d === 6 ? 'sábado' : DIA_LABEL[d] + '-feira'; }
 function diaPT(ds) { const d = new Date(ds + 'T12:00'); return `${esc(d.toLocaleDateString('pt-PT'))} (${diaFeiraLabel(d.getDay())})`; }
 function aulasHTML(c) {
-  const a = aulasOf(c); const cnt = aulasCounts(a); const diasSel = new Set(a.dias);
+  const a = aulasOf(c); const diasSel = new Set(a.dias);
+  const tf = temposEfetivos(c, a); const auto = temposPorDiaDeHorario(c, a.inicio || todayISO());
+  const cnt = aulasCounts(a, tf);
   const weekBtns = [1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="${diasSel.has(d) ? 'on' : ''}" data-aula-dia-toggle="${d}">${DIA_LABEL[d]}</button>`).join('');
   const temIntervalo = a.inicio && a.fim && new Date(a.inicio + 'T12:00') <= new Date(a.fim + 'T12:00') && (new Date(a.fim + 'T12:00') - new Date(a.inicio + 'T12:00')) / 86400000 <= 1830;
-  const tabela = temIntervalo ? `<table class="aulatabela"><thead><tr><th>Dia da semana</th><th>Quantos há</th></tr></thead><tbody>${[1, 2, 3, 4, 5, 6, 0].filter(d => diasSel.has(d)).map(d => `<tr><td>${diaFeiraLabel(d)}</td><td><b>${cnt.porDia[d]}</b></td></tr>`).join('')}${diasSel.size > 1 ? `<tr class="tot"><td>Total previstas</td><td><b>${cnt.previstas}</b></td></tr>` : ''}</tbody></table>` : '';
+  const tabela = temIntervalo ? `<table class="aulatabela"><thead><tr><th>Dia da semana</th><th>Quantos há</th><th>Tempos nesse dia</th><th>Total previstas</th></tr></thead><tbody>${[1, 2, 3, 4, 5, 6, 0].filter(d => diasSel.has(d)).map(d => `<tr><td>${diaFeiraLabel(d)}</td><td><b>${cnt.porDia[d]}</b></td><td><input type="number" min="0" step="0.5" style="width:64px" data-aula-tempos="${d}" value="${tf(d)}" title="${auto[d] ? 'Calculado a partir do seu Horário semanal: ' + fmtMax(auto[d]) + ' bloco(s) à ' + diaFeiraLabel(d) + '. Pode corrigir à mão.' : 'Sem blocos no Horário semanal para este dia — a contar como 1. Pode corrigir à mão.'}"></td><td><b>${fmtMax(round(cnt.porDia[d] * tf(d), 1))}</b></td></tr>`).join('')}${diasSel.size > 1 ? `<tr class="tot"><td colspan="3">Total previstas</td><td><b>${cnt.previstas}</b></td></tr>` : ''}</tbody></table><p class="hint">«Tempos nesse dia» é, por omissão, calculado a partir do seu <b>Horário semanal</b> desta turma (em «Carga horária»): conta quantos blocos tem nesse dia da semana. Se ainda não tiver o horário preenchido, ou quiser um valor diferente, pode escrever aqui o número de tempos à mão.</p>` : '';
   const resumo = temIntervalo ? `<div class="qchips"><span class="chip mut">Previstas <b>${cnt.previstas}</b></span><span class="chip good">Dadas <b>${cnt.dadas}</b></span><span class="chip bad">Sem aula (greves, faltas, etc.) <b>${cnt.faltas}</b></span></div>` : '';
   const excRows = Object.entries(a.marcas || {}).sort(([x], [y]) => x < y ? -1 : 1)
     .map(([ds, m]) => `<div class="aulaexc"><span>${diaPT(ds)}</span><span class="chip">${esc(m)}</span><button type="button" class="btn xs icon" data-aula-rm-exc="${ds}" aria-label="Remover">${ic('trash')}</button></div>`).join('');
@@ -6377,8 +6421,9 @@ function configHTML(c) {
         <div class="dlist">${(d.subParams || []).map(p => `<div class="drow"><input data-dsubname="${d.id}|${p.id}" value="${esc(p.name)}" aria-label="Critério"><span class="wbox"><input data-dsubweight="${d.id}|${p.id}" value="${fmtMax(p.weight)}" inputmode="decimal" aria-label="Peso"><span>%</span></span><button class="btn xs icon" data-del-subparam="${d.id}|${p.id}" aria-label="Apagar critério">${ic('trash')}</button></div>`).join('')}</div>` : ''}
         <div class="btnrow left"><button class="btn sm" data-add-subparam="${d.id}">${ic('plus')}Acrescentar critério</button></div></div>` : ''}
       </div>`; }).join('')}</div>
-    <div class="btnrow left"><button class="btn sm" data-add-domain>${ic('plus')}Acrescentar domínio</button><button class="btn sm" data-export-grelha title="Guarda estes domínios e pesos num Excel, para partilhar com colegas">${ic('excel')}Exportar esta grelha</button><button class="btn sm primary" data-preencher-grelha title="Carrega a grelha em branco da escola (Excel) e devolve-a preenchida com as notas desta turma">${ic('upload')}Preencher grelha da escola</button>${c.domains.some(d => d.direct) ? `<button class="btn sm" data-converter-notas-diretas title="Transforma as notas já escritas diretamente em domínios «Sem testes» num momento de avaliação por período, para poder passar a usar critérios">${ic('grid')}Converter notas diretas em momentos</button>` : ''}</div>
-    <p class="hint">A escola tem uma grelha própria onde tem de copiar as notas? Use <b>Preencher grelha da escola</b>: carregue o ficheiro em branco (Excel) e a PAUTA devolve-o já preenchido com as notas de cada aluno, pronto a entregar.</p></section>
+    <div class="btnrow left"><button class="btn sm" data-add-domain>${ic('plus')}Acrescentar domínio</button><button class="btn sm" data-export-grelha title="Guarda estes domínios e pesos num Excel, para partilhar com colegas">${ic('excel')}Exportar esta grelha</button><button class="btn sm primary" data-preencher-grelha title="Carrega a grelha em branco da escola (Excel) e devolve-a preenchida com as notas desta turma">${ic('upload')}Preencher grelha da escola</button><button class="btn sm" data-importar-notas-periodo title="Carrega a grelha própria de um professor (Excel/CSV, com as colunas que ele quiser) e lança essas notas num período, aluno a aluno">${ic('upload')}Importar notas de um período anterior</button>${c.domains.some(d => d.direct) ? `<button class="btn sm" data-converter-notas-diretas title="Transforma as notas já escritas diretamente em domínios «Sem testes» num momento de avaliação por período, para poder passar a usar critérios">${ic('grid')}Converter notas diretas em momentos</button>` : ''}</div>
+    <p class="hint">A escola tem uma grelha própria onde tem de copiar as notas? Use <b>Preencher grelha da escola</b>: carregue o ficheiro em branco (Excel) e a PAUTA devolve-o já preenchido com as notas de cada aluno, pronto a entregar.</p>
+    <p class="hint">Já tinha uma grelha própria (sua, não da escola) com notas de um período em que ainda não usava a PAUTA — por exemplo, comprou a licença a meio do ano? Use <b>Importar notas de um período anterior</b>: carregue esse ficheiro (qualquer formato de colunas) e diga à PAUTA o que é cada coluna.</p></section>
   <section><h2>Conteúdos <small style="font-weight:500;color:var(--graph)">(opcional)</small></h2><p class="hint">Só para escolas em que os domínios são gerais (por exemplo Conhecimento, Comunicação…) e os conteúdos da disciplina entram dentro deles. Escreva os conteúdos separados por vírgulas, por exemplo: <i>Educação Literária, Gramática, Leitura, Escrita, Oralidade</i>. Em cada teste, cada pergunta passa a ter o seu domínio e o seu conteúdo, e o mesmo conteúdo pode contar para domínios diferentes. Se deixar em branco, nada muda.</p>
     <div class="f"><input data-conteudos value="${esc(conteudosOf(c).join(', '))}" placeholder="Educação Literária, Gramática, Leitura, Escrita, Oralidade"></div></section>
   <section><h2>Grelhas de oralidade</h2><p class="hint">Crie uma grelha com os parâmetros que usa para avaliar uma apresentação oral (cada um com o seu peso; têm de somar 100%). Ao criar um momento de avaliação pode escolher uma destas grelhas para um domínio — a PAUTA calcula a nota a partir dos parâmetros e também a pode imprimir em papel para preencher à mão.</p>
@@ -6387,7 +6432,7 @@ function configHTML(c) {
       <div class="dlist">${(r.params || []).map(p => `<div class="drow"><input data-orpname="${r.id}|${p.id}" value="${esc(p.name)}" aria-label="Parâmetro"><span class="wbox"><input data-orpweight="${r.id}|${p.id}" value="${fmtMax(p.weight)}" inputmode="decimal" aria-label="Peso"><span>%</span></span><span class="wbox" title="Ao corrigir ao vivo com o cronómetro, cada clique neste critério desconta este valor (opcional)"><input data-orpdisc="${r.id}|${p.id}" value="${p.discount ? fmtMax(p.discount) : ''}" inputmode="decimal" placeholder="—" aria-label="Desconto por clique"><span>desc./clique</span></span><label class="orpshared" title="Numa apresentação em grupo, este critério recebe uma única nota para todo o grupo em vez de uma nota por aluno"><input type="checkbox" data-orpshared="${r.id}|${p.id}" ${p.shared ? 'checked' : ''}><span>comum ao grupo</span></label><button class="btn xs icon" data-del-orparam="${r.id}|${p.id}" aria-label="Apagar parâmetro">${ic('trash')}</button></div>`).join('')}</div>
       <div class="btnrow left"><button class="btn sm" data-add-orparam="${r.id}">${ic('plus')}Acrescentar parâmetro</button></div></div>`; }).join('')}
     <div class="btnrow left"><button class="btn sm primary" data-add-oralrub>${ic('plus')}Nova grelha de oralidade</button></div></section>
-  ${isPortuguese(c) ? `<section><h2>Escrita — critérios de exame</h2><div class="fgrid">
+  ${isPortuguese(c) && c.domains.some(d => d.writing) ? `<section><h2>Escrita — critérios de exame</h2><div class="fgrid">
     <label class="f wide">Modelo<select data-cfg="writingModel"><option value="exame639" ${R.id === 'exame639' ? 'selected' : ''}>Exame Nacional 639 (secundário) — A, B, C + correção linguística · 44 pontos</option><option value="prova91" ${R.id === 'prova91' ? 'selected' : ''}>Prova Final 91 (9.º ano) — A, B, C, D, E · 20 pontos</option></select></label>
     ${R.genreHints ? `<label class="f wide">Tipo de texto<select data-cfg="writingGenre"><option value="opiniao" ${(c.writing?.genre || 'opiniao') === 'opiniao' ? 'selected' : ''}>Texto de opinião</option><option value="apreciacao" ${c.writing?.genre === 'apreciacao' ? 'selected' : ''}>Texto de apreciação crítica</option></select></label>` : ''}
     <label class="f">Mínimo de palavras<input data-wlim="0" value="${lim[0]}" inputmode="numeric"></label><label class="f">Máximo de palavras<input data-wlim="1" value="${lim[1]}" inputmode="numeric"></label></div>
@@ -6435,11 +6480,12 @@ function settingsHTML() {
     </div><p class="hint">Aparecem no cabeçalho de todas as impressões (pauta, grelha em branco), junto com o logótipo da PAUTA. Todas as impressões são em A4.</p></section>
   <section><h2>Aparência</h2><p class="hint">Escolha a cor da PAUTA — muda o ecrã todo, incluindo a capa do livro no cabeçalho. Não entra nas impressões.</p>${temaSwatchesHTML()}</section>
   <section><h2>Licença</h2>${APP.license ? `<p>Licenciado a <b>${esc(APP.license.name)}</b>${APP.license.school ? ' · ' + esc(APP.license.school) : ''}. Este nome aparece em todas as impressões.</p>` : '<p class="hint">Sem licença (modo de experiência).</p>'}<button class="btn sm" data-change-license>${ic('lock')}${APP.license ? 'Mudar a chave de licença' : 'Ativar licença'}</button></section>
-  <section><h2>Os meus dados</h2><p class="hint">Os dados ficam cifrados com a sua palavra-passe, neste computador e, se escolher, numa pen. Nada é enviado para a Internet.${LOCAL ? ' Todos os dias é feita uma cópia de segurança automática em Documentos › PAUTA - cópias de segurança (guarda as do último mês).' : ''} A chave de recuperação abre os dados se se esquecer da palavra-passe.</p>
-    <div class="btnrow left">${hasFolderAPI() ? `<button class="btn" data-data="pen">${ic('usb')}${APP.folder ? 'Mudar de pen' : 'Guardar também numa pen'}</button>` : ''}${LOCAL ? `<button class="btn" data-instalar>${ic('save')}Pôr o ícone no Ambiente de Trabalho</button>` : ''}<button class="btn" data-rec>${ic('lock')}Criar chave de recuperação</button><button class="btn" data-data="backup">${ic('copy')}Guardar cópia de segurança</button><button class="btn" data-data="open">${ic('open')}Abrir dados (incluindo da PAUTA anterior)</button><button class="btn" data-data="password">${ic('lock')}Mudar palavra-passe</button></div></section>
+  <section><h2>Os meus dados</h2><p class="hint">Os dados ficam cifrados com a sua palavra-passe, neste computador e, se escolher, numa pen ou pasta da nuvem. Nada é enviado para a Internet.${LOCAL ? ' Todos os dias é feita uma cópia de segurança automática em Documentos › PAUTA - cópias de segurança (guarda as do último mês).' : ''} A chave de recuperação abre os dados se se esquecer da palavra-passe.</p>
+    ${hasFolderAPI() ? `<p class="hint">${APP.folder || APP.remembered ? `A sincronizar com «${esc(penName(APP.folder || APP.remembered))}».` : 'Corrige em casa e na escola? Ligue os dois computadores por uma pen USB ou por uma pasta OneDrive/Google Drive/Dropbox — a PAUTA passa a avisar sempre que houver versões diferentes nos dois lados, para nunca trabalhar por cima de notas já lançadas noutro computador.'}</p>` : ''}
+    <div class="btnrow left">${hasFolderAPI() ? `<button class="btn" data-data="pen">${ic('usb')}${APP.folder || APP.remembered ? 'Mudar de pen/pasta' : 'Sincronizar com outro computador'}</button>` : ''}${LOCAL ? `<button class="btn" data-instalar>${ic('save')}Pôr o ícone no Ambiente de Trabalho</button>` : ''}<button class="btn" data-rec>${ic('lock')}Criar chave de recuperação</button><button class="btn" data-data="backup">${ic('copy')}Guardar cópia de segurança</button><button class="btn" data-data="open">${ic('open')}Abrir dados (incluindo da PAUTA anterior)</button><button class="btn" data-data="password">${ic('lock')}Mudar palavra-passe</button></div></section>
   <section><h2>Atualizações</h2><p class="hint">A versão instalada é a <b>${esc(PAUTA_VERSAO)}</b>. Quando há uma versão nova, aparece no topo um botão laranja a piscar: «Versão nova — atualizar». Basta clicar nesse botão para atualizar, sem precisar de fazer mais nada. Este botão aqui só serve para forçar uma verificação imediata.</p>
     <div class="btnrow left"><button class="btn" data-check-update>${ic('sync')}Verificar atualização agora</button></div></section>
-  ${hasRealFolderPicker() ? `<section><h2>Cópia automática na nuvem</h2><p class="hint">Escolha uma pasta do OneDrive, Google Drive ou Dropbox já instalado neste computador (a pasta tem de aparecer no Explorador/Finder). Sem precisar de fazer nada, a PAUTA escreve aí uma cópia cifrada dos dados sempre que houver alterações (no máximo a cada 10 minutos, e também sempre que fechar ou mudar de janela). Assim que essa pasta sincronizar, a cópia fica também na nuvem — protegida mesmo que perca o computador e a pen ao mesmo tempo.</p>
+  ${hasRealFolderPicker() ? `<section><h2>Cópia automática na nuvem <small style="font-weight:500;color:var(--graph)">(só para segurança — não substitui a opção acima)</small></h2><p class="hint">Escolha uma pasta do OneDrive, Google Drive ou Dropbox já instalado neste computador (a pasta tem de aparecer no Explorador/Finder). Sem precisar de fazer nada, a PAUTA escreve aí uma cópia cifrada dos dados sempre que houver alterações (no máximo a cada 10 minutos, e também sempre que fechar ou mudar de janela). Assim que essa pasta sincronizar, a cópia fica também na nuvem — protegida mesmo que perca o computador e a pen ao mesmo tempo. <b>Atenção:</b> isto é só para segurança — a PAUTA nunca lê esta cópia de volta nem avisa de conflitos. Para trabalhar em dois computadores, use antes «Os meus dados → Sincronizar com outro computador» (acima), que já avisa quando há versões diferentes.</p>
     <div id="cloudInfo" class="hint">A verificar…</div>
     <div class="btnrow left" id="cloudBtns"><button class="btn" data-cloud="choose">${ic('upload')}Escolher pasta da nuvem</button></div></section>` : ''}</section>`;
 }
@@ -6607,7 +6653,7 @@ function helpHTML() {
   <p>O botão «Anular», no topo, desfaz a última alteração (também com Ctrl+Z). Pode carregar várias vezes seguidas. «Refazer» (Ctrl+Y) volta a pôr o que anulou. Dentro de um campo de texto, o Ctrl+Z desfaz só o que escreveu nesse campo.</p>
   </div></details>
   <details class="helpacc" id="passo-pen"><summary><b class="accnum">21</b><span class="acctitle">Guardar e levar para outro computador</span></summary><div class="accbody">
-  <p>Tudo fica guardado automaticamente, cifrado com a sua palavra-passe, neste computador. Para usar noutro computador: «Os meus dados → Guardar também numa pen». Noutro computador abra o PAUTA.html da pen e escolha «Abrir os meus dados». Daí em diante a pen sincroniza sozinha: ao abrir a PAUTA com a pen ligada, ou quando a ligar mais tarde, fica tudo igual nos dois sítios. O botão «Atualizar» (no topo) sincroniza na hora. Sem a palavra-passe ninguém consegue ler os dados — nem a própria PAUTA consegue recuperá-la.</p>
+  <p>Tudo fica guardado automaticamente, cifrado com a sua palavra-passe, neste computador. Para usar noutro computador (por exemplo, casa e escola): «Os meus dados → Sincronizar com outro computador» e escolha uma pen USB <b>ou uma pasta OneDrive/Google Drive/Dropbox já instalada</b> — não precisa de ser uma pen física. Noutro computador, abra o PAUTA.html dessa pen/pasta e escolha «Abrir os meus dados». Daí em diante sincroniza sozinho: ao abrir a PAUTA com a pen ligada (ou a pasta acessível), ou quando ligar/sincronizar mais tarde, fica tudo igual nos dois sítios — e se tiver trabalhado nos dois entretanto, a PAUTA avisa e deixa escolher qual versão manter, sem perder a outra. O botão «Atualizar» (no topo) sincroniza na hora. Sem a palavra-passe ninguém consegue ler os dados — nem a própria PAUTA consegue recuperá-la.</p>
   </div></details>
   <details class="helpacc" id="passo-apoios"><summary><b class="accnum">22</b><span class="acctitle">Apoios (frequência obrigatória)</span></summary><div class="accbody">
   <ol class="steps">
@@ -7131,10 +7177,10 @@ async function openMyData0() {
     if (!files.length) {
       const wasOpen = !!APP.state && !APP.demo;
       gate(`<h1>Não encontrei os seus dados em «${esc(dir.name || 'pen')}».</h1>
-        <p>Os dados da PAUTA estão num ficheiro chamado <b>PAUTA_dados.pauta</b>. Esse ficheiro só existe na pen se, na PAUTA antiga, tiver usado «Os meus dados → Guardar também numa pen».</p>
+        <p>Os dados da PAUTA estão num ficheiro chamado <b>PAUTA_dados.pauta</b>. Esse ficheiro só existe na pen/pasta se, na PAUTA antiga, tiver usado «Os meus dados → Sincronizar com outro computador».</p>
         <p><b>Se nunca o fez</b>, os seus dados estão guardados dentro da PAUTA antiga, neste computador:</p>
         <ol style="text-align:left;line-height:1.6"><li>Abra a PAUTA antiga (o ficheiro PAUTA.html da pen ou o ícone antigo) e entre com a palavra-passe.</li>
-        <li>Carregue em «Os meus dados → Guardar também numa pen» e escolha a pasta da pen.</li>
+        <li>Carregue em «Os meus dados → Sincronizar com outro computador» e escolha a pen ou a pasta.</li>
         <li>Volte aqui, carregue em «Abrir os meus dados» e escolha essa mesma pasta.</li></ol>
         <button class="btn primary lg" id="gTry">Escolher outra pasta</button><button class="btn lg" id="gFile" style="margin-top:8px">Escolher o ficheiro PAUTA_dados</button><button class="link" id="gBack">Voltar</button>`);
       $('#gTry').onclick = openMyData; $('#gFile').onclick = escolherFicheiroDados; $('#gBack').onclick = () => wasOpen ? closeGate() : boot();
@@ -7359,7 +7405,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.37';
+const PAUTA_VERSAO = '5.47';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -7640,6 +7686,16 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Correção prioritária (5.47) — Ensino Profissional/CEF: mudar a modalidade de ensino de uma turma profissional para Cursos CEF (ou, sem passar pelo profissional, entre Ensino Regular e Cursos CEF) deixava de ter qualquer efeito — o diálogo de escolha da escala de classificação do CEF nunca chegava a aparecer, e a turma ficava presa na modalidade anterior, sem aviso. Corrigido: era uma condição de corrida entre dois diálogos encadeados. Também corrigido: num módulo/UFCD já validado, alterar depois uma nota lançada mantinha visível o estado antigo «Concluído»/«Não concluído» com a classificação desatualizada, só com um pequeno aviso secundário; passa agora a mostrar diretamente o estado «A rever», com a classificação recalculada e todo o histórico de validações anteriores preservado e visível.',
+  'Última atualização desta fase (5.46): testes reais de utilização (não só leitura de código) revelaram uma inconsistência no início de utilização — ao sair do modo de experiência clicando «Começar a sério» sem ainda ter licença, o texto prometia «crie a sua palavra-passe» mas o ecrã seguinte pedia antes uma chave de licença, sem aviso; o texto agora avisa corretamente, e o ecrã da licença passa a explicar onde comprar uma, para quem ainda não tem.',
+  'Última atualização desta fase (5.45): pequena auditoria de acessibilidade — botão de remover linha (simulador de reposições) ganhou título/rótulo, que faltava.',
+  'Última atualização desta fase (5.44): o botão «Guardar também numa pen» passa a chamar-se «Sincronizar com outro computador» e deixa claro que, além de uma pen USB, também pode escolher uma pasta OneDrive/Google Drive/Dropbox — já com aviso automático sempre que houver versões diferentes nos dois computadores, para quem corrige em casa e na escola nunca perder ou duplicar notas. A «Cópia automática na nuvem» (que é só uma cópia de segurança, sem sincronizar) passa a explicar claramente essa diferença.',
+  'Última atualização desta fase (5.43): em «Editar turma», a secção «Escrita — critérios de exame» só aparece quando algum domínio tiver «Escrita (rubrica)» ligado — deixa de aparecer sem necessidade a quem usa uma grelha própria para a Escrita.',
+  'Última atualização desta fase (5.42): em «Editar turma», novo botão «Importar notas de um período anterior» — para um professor que já tinha notas lançadas na sua própria grelha (Excel/CSV, qualquer formato de colunas) antes de começar a usar a PAUTA, por exemplo por ter comprado a licença a meio do ano. Basta dizer o que é cada coluna (nome, domínios, classificação final); a PAUTA lança as notas aluno a aluno nesse período e pode criar automaticamente quem ainda não estiver na turma.',
+  'Última atualização desta fase (5.41): Apoios — corrigido por completo: abrir um apoio (clicar no cartão) nunca tinha sido ligado a nada, e o menu ⋯ (editar, gerir alunos, duplicar, arquivar, eliminar) deixou de depender do sistema que não estava a responder nalguns computadores. Removido o botão «Eliminar» avulso da fase anterior.',
+  'Última atualização desta fase (5.40): Apoios — acrescentado um botão «Eliminar» extra em cada cartão e dentro do próprio apoio, que usa a caixa de confirmação do próprio browser em vez do menu da PAUTA, para os casos em que o menu ⋯ não estava a responder.',
+  'Última atualização desta fase (5.39): corrigido um apoio que ficava sem reagir a nenhuma opção do menu (editar, arquivar, eliminar, etc.) — a causa era a falta de um identificador interno válido nesse apoio; a PAUTA passa a detetar e corrigir isso sozinha ao abrir.',
+  'Última atualização desta fase (5.38): na PDA, nova coluna «Tempos nesse dia» — por omissão, calculada automaticamente a partir do Horário semanal da turma (em Carga horária), para turmas com números de tempos diferentes em dias diferentes (ex.: 2 tempos à 2.ª feira, 1 à 3.ª feira). Pode sempre corrigir o valor à mão, mesmo sem ter o horário preenchido.',
   'Última atualização desta fase (5.37): na pauta do período, o botão «Ver só as notas de domínio» passa a guardar a escolha por período — pode ter o 1.º período em modo compacto e o 2.º período com todos os momentos à vista, por exemplo, sem ter de andar a trocar sempre que muda de separador.',
   'Última atualização desta fase (5.36): em «Editar turma», novo botão «Converter notas diretas em momentos» — transforma as notas já escritas diretamente em domínios «Sem testes» num momento de avaliação «Só a nota de cada domínio», um por período, com os mesmos valores, e desliga «Sem testes» nesses domínios. Útil para quem começou a avaliar um domínio (ex.: um projeto) escrevendo a nota direto na pauta e quer passar a usar critérios sem perder as notas já lançadas.',
   'Última atualização desta fase (5.35): no momento de avaliação, o modo «Pergunta a pergunta» passa a chamar-se «Pergunta a pergunta / Critério a critério», para deixar claro que serve também para projetos e trabalhos, não só testes.',
@@ -8581,7 +8637,7 @@ async function closeApp() {
   APP.demo = false; $('#reopen').onclick = boot;
   setTimeout(() => { try { window.close(); } catch (e) { } }, 400);
 }
-function demoBlocked() { modal({ title: 'Está no modo de experiência', intro: 'Aqui nada é guardado. Para usar a PAUTA a sério, crie a sua palavra-passe: começa com os dados vazios.', actions: [{ label: 'Continuar a experimentar' }, { label: 'Começar a sério', kind: 'primary', run: () => needLicense(createPassword, () => closeGate()) }] }); }
+function demoBlocked() { modal({ title: 'Está no modo de experiência', intro: APP.license ? 'Aqui nada é guardado. Para usar a PAUTA a sério, crie a sua palavra-passe: começa com os dados vazios.' : 'Aqui nada é guardado. Para usar a PAUTA a sério é preciso uma licença — se ainda não tiver uma, o próximo ecrã explica como comprar.', actions: [{ label: 'Continuar a experimentar' }, { label: 'Começar a sério', kind: 'primary', run: () => needLicense(createPassword, () => closeGate()) }] }); }
 function bestTerm(c) { if (!c) return 0; const used = c.moments.map(m => m.term); return used.length ? Math.max(...used) : 0; }
 function duplicateMoment(c, m) {
   const others = APP.state.classes;
@@ -8644,6 +8700,12 @@ document.addEventListener('change', async e => {
     const v = t.value || ''; const ano = Number(v.slice(0, 4));
     if (v && (ano < 2015 || ano > 2100)) { toast('Ano inválido (' + ano + ') — escreva o ano com 4 algarismos, ex.: 2026.'); t.value = ''; return; }
     const a2 = aulasOf(c); if (t.dataset.aulaInicio !== undefined) a2.inicio = v; else a2.fim = v;
+    changed(); return render();
+  }
+  if (t.dataset.aulaTempos !== undefined) {
+    const d = Number(t.dataset.aulaTempos); const a2 = aulasOf(c); a2.tempos ||= {};
+    const v = t.value.trim().replace(',', '.');
+    if (v === '') delete a2.tempos[d]; else { const n = Number(v); if (!isNum(n) || n < 0) { toast('Valor inválido.'); return; } a2.tempos[d] = n; }
     changed(); return render();
   }
   if (t.dataset.tn) { const [sid, k] = t.dataset.tn.split('|'); const tt = view.term; c.termNotes ||= {}; c.termNotes[tt] ||= {}; const row = (c.termNotes[tt][sid] ||= {}); const v = t.value.trim(); const before = row[k];
@@ -8717,6 +8779,7 @@ document.addEventListener('change', async e => {
       if (isProf(c)) {
         const ok = await confirmBox('Mudar modalidade de ensino?', 'Esta turma deixa de usar módulos/UFCD. Os módulos atualmente configurados mantêm-se guardados (nada é apagado), mas deixam de ser usados. De seguida escolha a escala a aplicar.', 'Continuar', true);
         if (!ok) { t.value = atual; return; }
+        await nextTick();
         const escolha = novo === 'cef' ? await escolherEscalaCEF(cefEscalaSugerida(c.cefTipo)) : await escolherEscalaRegular();
         if (!escolha) { t.value = atual; return; }
         c.level = escolha.level; c.ciclo = escolha.ciclo; c.writing = { ...(c.writing || {}), model: escolha.level === 'basico' ? 'prova91' : 'exame639' };
@@ -8725,6 +8788,7 @@ document.addEventListener('change', async e => {
       // regular <-> cef, sem passar pelo profissional: as escalas podem não coincidir, por isso exige-se sempre confirmação e escolha explícita.
       const ok2 = await confirmBox('Mudar modalidade de ensino?', 'As escalas do ensino regular e dos cursos CEF podem não coincidir. Nenhuma nota é apagada ou recalculada automaticamente; de seguida escolha a escala a aplicar.', 'Continuar', true);
       if (!ok2) { t.value = atual; return; }
+      await nextTick();
       const escolha2 = novo === 'cef' ? await escolherEscalaCEF(cefEscalaSugerida(c.cefTipo)) : await escolherEscalaRegular();
       if (!escolha2) { t.value = atual; return; }
       c.level = escolha2.level; c.ciclo = escolha2.ciclo; c.writing = { ...(c.writing || {}), model: escolha2.level === 'basico' ? 'prova91' : 'exame639' };
@@ -9722,11 +9786,11 @@ function gridProfHTML(c) {
     return `<tr><td class="n">${r.s.n || ''}</td><td class="nm"><button class="link" data-percurso="${r.s.id}" title="Ver o percurso de avaliação">${esc(r.s.name)}</button>${medBadge(r.s)}</td>${cols.map(({ d, ms }) => ms.map(m => { const x = domainGrade(m, r.s.id, d.id); return `<td>${isAbsent(m, r.s.id) ? '<span class="mut">F</span>' : fmt(x, 1)}</td>`; }).join('') + `<td class="dt"><b>${fmt(dom(d), 1)}</b></td>`).join('')}
       <td class="fin"><b>${r.g ? fmt(r.g.v20, 2) + (r.g.missing.length ? '*' : '') : '—'}</b>${r.g?.pending ? '<small class="mut"> incompleto</small>' : ''}</td><td class="fin"><b>${r.prop ?? '—'}</b></td>
       <td class="tn"><select class="final" data-mf="${r.s.id}" aria-label="Classificação de ${esc(r.s.name)} no módulo"><option value="">${r.prop !== null ? 'Proposta: ' + r.prop : '—'}</option>${Array.from({ length: 21 }, (_, i) => `<option ${r.v === i ? 'selected' : ''}>${i}</option>`).join('')}</select></td>
-      <td class="stc">${r.st === 'eval' ? stBadge('eval') + ' ' + action : stBadge(r.st, !r.stale && r.val?.log?.length && r.v !== r.prop ? ` · proposta ${r.prop ?? '—'}` : '')}${r.stale ? ` <span class="stb eval" title="Alguma avaliação deste módulo foi alterada depois da validação">Rever · proposta agora ${r.prop ?? '—'}</span>` : ''}${r.val?.log?.length ? `<span class="loginfo" title="${esc(logText(r.val.log))}">${ic('help')}</span>` : ''}</td></tr>`;
+      <td class="stc">${r.stale ? `<span class="stb eval" title="Alguma avaliação deste módulo foi alterada depois da validação (classificação validada anteriormente: ${r.val?.v ?? '—'}).">A rever · proposta agora ${r.prop ?? '—'}</span>` : r.st === 'eval' ? stBadge('eval') + ' ' + action : stBadge(r.st, r.val?.log?.length && r.v !== r.prop ? ` · proposta ${r.prop ?? '—'}` : '')}${r.val?.log?.length ? `<span class="loginfo" title="${esc(logText(r.val.log))}">${ic('help')}</span>` : ''}</td></tr>`;
   }).join('');
   return `<div class="phead"><div><h2>Grelha final de avaliação — Ensino profissional</h2><p>Classificação de cada módulo/UFCD (0 a 20) calculada com os momentos desse módulo e os domínios e pesos da turma. O módulo fica <b>concluído</b> quando a classificação validada é igual ou superior a ${fmtMax(modMin(c))} valores. Clique no nome de um aluno para ver o percurso.</p></div>${tools}</div>
     ${unassigned}
-    <div class="gbar">${modSel}<div class="gsum"><span><b>${cnt('ok')}</b> concluído(s)</span><span><b>${cnt('nok')}</b> não concluído(s)</span><span><b>${cnt('eval')}</b> em avaliação</span></div><button class="btn sm" data-validate-all ${nprop ? '' : 'disabled'}>${ic('check')}Validar todas as propostas${nprop ? ` (${nprop})` : ''}</button></div>
+    <div class="gbar">${modSel}<div class="gsum"><span><b>${cnt('ok')}</b> concluído(s)</span><span><b>${cnt('nok')}</b> não concluído(s)</span><span><b>${cnt('eval')}</b> em avaliação</span>${rows.some(r => r.stale) ? `<span class="stb eval">${rows.filter(r => r.stale).length} a rever</span>` : ''}</div><button class="btn sm" data-validate-all ${nprop ? '' : 'disabled'}>${ic('check')}Validar todas as propostas${nprop ? ` (${nprop})` : ''}</button></div>
     ${!moms.length ? `<div class="alert soft">${ic('test')}<span>Este módulo ainda não tem momentos de avaliação. Crie-os em «Momentos de avaliação», escolhendo o módulo ${esc(modName(md))}.</span><button class="btn sm" data-mod="${mid}" data-tab="momentos">Ir para os momentos</button></div>` : ''}
     ${students.length ? `<div class="tablewrap"><table class="grade pauta gfinal"><thead><tr>${head1}</tr><tr>${head2}</tr></thead><tbody>${body}</tbody></table></div>` : '<div class="empty sm"><p>Adicione alunos para ver a grelha.</p></div>'}
     <p class="legend">Notas de 0 a 20 por momento e domínio. ${moms.map(m => `<b>${esc(shortName(m))}</b> ${esc(m.name)}${Number(m.weight) === 2 ? ' — conta a dobrar' : ''}`).join(' · ')}${rows.some(r => r.g?.missing.length) ? ' · * falta a nota de algum domínio (pesos redistribuídos).' : ''} «Validar» só valida a proposta calculada; pode escolher outra classificação — a alteração fica registada.</p>`;
@@ -10717,10 +10781,126 @@ async function exportGrelha(c) {
   await saveSheet(rows, 'Grelha', `PAUTA_grelha_${safeName(c.subject)}.xlsx`, { widths: [40, 14] });
   toast('Grelha guardada nas Transferências. Pode partilhá-la com colegas.');
 }
+
+// ---------------------------------------------------------------- importar notas de um período em que ainda não usava a PAUTA
+// Cada professor tinha a sua própria grelha (sem estrutura fixa), por isso aqui o próprio professor
+// diz à PAUTA o que é cada coluna, em vez de a PAUTA tentar adivinhar a estrutura toda sozinha.
+/** Adivinha a linha de cabeçalho: a que, nas primeiras linhas, tem mais células preenchidas. */
+function inpHeaderRow(aoa) {
+  let best = 0, bestScore = -1;
+  for (let r = 0; r < Math.min(aoa.length, 15); r++) {
+    const score = (aoa[r] || []).filter(v => String(v ?? '').trim() !== '').length;
+    if (score > bestScore) { bestScore = score; best = r; }
+  }
+  return best;
+}
+/** Tenta adivinhar o papel de cada coluna, pelo texto do cabeçalho — o professor confirma ou corrige a seguir. */
+function inpGuessRole(c, label) {
+  const n = normalize(label);
+  if (/\b(nome|aluno|alun[ao])\b/.test(n)) return 'name';
+  if (/classifica|nivel final|nota final|\bfinal\b|classif/.test(n)) return 'final';
+  const nn = n.replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const best = c.domains.find(d => { const dn = normalize(d.name).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); return dn && (dn === nn || nn.includes(dn) || dn.includes(nn)); });
+  return best ? 'dom:' + best.id : 'ignore';
+}
+function importarNotasPeriodoDialog(c) {
+  const S = { file: '', aoa: null, headerRow: 0, nameCol: -1, cols: [], t: 0, criarNovos: true };
+  const render_ = box => {
+    const o = box.querySelector('#inpOut'); if (!S.aoa) { o.innerHTML = ''; return; }
+    const roleSel = col => `<select data-inprole="${col.idx}"><option value="ignore" ${col.role === 'ignore' ? 'selected' : ''}>— Ignorar —</option><option value="name" ${col.role === 'name' ? 'selected' : ''}>Nome do aluno</option><option value="final" ${col.role === 'final' ? 'selected' : ''}>${c.level === 'basico' ? 'Nível' : 'Classificação'} final do período</option>${c.domains.map(d => `<option value="dom:${d.id}" ${col.role === 'dom:' + d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>`;
+    const prev = inpPreview(c, S);
+    o.innerHTML = `<h3 class="gih">Lido de «${esc(S.file)}»<span class="wsum ${prev.nameOk ? 'ok' : 'bad'}">${S.cols.length} coluna${S.cols.length === 1 ? '' : 's'}</span></h3>
+      <p class="hint">Diga à PAUTA o que é cada coluna. É preciso escolher exatamente uma coluna «Nome do aluno»; as restantes são opcionais.</p>
+      <div class="gimap">${S.cols.map(col => `<div class="gimrow"><span><b>${esc(col.label)}</b> <small>ex.: ${esc(String(col.sample ?? '')) || '—'}</small></span><span>→</span>${roleSel(col)}</div>`).join('')}</div>
+      ${!prev.nameOk ? '<p class="hint" style="color:#b23">Escolha a coluna do nome do aluno.</p>' : `<div class="fgrid" style="margin:8px 0;max-width:320px"><label class="f">Lançar estas notas no<select data-inpterm>${terms(c).map((tt, i) => `<option value="${i}" ${i === S.t ? 'selected' : ''}>${esc(tt)}</option>`).join('')}</select></label></div>
+      <label class="rubchk"><input type="checkbox" data-inpnovos ${S.criarNovos ? 'checked' : ''}>Criar automaticamente os alunos que não encontrar na turma</label>
+      <p class="hint">${prev.matched} aluno(s) já existentes na turma encontrados${prev.novos ? `, mais ${prev.novos} por criar${S.criarNovos ? '' : ' (não serão importados — a opção acima está desligada)'}` : ''}.${prev.semNome ? ` ${prev.semNome} linha(s) sem nome foram ignoradas.` : ''}</p>`}`;
+  };
+  const load = async (box, f) => {
+    const info = box.querySelector('#inpInfo'); info.textContent = 'A ler ' + f.name + '…';
+    try {
+      const X = await loadXLSX(); const wb = X.read(await f.arrayBuffer(), { type: 'array' });
+      const aoa = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' });
+      if (!aoa.length) { info.textContent = 'Este ficheiro parece estar vazio.'; S.aoa = null; return render_(box); }
+      const headerRow = inpHeaderRow(aoa);
+      const maxCol = Math.max(0, ...aoa.slice(headerRow, Math.min(aoa.length, headerRow + 30)).map(r => r.length));
+      const sampleRow = aoa.slice(headerRow + 1).find(r => (r || []).some(v => String(v ?? '').trim() !== ''));
+      const cols = [];
+      for (let i = 0; i < maxCol; i++) {
+        const label = String(aoa[headerRow]?.[i] ?? '').trim() || `Coluna ${i + 1}`;
+        cols.push({ idx: i, label, sample: sampleRow ? sampleRow[i] : '', role: inpGuessRole(c, label) });
+      }
+      if (!cols.some(x => x.role === 'name')) { const g = cols.find(x => /nome|aluno/i.test(x.label)); if (g) g.role = 'name'; }
+      S.aoa = aoa; S.headerRow = headerRow; S.cols = cols; S.file = f.name;
+      info.textContent = `${f.name}: ${aoa.length - headerRow - 1} linha(s) depois do cabeçalho.`;
+      render_(box);
+    } catch (err) { info.textContent = 'Não foi possível ler: ' + (err.message || err); }
+  };
+  modal({ title: 'Importar notas de um período anterior', wide: true,
+    intro: 'Para um professor que começou a usar a PAUTA a meio do ano e já tinha notas lançadas num período (na sua própria grelha, em Excel ou CSV). Carregue esse ficheiro — pode ter qualquer formato de colunas.',
+    body: `<div class="importbox"><label class="btn primary">${ic('upload')}Escolher ficheiro<input type="file" id="inpFile" accept=".xlsx,.xlsm,.xls,.csv" hidden></label><span class="hint" id="inpInfo">Ficheiro Excel ou CSV com as notas desse período</span></div><div id="inpOut"></div>`,
+    onOpen: box => {
+      box.querySelector('#inpFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) load(box, f); });
+      box.addEventListener('change', e => {
+        const el = e.target;
+        if (el.dataset.inprole !== undefined) { const col = S.cols.find(x => x.idx === Number(el.dataset.inprole)); if (col) col.role = el.value; return render_(box); }
+        if (el.dataset.inpterm !== undefined) { S.t = Number(el.value); return; }
+        if (el.dataset.inpnovos !== undefined) { S.criarNovos = el.checked; return render_(box); }
+      });
+    },
+    actions: [{ label: 'Cancelar' }, { label: 'Importar notas', kind: 'primary', run: async () => {
+      if (!S.aoa) return mErr('Escolha primeiro o ficheiro com as notas desse período.');
+      const prev = inpPreview(c, S); if (!prev.nameOk) return mErr('Escolha a coluna do nome do aluno.');
+      const n = aplicarNotasPeriodo(c, S);
+      toast(`${n.lancadas} aluno(s) com notas lançadas em ${terms(c)[S.t]}${n.criados ? ` (${n.criados} aluno(s) novo(s) criados)` : ''}.`, 5000);
+    } }] });
+}
+/** Calcula, sem alterar nada, quantos alunos seriam encontrados/criados/ignorados com o mapeamento atual — para mostrar antes de confirmar. */
+function inpPreview(c, S) {
+  const nameCol = S.cols.find(x => x.role === 'name');
+  if (!nameCol) return { nameOk: false, matched: 0, novos: 0, semNome: 0 };
+  const existing = activeStudents(c);
+  let matched = 0, novos = 0, semNome = 0;
+  for (let r = S.headerRow + 1; r < S.aoa.length; r++) {
+    const row = S.aoa[r] || []; const name = String(row[nameCol.idx] ?? '').trim();
+    if (!name) { if (row.some(v => String(v ?? '').trim() !== '')) semNome++; continue; }
+    const found = existing.some(s => normalize(s.name) === normalize(name));
+    if (found) matched++; else novos++;
+  }
+  return { nameOk: true, matched, novos, semNome };
+}
+/** Aplica o mapeamento confirmado: lança as notas (e cria os alunos em falta, se pedido) no período S.t. */
+function aplicarNotasPeriodo(c, S) {
+  const nameCol = S.cols.find(x => x.role === 'name');
+  const domCols = S.cols.filter(x => x.role.startsWith('dom:'));
+  const finalCol = S.cols.find(x => x.role === 'final');
+  const existing = activeStudents(c);
+  let next = Math.max(0, ...c.students.map(s => s.n || 0)) + 1;
+  let lancadas = 0, criados = 0;
+  for (let r = S.headerRow + 1; r < S.aoa.length; r++) {
+    const row = S.aoa[r] || []; const name = String(row[nameCol.idx] ?? '').trim(); if (!name) continue;
+    let student = existing.find(s => normalize(s.name) === normalize(name));
+    if (!student) {
+      if (!S.criarNovos) continue;
+      student = { id: uid(), n: next++, name }; c.students.push(student); existing.push(student); criados++;
+    }
+    c.termNotes ||= {}; c.termNotes[S.t] ||= {}; const trow = (c.termNotes[S.t][student.id] ||= {}); trow.direct ||= {};
+    let any = false;
+    for (const col of domCols) {
+      const v = row[col.idx]; if (!isNum(v)) continue;
+      trow.direct[col.role.slice(4)] = Number(v); any = true;
+    }
+    if (finalCol) { const v = row[finalCol.idx]; if (v !== '' && v !== null && v !== undefined) { trow.final = typeof v === 'number' ? v : String(v).trim(); any = true; } }
+    if (any) lancadas++;
+  }
+  changed(); render();
+  return { lancadas, criados };
+}
 document.addEventListener('click', e => {
   const c = cur(); if (!c || !APP.state) return;
   if (e.target.closest('[data-export-grelha]')) return exportGrelha(c).catch(err => toast('Não foi possível criar o Excel: ' + err.message));
   if (e.target.closest('[data-preencher-grelha]')) return preencherGrelhaDialog(c);
+  if (e.target.closest('[data-importar-notas-periodo]')) return importarNotasPeriodoDialog(c);
 });
 
 // =====================================================================================
