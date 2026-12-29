@@ -1333,13 +1333,15 @@ function converterNotasDiretasEmMomentos(c, { apply } = { apply: false }) {
   }
   return resumo;
 }
-/** Classificação do período: média ponderada pelos pesos dos domínios com nota. */
+/** Classificação do período: média ponderada pelos pesos dos domínios com nota.
+ * "doms" (um {d, g} por domínio com peso>0, à semelhança de moduleGrade) não é usado no cálculo — serve só para
+ * permitir comparar os dados de origem de uma decisão (ver decisaoDesatualizada), sem repetir aqui o cálculo. */
 function finalGrade(c, s, t) {
   const parts = c.domains.filter(d => Number(d.weight) > 0).map(d => ({ d, g: domainTermGrade(c, s, d.id, t) }));
   const withG = parts.filter(p => p.g !== null); if (!withG.length) return null;
   const W = sum(withG.map(p => Number(p.d.weight)));
   const v20 = sum(withG.map(p => p.g * Number(p.d.weight))) / W;
-  return { v20, pct: v20 * 5, missing: parts.filter(p => p.g === null).map(p => p.d.name) };
+  return { v20, pct: v20 * 5, missing: parts.filter(p => p.g === null).map(p => p.d.name), doms: parts };
 }
 function basicLevel(c, pct) { if (!isNum(pct)) return null; const cuts = c.levelCuts || [20, 50, 70, 90]; return 1 + cuts.filter(x => pct >= x - 1e-9).length; }
 const weightSum = c => round(sum(c.domains.map(d => Number(d.weight) || 0)), 2);
@@ -7405,7 +7407,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.48';
+const PAUTA_VERSAO = '5.49';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -7686,6 +7688,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Correção prioritária (5.49) — Grelha final (Básico/Secundário e Ensino Profissional): o aviso de «proposta a rever» depois de validar uma classificação só comparava o resultado final (Global % / 0–20). Se depois da validação duas notas de domínios diferentes mudassem de um jeito que se compensasse entre si (uma sobe, outra desce, o resultado final dá o mesmo), a grelha continuava a mostrar «Validado», sem avisar que havia dados novos por trás dessa decisão. Corrigido: a comparação passa a ser feita domínio a domínio (nota e peso de cada um), não só ao resultado final — deteta agora corretamente qualquer alteração real às notas ou aos pesos, mesmo quando o resultado global não muda, nos dois sistemas de avaliação. Decisões já tomadas antes desta correção não são afetadas.',
   'Correção prioritária (5.48) — Módulos em atraso: o botão «Colar / importar módulos de anos anteriores» não mostrava nenhuma pré-visualização ao clicar — o diálogo fechava-se sozinho e nada era gravado. Corrigido: era a mesma condição de corrida entre diálogos encadeados já identificada e corrigida na mudança de modalidade (5.47), mas noutro local do código. Aproveitado para que o botão «Voltar» do ecrã de confirmação já não perca o texto colado.',
   'Correção prioritária (5.47) — Ensino Profissional/CEF: mudar a modalidade de ensino de uma turma profissional para Cursos CEF (ou, sem passar pelo profissional, entre Ensino Regular e Cursos CEF) deixava de ter qualquer efeito — o diálogo de escolha da escala de classificação do CEF nunca chegava a aparecer, e a turma ficava presa na modalidade anterior, sem aviso. Corrigido: era uma condição de corrida entre dois diálogos encadeados. Também corrigido: num módulo/UFCD já validado, alterar depois uma nota lançada mantinha visível o estado antigo «Concluído»/«Não concluído» com a classificação desatualizada, só com um pequeno aviso secundário; passa agora a mostrar diretamente o estado «A rever», com a classificação recalculada e todo o histórico de validações anteriores preservado e visível.',
   'Última atualização desta fase (5.46): testes reais de utilização (não só leitura de código) revelaram uma inconsistência no início de utilização — ao sair do modo de experiência clicando «Começar a sério» sem ainda ter licença, o texto prometia «crie a sua palavra-passe» mas o ecrã seguinte pedia antes uma chave de licença, sem aviso; o texto agora avisa corretamente, e o ecrã da licença passa a explicar onde comprar uma, para quem ainda não tem.',
@@ -8711,7 +8714,7 @@ document.addEventListener('change', async e => {
   }
   if (t.dataset.tn) { const [sid, k] = t.dataset.tn.split('|'); const tt = view.term; c.termNotes ||= {}; c.termNotes[tt] ||= {}; const row = (c.termNotes[tt][sid] ||= {}); const v = t.value.trim(); const before = row[k];
     if (v === '') delete row[k]; else row[k] = k === 'obs' ? v : Number(v.replace(',', '.'));
-    if (k === 'final' && before !== row[k]) { const prop = proposalOf(c, c.students.find(x => x.id === sid), tt); logFinal(row, before, row[k], prop, row[k] === prop ? 'validar' : 'ajuste'); }
+    if (k === 'final' && before !== row[k]) { const al = c.students.find(x => x.id === sid); const prop = proposalOf(c, al, tt); const fg = finalGrade(c, al, tt); logFinal(row, before, row[k], prop, row[k] === prop ? 'validar' : 'ajuste', fg ? fg.pct : null, domSignature(fg ? fg.doms : null)); }
     changed(); if (view.tab === 'grelha') return render(); if (k === 'final') refreshDistBoxes(c, tt); return; }
   if (t.dataset.direct) { const [sid, did] = t.dataset.direct.split('|'); const tt = view.term; c.termNotes ||= {}; c.termNotes[tt] ||= {}; const row = (c.termNotes[tt][sid] ||= {}); row.direct ||= {};
     const v = t.value.trim(); const max = isBasic(c) ? 100 : 20;
@@ -8936,7 +8939,7 @@ const modMin = c => isNum(c.modMin) ? Number(c.modMin) : 10;
 function modStatus(c, s, mid, moms) {
   const val = c.modFinals?.[mid]?.[s.id];
   const g = moduleGrade(c, s, mid, moms); const prop = g ? Math.round(g.v20) : null;
-  if (val && isNum(val.v)) { const last = (val.log || []).at(-1); return { st: Number(val.v) >= modMin(c) - 1e-9 ? 'ok' : 'nok', v: Number(val.v), prop, g, val, stale: !!last && last.proposta !== prop }; }
+  if (val && isNum(val.v)) { const last = (val.log || []).at(-1); return { st: Number(val.v) >= modMin(c) - 1e-9 ? 'ok' : 'nok', v: Number(val.v), prop, g, val, stale: decisaoDesatualizada(last, prop, g ? g.v20 : null, domSignature(g ? g.doms : null)) }; }
   return { st: 'eval', v: null, prop, g, val: val || null };
 }
 const ST_LABEL = { ok: 'Concluído', nok: 'Não concluído', eval: 'Em avaliação' };
@@ -9240,7 +9243,9 @@ function previsualizarColarModulos(c, texto) {
     actions: [{ label: 'Voltar', run: () => { colarModulosAnterioresDialog(c, texto); return false; } }, { label: 'Gravar selecionadas', kind: 'primary', run: () => {
       let n = 0; c.modDebitos ||= [];
       linhas.forEach((x, i) => { if (x.ambiguo || !x.s) return; const chk = document.querySelector(`[data-colarmod="${i}"]`); if (!chk?.checked) return;
-        c.modDebitos.push({ id: uid(), studentId: x.s.id, moduloCodigo: x.modulo || '', moduloNome: x.modulo || '', turmaOrigemNome: x.turmaOrigem || '', anoLetivoOrigem: x.turmaOrigem || '', concluido: !!x.classif, classificacaoConhecida: x.classif, semNotaConhecida: !x.classif }); n++; });
+        // semNotaConhecida distingue "nunca se soube a nota" de "a nota é 0": usa isNum (não truthiness),
+        // tal como já se faz nos outros dois pontos do código que gravam este mesmo tipo de registo.
+        c.modDebitos.push({ id: uid(), studentId: x.s.id, moduloCodigo: x.modulo || '', moduloNome: x.modulo || '', turmaOrigemNome: x.turmaOrigem || '', anoLetivoOrigem: x.turmaOrigem || '', concluido: !!x.classif, classificacaoConhecida: x.classif, semNotaConhecida: !isNum(x.classif) }); n++; });
       changed(); render(); toast(n ? `Importados ${n} registo(s).` : 'Nada selecionado.');
     } }] });
 }
@@ -9627,8 +9632,42 @@ function recuperacoesAgendadasHTML() {
 }
 
 // ---------------------------------------------------------------- registo das decisões do professor
-function logFinal(row, from, to, prop, how = '') {
-  row.log = (row.log || []).concat({ at: new Date().toISOString(), de: isNum(from) ? Number(from) : null, para: isNum(to) ? Number(to) : null, proposta: isNum(prop) ? Number(prop) : null, how }).slice(-30);
+/** Assinatura dos dados de origem de uma decisão: um registo por domínio com peso>0 (id, classificação arredondada
+ * a 2 casas, peso), ordenado por id para a comparação não depender da ordem de "doms". Permite detetar alterações
+ * que o agregado (Global % / v20) não revela — por exemplo duas alterações que se compensam — e também uma mudança
+ * à própria configuração dos domínios (acrescentados, removidos, ou só o peso alterado). */
+function domSignature(doms) {
+  if (!Array.isArray(doms)) return null;
+  return doms.filter(p => Number(p.d.weight) > 0)
+    .map(p => ({ id: p.d.id, g: isNum(p.g) ? round(p.g, 2) : null, w: round(Number(p.d.weight), 2) }))
+    .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+}
+/** Compara duas assinaturas (ver domSignature): diferem se o conjunto de domínios mudou, se algum peso mudou, ou se
+ * alguma classificação mudou para além da tolerância. */
+function assinaturaMudou(sigAntiga, sigAtual, tol = 0.005) {
+  if (!Array.isArray(sigAntiga) || !Array.isArray(sigAtual)) return false; // sem assinatura estruturada: critério anterior decide
+  if (sigAntiga.length !== sigAtual.length) return true;
+  for (let i = 0; i < sigAntiga.length; i++) {
+    const a = sigAntiga[i], b = sigAtual[i];
+    if (a.id !== b.id) return true;
+    if (Math.abs((isNum(a.w) ? a.w : 0) - (isNum(b.w) ? b.w : 0)) > 0.01) return true;
+    if ((a.g == null) !== (b.g == null)) return true;
+    if (a.g != null && b.g != null && Math.abs(a.g - b.g) > tol) return true;
+  }
+  return false;
+}
+function logFinal(row, from, to, prop, how = '', base = null, sig = null) {
+  row.log = (row.log || []).concat({ at: new Date().toISOString(), de: isNum(from) ? Number(from) : null, para: isNum(to) ? Number(to) : null, proposta: isNum(prop) ? Number(prop) : null, base: isNum(base) ? round(base, 2) : null, sig: Array.isArray(sig) ? sig : null, how }).slice(-30);
+}
+/** Compara os dados de origem que sustentaram a última decisão com os dados atuais. Prioridade: (1) assinatura por
+ * domínio, se o log a tiver gravada — deteta alterações que o agregado não revela; (2) o valor agregado (Global % /
+ * v20), para logs gravados já com "base" mas antes da assinatura existir; (3) só a proposta, para logs anteriores a
+ * ambos. Logs antigos nunca são marcados como desatualizados apenas por lhes faltar um campo mais recente. */
+function decisaoDesatualizada(lastLog, prop, baseAtual, sigAtual = null) {
+  if (!lastLog) return false;
+  if (Array.isArray(lastLog.sig)) return assinaturaMudou(lastLog.sig, sigAtual);
+  if (lastLog.base != null) return baseAtual == null || Math.abs(round(baseAtual, 2) - lastLog.base) > 0.005;
+  return lastLog.proposta !== prop;
 }
 function proposalOf(c, s, t) { if (!s) return null; const fg = finalGrade(c, s, t); return fg ? (isBasic(c) ? basicLevel(c, fg.pct) : Math.round(fg.v20)) : null; }
 const fmtWhen = iso => { try { return new Date(iso).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' }); } catch (e) { return ''; } };
@@ -9642,7 +9681,7 @@ function basicRow(c, s, t) {
   const fg = finalGrade(c, s, t); const nt = c.termNotes?.[t]?.[s.id] || {};
   const prop = fg ? basicLevel(c, fg.pct) : null; const fin = isNum(nt.final) ? Number(nt.final) : null;
   const st = fin === null ? (prop === null ? 'none' : 'prop') : fin === prop ? 'val' : 'adj';
-  const lastLog = (nt.log || []).at(-1); const stale = fin !== null && !!lastLog && lastLog.proposta !== prop;   // a proposta mudou depois da decisão (alguma avaliação foi alterada)
+  const lastLog = (nt.log || []).at(-1); const stale = fin !== null && decisaoDesatualizada(lastLog, prop, fg ? fg.pct : null, domSignature(fg ? fg.doms : null));   // os dados de origem mudaram depois da decisão (mesmo que o nível se mantenha)
   return { s, fg, prop, fin, st, stale, nt, doms: c.domains.map(d => ({ d, g: domainTermGrade(c, s, d.id, t) })) };
 }
 function basicEvolution(c, s) {
@@ -9672,7 +9711,7 @@ function gridBasicHTML(c) {
   const body = rows.map(r => {
     const evo = basicEvolution(c, r.s);
     const evoCells = evo.map((e, i) => { const prev = evo.slice(0, i).reverse().find(Boolean); const arrow = e && prev ? (e.v > prev.v ? '<i class="up">▲</i>' : e.v < prev.v ? '<i class="dn">▼</i>' : '') : ''; return `<td class="evo ${i === t ? 'cur' : ''}">${e ? `<span class="${e.dec ? '' : 'mut'}" title="${e.dec ? 'Nível decidido' : 'Proposta (ainda não decidida)'}">${e.v}</span>${arrow}` : '<span class="mut">—</span>'}</td>`; }).join('');
-    const stCell = r.stale ? `<span class="stb eval" title="${esc(logText(r.nt.log))}">Rever · proposta agora ${r.prop ?? '—'}</span>` : r.st === 'val' ? '<span class="stb ok">Validado</span>' : r.st === 'adj' ? `<span class="stb adj" title="${esc(logText(r.nt.log))}">Ajustado · proposta ${r.prop ?? '—'}</span>` : r.st === 'prop' ? `<button class="btn xs" data-tnok="${r.s.id}">${ic('check')}Validar ${r.prop}</button>` : '<span class="mut">—</span>';
+    const stCell = r.stale ? `<span class="stb eval" title="${esc(logText(r.nt.log))}">Rever · proposta agora ${r.prop ?? '—'}</span>${r.prop !== null ? `<button class="btn xs" data-tnok="${r.s.id}" title="A avaliação mudou depois da última decisão. Confirme para atualizar o registo.">${ic('check')}Confirmar ${r.prop}</button>` : ''}` : r.st === 'val' ? '<span class="stb ok">Validado</span>' : r.st === 'adj' ? `<span class="stb adj" title="${esc(logText(r.nt.log))}">Ajustado · proposta ${r.prop ?? '—'}</span>` : r.st === 'prop' ? `<button class="btn xs" data-tnok="${r.s.id}">${ic('check')}Validar ${r.prop}</button>` : '<span class="mut">—</span>';
     return `<tr><td class="n">${r.s.n || ''}</td><td class="nm">${esc(r.s.name)}${medBadge(r.s)}</td>${cols.map(({ d, ms }, k) => ms.map(m => { const x = domainGrade(m, r.s.id, d.id); return `<td>${isAbsent(m, r.s.id) ? '<span class="mut">F</span>' : fmt(gShow(c, x), 0)}</td>`; }).join('') + `<td class="dt"><b>${fmt(gShow(c, r.doms[k].g), 1)}</b></td>`).join('')}
       <td class="fin${r.fg && r.fg.pct < 50 ? ' gneg' : ''}"><b>${r.fg ? fmt(r.fg.pct, 1) + '%' + (r.fg.missing.length ? '*' : '') : '—'}</b></td><td class="fin${r.fg && r.fg.pct < 50 ? ' gneg' : ''}"><b>${r.prop ?? '—'}</b></td>
       <td class="tn"><select class="final" data-tn="${r.s.id}|final" aria-label="Nível final de ${esc(r.s.name)}"><option value="">${r.prop !== null ? 'Proposta: ' + r.prop : '—'}</option>${[1, 2, 3, 4, 5].map(v => `<option ${r.fin === v ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
@@ -9692,7 +9731,7 @@ function validateOnePauta(c, t, sid) {
   const fg = finalGrade(c, s, t); if (!fg) return;
   c.termNotes ||= {}; c.termNotes[t] ||= {}; const row = (c.termNotes[t][s.id] ||= {});
   const v = c.level === 'basico' ? basicLevel(c, fg.pct) : Math.round(fg.v20);
-  row.final = v; logFinal(row, null, v, v, 'validar');
+  row.final = v; logFinal(row, null, v, v, 'validar', fg.pct, domSignature(fg.doms));
   changed(); renderKeepScroll(); toast(`Nota ratificada: ${esc(s.name)} fica com ${v}.`, 2500);
 }
 function validateAllPauta(c, t) {
@@ -9702,7 +9741,7 @@ function validateAllPauta(c, t) {
     const fg = finalGrade(c, s, t); if (!fg) continue;
     c.termNotes ||= {}; c.termNotes[t] ||= {}; const row = (c.termNotes[t][s.id] ||= {});
     const v = c.level === 'basico' ? basicLevel(c, fg.pct) : Math.round(fg.v20);
-    row.final = v; logFinal(row, null, v, v, 'validar'); n++;
+    row.final = v; logFinal(row, null, v, v, 'validar', fg.pct, domSignature(fg.doms)); n++;
   }
   if (n) changed(); renderKeepScroll(); toast(`${n} proposta(s) validada(s). Pode sempre ajustar a classificação final de qualquer aluno no menu.`, 4500);
 }
@@ -9711,14 +9750,15 @@ function validateAllBasic(c, t) {
   for (const s of activeStudents(c)) {
     const r = basicRow(c, s, t); if (r.st !== 'prop') continue;
     c.termNotes ||= {}; c.termNotes[t] ||= {}; const row = (c.termNotes[t][s.id] ||= {});
-    row.final = r.prop; logFinal(row, null, r.prop, r.prop, 'validar'); n++;
+    row.final = r.prop; logFinal(row, null, r.prop, r.prop, 'validar', r.fg ? r.fg.pct : null, domSignature(r.fg ? r.fg.doms : null)); n++;
   }
   if (n) changed(); render(); toast(`${n} proposta(s) validada(s). Pode ajustar qualquer nível na coluna «Nível final».`, 4500);
 }
 function validateOneBasic(c, t, sid) {
   const s = c.students.find(x => x.id === sid); const p = proposalOf(c, s, t); if (p === null) return;
+  const fg = finalGrade(c, s, t);
   c.termNotes ||= {}; c.termNotes[t] ||= {}; const row = (c.termNotes[t][sid] ||= {}); const before = row.final;
-  row.final = p; logFinal(row, before, p, p, 'validar'); changed(); render();
+  row.final = p; logFinal(row, before, p, p, 'validar', fg ? fg.pct : null, domSignature(fg ? fg.doms : null)); changed(); render();
 }
 function basicExportData(c, t) {
   const T = terms(c); const moms = termMoments(c, t);
@@ -9730,23 +9770,27 @@ async function excelGridBasic(c, t) {
   const { T, moms, cols, rows } = basicExportData(c, t); const tch = APP.state.teacher;
   const h1 = [{ v: 'N.º', s: 3 }, { v: 'Nome', s: 3 }], h2 = [{ v: '', s: 3 }, { v: '', s: 3 }]; const merges = [{ s: { r: 4, c: 0 }, e: { r: 5, c: 0 } }, { s: { r: 4, c: 1 }, e: { r: 5, c: 1 } }];
   for (const { d, ms } of cols) { merges.push({ s: { r: 4, c: h1.length }, e: { r: 4, c: h1.length + ms.length } }); h1.push({ v: `${d.name} (${fmtMax(d.weight)}%)`, s: 3 }); for (let i = 0; i < ms.length; i++) h1.push({ v: '', s: 3 }); ms.forEach(m => h2.push({ v: shortName(m), s: 3 })); h2.push({ v: 'Domínio %', s: 3 }); }
-  const fc = h1.length; merges.push({ s: { r: 4, c: fc }, e: { r: 4, c: fc + 1 } }, { s: { r: 4, c: fc + 2 }, e: { r: 4, c: fc + 3 } }, { s: { r: 4, c: fc + 4 }, e: { r: 4, c: fc + 3 + T.length } });
-  h1.push({ v: 'Proposta', s: 12 }, { v: '', s: 12 }, { v: 'Decisão do professor', s: 12 }, { v: '', s: 12 }, { v: 'Evolução (nível)', s: 3 }, ...T.slice(1).map(() => ({ v: '', s: 3 })), { v: 'Registo de alterações', s: 3 });
-  h2.push({ v: 'Global %', s: 12 }, { v: 'Nível', s: 12 }, { v: 'Nível final', s: 12 }, { v: 'Estado', s: 12 }, ...T.map((x, i) => ({ v: `${i + 1}.º ${T.length === 2 ? 'sem.' : 'per.'}`, s: 3 })), { v: '', s: 3 });
+  // "Proposta" passa a ter 3 colunas (Global %, Obs., Nível) em vez de 2 — as restantes merges
+  // deslocam-se uma coluna para a direita.
+  const fc = h1.length; merges.push({ s: { r: 4, c: fc }, e: { r: 4, c: fc + 2 } }, { s: { r: 4, c: fc + 3 }, e: { r: 4, c: fc + 4 } }, { s: { r: 4, c: fc + 5 }, e: { r: 4, c: fc + 4 + T.length } });
+  h1.push({ v: 'Proposta', s: 12 }, { v: '', s: 12 }, { v: '', s: 12 }, { v: 'Decisão do professor', s: 12 }, { v: '', s: 12 }, { v: 'Evolução (nível)', s: 3 }, ...T.slice(1).map(() => ({ v: '', s: 3 })), { v: 'Registo de alterações', s: 3 });
+  h2.push({ v: 'Global %', s: 12 }, { v: 'Obs.', s: 12 }, { v: 'Nível', s: 12 }, { v: 'Nível final', s: 12 }, { v: 'Estado', s: 12 }, ...T.map((x, i) => ({ v: `${i + 1}.º ${T.length === 2 ? 'sem.' : 'per.'}`, s: 3 })), { v: '', s: 3 });
   merges.push({ s: { r: 4, c: h1.length - 1 }, e: { r: 5, c: h1.length - 1 } });
   const data = [[{ v: `Grelha final de avaliação — ${cic(c)} — ${T[t]}${t === T.length - 1 ? ' (final do ano)' : ''}`, s: 1 }], [{ v: `${c.subject} · Turma ${c.name} · Ano letivo ${c.year}${tch.school ? ' · ' + tch.school : ''}${tch.name ? ' · Prof. ' + tch.name : ''}`, s: 2 }], [{ v: `Níveis: 2 ≥ ${c.levelCuts[0]}% · 3 ≥ ${c.levelCuts[1]}% · 4 ≥ ${c.levelCuts[2]}% · 5 ≥ ${c.levelCuts[3]}%. Resultados em % (0 a 100).`, s: 11 }], [], h1, h2];
   for (const r of rows) {
     const line = [{ v: r.s.n || '', s: 4 }, { v: r.s.name, s: 5 }];
     cols.forEach(({ d, ms }, k) => { ms.forEach(m => line.push(isAbsent(m, r.s.id) ? { v: 'F', s: 4 } : { v: n1(gShow(c, domainGrade(m, r.s.id, d.id))), s: 6 })); line.push({ v: n1(gShow(c, r.doms[k].g)), s: 14 }); });
-    line.push({ v: r.fg ? round(r.fg.pct, 1) : '', s: 13 }, { v: r.prop ?? '', s: 7 }, { v: r.fin ?? '', s: r.fin !== null ? 8 : 4 }, { v: r.st === 'val' ? 'Validado' : r.st === 'adj' ? `Ajustado (proposta ${r.prop})` : r.st === 'prop' ? 'Por validar' : '', s: r.st === 'val' ? 8 : r.st === 'adj' ? 10 : 4 });
+    // Obs.: mantém o valor de "Global %" como número verdadeiro (para fórmulas/ordenação) e passa a
+    // informação do asterisco do PDF (falta a nota de algum domínio) para uma coluna própria, em texto.
+    line.push({ v: r.fg ? round(r.fg.pct, 1) : '', s: 13 }, { v: r.fg && r.fg.missing.length ? 'Falta nota de domínio' : '', s: 4 }, { v: r.prop ?? '', s: 7 }, { v: r.fin ?? '', s: r.fin !== null ? 8 : 4 }, { v: r.stale ? `Rever (proposta agora ${r.prop ?? '—'})` : r.st === 'val' ? 'Validado' : r.st === 'adj' ? `Ajustado (proposta ${r.prop})` : r.st === 'prop' ? 'Por validar' : '', s: r.stale ? 10 : r.st === 'val' ? 8 : r.st === 'adj' ? 10 : 4 });
     r.evo.forEach(e => line.push(e ? { v: e.v, s: e.dec ? 4 : 15 } : { v: '', s: 4 })); line.push({ v: logText(r.nt.log).replace(/\n/g, ' | '), s: 16 });
     data.push(line);
   }
   const d = termDistribution(c, t);
   data.push([], [{ v: 'Legenda: ' + moms.map(m => `${shortName(m)} = ${m.name}${m.term !== t ? ' (' + T[m.term] + ')' : ''}${Number(m.weight) === 2 ? ' ×2' : ''}`).join(' · '), s: 11 }]);
   if (d.n) data.push([{ v: distributionLine(c, t), s: 11 }]);
-  data.push([{ v: 'Global = soma de (resultado do domínio × peso). Evolução a itálico: proposta ainda não decidida.', s: 11 }], [], [{ v: 'O(A) professor(a): ______________________________     Data: ____/____/______', s: 0 }]);
-  const widths = [5, 30, ...h2.slice(2, -1).map(() => 9), 40];
+  data.push([{ v: 'Global = soma de (resultado do domínio × peso). Obs. = "Falta nota de domínio" quando algum domínio ainda não tem nota e os pesos dos restantes foram redistribuídos. Evolução a itálico: proposta ainda não decidida.', s: 11 }], [], [{ v: 'O(A) professor(a): ______________________________     Data: ____/____/______', s: 0 }]);
+  const widths = [5, 30, ...h2.slice(2, -1).map(x => x.v === 'Obs.' ? 22 : 9), 40];
   await saveStyled(`PAUTA_Grelha_final_${safeName(c.name)}_${safeName(T[t])}.xlsx`, [{ name: 'Grelha final', rows: data, widths, merges, freeze: { r: 6, c: 2 } }]);
   toast('Excel da grelha final guardado nas Transferências.');
 }
@@ -9787,11 +9831,11 @@ function gridProfHTML(c) {
   const head2 = cols.map(({ ms }) => ms.map(m => `<th class="q" title="${esc(m.name)}">${esc(shortName(m))}</th>`).join('') + '<th class="dt">Média</th>').join('') + '<th class="fin">0–20</th><th class="fin">Proposta</th><th class="fin2">Classificação</th><th class="fin2">Estado</th>';
   const body = rows.map(r => {
     const dom = d => r.g?.doms.find(p => p.d.id === d.id)?.g ?? null;
-    const action = r.st === 'eval' ? (r.prop !== null ? `<button class="btn xs" data-mfok="${r.s.id}" ${r.g.pending ? 'title="Há avaliações por corrigir neste módulo"' : ''}>${ic('check')}Validar ${r.prop}</button>` : '') : '';
+    const action = (r.st === 'eval' || r.stale) ? (r.prop !== null ? `<button class="btn xs" data-mfok="${r.s.id}" ${r.g.pending ? 'title="Há avaliações por corrigir neste módulo"' : r.stale ? 'title="A avaliação mudou depois da última decisão. Confirme para atualizar o registo."' : ''}>${ic('check')}${r.stale ? 'Confirmar' : 'Validar'} ${r.prop}</button>` : '') : '';
     return `<tr><td class="n">${r.s.n || ''}</td><td class="nm"><button class="link" data-percurso="${r.s.id}" title="Ver o percurso de avaliação">${esc(r.s.name)}</button>${medBadge(r.s)}</td>${cols.map(({ d, ms }) => ms.map(m => { const x = domainGrade(m, r.s.id, d.id); return `<td>${isAbsent(m, r.s.id) ? '<span class="mut">F</span>' : fmt(x, 1)}</td>`; }).join('') + `<td class="dt"><b>${fmt(dom(d), 1)}</b></td>`).join('')}
       <td class="fin"><b>${r.g ? fmt(r.g.v20, 2) + (r.g.missing.length ? '*' : '') : '—'}</b>${r.g?.pending ? '<small class="mut"> incompleto</small>' : ''}</td><td class="fin"><b>${r.prop ?? '—'}</b></td>
       <td class="tn"><select class="final" data-mf="${r.s.id}" aria-label="Classificação de ${esc(r.s.name)} no módulo"><option value="">${r.prop !== null ? 'Proposta: ' + r.prop : '—'}</option>${Array.from({ length: 21 }, (_, i) => `<option ${r.v === i ? 'selected' : ''}>${i}</option>`).join('')}</select></td>
-      <td class="stc">${r.stale ? `<span class="stb eval" title="Alguma avaliação deste módulo foi alterada depois da validação (classificação validada anteriormente: ${r.val?.v ?? '—'}).">A rever · proposta agora ${r.prop ?? '—'}</span>` : r.st === 'eval' ? stBadge('eval') + ' ' + action : stBadge(r.st, r.val?.log?.length && r.v !== r.prop ? ` · proposta ${r.prop ?? '—'}` : '')}${r.val?.log?.length ? `<span class="loginfo" title="${esc(logText(r.val.log))}">${ic('help')}</span>` : ''}</td></tr>`;
+      <td class="stc">${r.stale ? `<span class="stb eval" title="Alguma avaliação deste módulo foi alterada depois da validação (classificação validada anteriormente: ${r.val?.v ?? '—'}).">A rever · proposta agora ${r.prop ?? '—'}</span> ${action}` : r.st === 'eval' ? stBadge('eval') + ' ' + action : stBadge(r.st, r.val?.log?.length && r.v !== r.prop ? ` · proposta ${r.prop ?? '—'}` : '')}${r.val?.log?.length ? `<span class="loginfo" title="${esc(logText(r.val.log))}">${ic('help')}</span>` : ''}</td></tr>`;
   }).join('');
   return `<div class="phead"><div><h2>Grelha final de avaliação — Ensino profissional</h2><p>Classificação de cada módulo/UFCD (0 a 20) calculada com os momentos desse módulo e os domínios e pesos da turma. O módulo fica <b>concluído</b> quando a classificação validada é igual ou superior a ${fmtMax(modMin(c))} valores. Clique no nome de um aluno para ver o percurso.</p></div>${tools}</div>
     ${unassigned}
@@ -9833,7 +9877,7 @@ function percurso(c, sid) {
     actions: [{ label: 'Fechar' }, { label: `${ic('print')}Imprimir / PDF`, kind: 'primary', run: () => printPercurso(c, s) }] });
 }
 function printPercurso(c, s) {
-  const rows = (c.modules || []).map(md => { const moms = moduleMoments(c, md.id); const r = modStatus(c, s, md.id, moms); return `<tr><td class="nm">${esc(modName(md))}</td><td>${esc(md.hours ?? '')}</td><td style="text-align:left">${moms.map(m => esc(shortName(m)) + ' ' + (isAbsent(m, s.id) ? 'F' : fmt((momentPercent(c, m, s.id) ?? NaN) / 5, 1))).join(' · ')}</td><td>${r.g ? fmt(r.g.v20, 2) : ''}</td><td><b>${r.prop ?? ''}</b></td><td><b>${r.v ?? ''}</b></td><td>${r.g || r.val ? ST_LABEL[r.st] : ''}</td></tr>`; }).join('');
+  const rows = (c.modules || []).map(md => { const moms = moduleMoments(c, md.id); const r = modStatus(c, s, md.id, moms); return `<tr><td class="nm">${esc(modName(md))}</td><td>${esc(md.hours ?? '')}</td><td style="text-align:left">${moms.map(m => esc(shortName(m)) + ' ' + (isAbsent(m, s.id) ? 'F' : fmt((momentPercent(c, m, s.id) ?? NaN) / 5, 1))).join(' · ')}</td><td>${r.g ? fmt(r.g.v20, 2) : ''}</td><td><b>${r.prop ?? ''}</b></td><td><b>${r.v ?? ''}</b></td><td>${r.stale ? `A rever (proposta ${r.prop ?? '—'})` : r.g || r.val ? ST_LABEL[r.st] : ''}</td></tr>`; }).join('');
   printDoc(`<div class="pdoc" style="--fs:9pt">${docHeader(c, 'Percurso de avaliação — ' + s.name, 'Ensino profissional · módulos/UFCD (0 a 20)')}
     <table class="pt"><thead><tr><th class="nm">Módulo / UFCD</th><th>Horas</th><th>Momentos (valores)</th><th>Calculada</th><th>Proposta</th><th>Validada</th><th>Estado</th></tr></thead><tbody>${rows}</tbody></table>
     <footer class="pf"><span>Módulo concluído com classificação validada ≥ ${fmtMax(modMin(c))} valores.${licenseLine() ? ' <b>' + esc(licenseLine()) + '.</b>' : ''}</span>${pautaMark()}</footer></div>`, { landscape: false, title: 'Percurso ' + s.name });
@@ -9842,7 +9886,7 @@ function setModFinal(c, mid, sid, v, how) {
   c.modFinals ||= {}; c.modFinals[mid] ||= {}; const row = (c.modFinals[mid][sid] ||= {}); const before = row.v;
   const s = c.students.find(x => x.id === sid); const r = modStatus(c, s, mid);
   if (v === null) delete row.v; else row.v = v;
-  if (before !== row.v) { logFinal(row, before, row.v, r.prop, how); row.at = new Date().toISOString(); }
+  if (before !== row.v) { logFinal(row, before, row.v, r.prop, how, r.g ? r.g.v20 : null, domSignature(r.g ? r.g.doms : null)); row.at = new Date().toISOString(); }
   if (row.v === undefined && !row.log?.length) delete c.modFinals[mid][sid];
 }
 function validateAllProf(c) {
@@ -9867,13 +9911,18 @@ async function excelGridProf(c) {
     const moms = moduleMoments(c, md.id); const cols = c.domains.filter(d => moms.some(m => momentDomainIds(c, m).includes(d.id))).map(d => ({ d, ms: moms.filter(m => momentDomainIds(c, m).includes(d.id)) }));
     const h1 = [{ v: 'N.º', s: 3 }, { v: 'Nome', s: 3 }], h2 = [{ v: '', s: 3 }, { v: '', s: 3 }]; const merges = [{ s: { r: 4, c: 0 }, e: { r: 5, c: 0 } }, { s: { r: 4, c: 1 }, e: { r: 5, c: 1 } }];
     for (const { d, ms } of cols) { merges.push({ s: { r: 4, c: h1.length }, e: { r: 4, c: h1.length + ms.length } }); h1.push({ v: `${d.name} (${fmtMax(d.weight)}%)`, s: 3 }); ms.forEach(() => h1.push({ v: '', s: 3 })); ms.forEach(m => h2.push({ v: shortName(m), s: 3 })); h2.push({ v: 'Média', s: 3 }); }
-    merges.push({ s: { r: 4, c: h1.length }, e: { r: 4, c: h1.length + 3 } }); h1.push({ v: 'Classificação', s: 12 }, { v: '', s: 12 }, { v: '', s: 12 }, { v: '', s: 12 }, { v: 'Registo', s: 3 }); h2.push({ v: 'Calculada', s: 12 }, { v: 'Proposta', s: 12 }, { v: 'Validada', s: 12 }, { v: 'Estado', s: 12 }, { v: '', s: 3 });
+    // "Classificação" passa a ter 5 colunas (Calculada, Obs., Proposta, Validada, Estado) em vez de 4 —
+    // mesma lógica da folha do Básico/Secundário, adaptada a esta estrutura (coluna "Registo" desloca-se 1).
+    merges.push({ s: { r: 4, c: h1.length }, e: { r: 4, c: h1.length + 4 } }); h1.push({ v: 'Classificação', s: 12 }, { v: '', s: 12 }, { v: '', s: 12 }, { v: '', s: 12 }, { v: '', s: 12 }, { v: 'Registo', s: 3 }); h2.push({ v: 'Calculada', s: 12 }, { v: 'Obs.', s: 12 }, { v: 'Proposta', s: 12 }, { v: 'Validada', s: 12 }, { v: 'Estado', s: 12 }, { v: '', s: 3 });
     const data = [[{ v: `${modName(md)}${md.hours ? ' · ' + md.hours + ' h' : ''}`, s: 1 }], [{ v: `${c.subject} · Turma ${c.name} · Ano letivo ${c.year}`, s: 2 }], [{ v: moms.map(m => `${shortName(m)} = ${m.name}${Number(m.weight) === 2 ? ' ×2' : ''}`).join(' · ') || 'Sem momentos de avaliação.', s: 11 }], [], h1, h2];
     for (const s of activeStudents(c)) { const r = modStatus(c, s, md.id, moms); const line = [{ v: s.n || '', s: 4 }, { v: s.name, s: 5 }];
       for (const { d, ms } of cols) { ms.forEach(m => line.push(isAbsent(m, s.id) ? { v: 'F', s: 4 } : { v: n1(domainGrade(m, s.id, d.id)), s: 6 })); line.push({ v: n1(r.g?.doms.find(p => p.d.id === d.id)?.g ?? null), s: 14 }); }
-      line.push({ v: r.g ? round(r.g.v20, 2) : '', s: 13 }, { v: r.prop ?? '', s: 7 }, { v: r.v ?? '', s: r.st === 'ok' ? 8 : r.st === 'nok' ? 9 : 4 }, { v: r.g || r.val ? ST_LABEL[r.st] : '', s: r.st === 'ok' ? 8 : r.st === 'nok' ? 9 : 10 }, { v: logText(r.val?.log).replace(/\n/g, ' | '), s: 16 }); data.push(line); }
+      // Obs.: mesma informação que o ecrã mostra com "*" junto da classificação calculada (falta a nota de
+      // algum domínio, pesos redistribuídos); a classificação em si mantém-se número verdadeiro.
+      line.push({ v: r.g ? round(r.g.v20, 2) : '', s: 13 }, { v: r.g && r.g.missing.length ? 'Falta nota de domínio' : '', s: 4 }, { v: r.prop ?? '', s: 7 }, { v: r.v ?? '', s: r.st === 'ok' ? 8 : r.st === 'nok' ? 9 : 4 }, { v: r.stale ? `A rever (proposta ${r.prop ?? '—'})` : r.g || r.val ? ST_LABEL[r.st] : '', s: r.stale ? 10 : r.st === 'ok' ? 8 : r.st === 'nok' ? 9 : 10 }, { v: logText(r.val?.log).replace(/\n/g, ' | '), s: 16 }); data.push(line); }
+    data.push([], [{ v: 'Obs. = "Falta nota de domínio" quando algum domínio ainda não tem nota e os pesos dos restantes foram redistribuídos.', s: 11 }]);
     let nm = (modShort(md) || 'Módulo').replace(/[\\/?*[\]:]/g, ' ').slice(0, 28); while (used.has(nm)) nm = nm.slice(0, 26) + '_' + used.size; used.add(nm);
-    sheets.push({ name: nm, rows: data, widths: [5, 30, ...h2.slice(2, -1).map(() => 10), 40], merges, freeze: { r: 6, c: 2 } });
+    sheets.push({ name: nm, rows: data, widths: [5, 30, ...h2.slice(2, -1).map(x => x.v === 'Obs.' ? 22 : 10), 40], merges, freeze: { r: 6, c: 2 } });
   }
   await saveStyled(`PAUTA_Grelha_final_${safeName(c.name)}_${safeName(c.subject)}_profissional.xlsx`, sheets);
   toast('Excel guardado nas Transferências (grelha global e uma folha por módulo/UFCD).', 5000);
@@ -9896,7 +9945,7 @@ function printGridProf(c) {
     const st = padRows(activeStudents(c), 0); const ncols = sum(cols.map(x => x.ms.length + 1)) + 4; const fs = ncols > 26 ? 7 : ncols > 18 ? 8 : 9;
     const h1 = `<th rowspan="2" class="n">N.º</th><th rowspan="2" class="nm">Nome</th>` + cols.map(({ d, ms }) => `<th colspan="${ms.length + 1}" class="dom">${esc(d.name)}<small>${fmtMax(d.weight)}%</small></th>`).join('') + '<th colspan="2" class="fin">Calculada</th><th colspan="2" class="dec" style="width:auto">Validação</th>';
     const h2 = cols.map(({ ms }) => ms.map(m => `<th>${esc(shortName(m))}</th>`).join('') + '<th class="avg">Média</th>').join('') + '<th class="fin">0–20</th><th class="fin">Proposta</th><th class="dec" style="width:auto">Classif.</th><th class="dec" style="width:auto">Estado</th>';
-    const body = st.map(s => { const r = modStatus(c, s, mid, moms); return `<tr><td class="n">${s.n || ''}</td><td class="nm">${esc(s.name)}</td>${cols.map(({ d, ms }) => ms.map(m => `<td>${isAbsent(m, s.id) ? 'F' : isNum(domainGrade(m, s.id, d.id)) ? fmt(domainGrade(m, s.id, d.id), 1) : ''}</td>`).join('') + `<td class="avg">${fmt(r.g?.doms.find(p => p.d.id === d.id)?.g ?? null, 1).replace('—', '')}</td>`).join('')}<td class="fin">${r.g ? fmt(r.g.v20, 2) : ''}</td><td class="fin"><b>${r.prop ?? ''}</b></td><td class="dec"><b>${r.v ?? ''}</b></td><td class="dec" style="width:auto;white-space:nowrap;font-weight:400;font-size:.85em">${r.g || r.val ? ST_LABEL[r.st] : ''}</td></tr>`; }).join('');
+    const body = st.map(s => { const r = modStatus(c, s, mid, moms); return `<tr><td class="n">${s.n || ''}</td><td class="nm">${esc(s.name)}</td>${cols.map(({ d, ms }) => ms.map(m => `<td>${isAbsent(m, s.id) ? 'F' : isNum(domainGrade(m, s.id, d.id)) ? fmt(domainGrade(m, s.id, d.id), 1) : ''}</td>`).join('') + `<td class="avg">${fmt(r.g?.doms.find(p => p.d.id === d.id)?.g ?? null, 1).replace('—', '')}</td>`).join('')}<td class="fin">${r.g ? fmt(r.g.v20, 2) : ''}</td><td class="fin"><b>${r.prop ?? ''}</b></td><td class="dec"><b>${r.v ?? ''}</b></td><td class="dec" style="width:auto;white-space:nowrap;font-weight:400;font-size:.85em">${r.stale ? `A rever (proposta ${r.prop ?? '—'})` : r.g || r.val ? ST_LABEL[r.st] : ''}</td></tr>`; }).join('');
     printDoc(`<div class="pdoc pauta" style="--fs:${fs}pt">${docHeader(c, 'Grelha final — ' + modName(md), 'Ensino profissional · classificação de 0 a 20' + (md.hours ? ' · ' + md.hours + ' h' : ''))}
       <table class="pt"><thead><tr>${h1}</tr><tr>${h2}</tr></thead><tbody>${body}</tbody></table>
       <footer class="pf"><span>${moms.map(m => `<b>${esc(shortName(m))}</b> ${esc(m.name)}${Number(m.weight) === 2 ? ' ×2' : ''}`).join(' · ') || 'Sem momentos de avaliação.'}<br>Classificação = soma de (média do domínio × peso), só com os momentos deste módulo/UFCD. Concluído: classificação validada ≥ ${fmtMax(modMin(c))} valores. F = faltou.</span>
