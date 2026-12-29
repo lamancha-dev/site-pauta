@@ -265,9 +265,9 @@ table.cl639grid td{padding:2px;text-align:center}
 .hometitle h2{margin:0;flex:none;font:700 24px var(--serif);color:var(--ink);white-space:nowrap}
 .hometitle .hrline{flex:1;height:1px;background:var(--line)}
 .hometitle .homeyear{flex:none;color:var(--ink3);font:600 13.5px var(--sans);white-space:nowrap}
-.hcards2{margin-top:0;display:grid;grid-template-columns:repeat(3,320px);justify-content:center;gap:18px}
-@media (max-width:1060px){.hcards2{grid-template-columns:repeat(2,320px)}}
-@media (max-width:700px){.hcards2{grid-template-columns:320px}}
+.hcards2{margin-top:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media (max-width:1060px){.hcards2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){.hcards2{grid-template-columns:minmax(0,1fr)}}
 .hcard2{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:flex;align-items:stretch;gap:0;border-radius:16px;background:var(--sheet);border:1px solid var(--line2);box-shadow:var(--shadow-sm);transition:transform .18s,box-shadow .18s;overflow:hidden;min-height:172px}
 .hcard2:hover{box-shadow:var(--shadow-md);transform:translateY(-3px)}
 .hcedge{flex:none;width:6px;background:var(--ink)}
@@ -7409,7 +7409,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.51';
+const PAUTA_VERSAO = '5.52';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -7690,6 +7690,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Afinação de visual (5.52) — Página inicial: os cartões de «As minhas turmas» passam a esticar e preencher todo o espaço disponível (3, 2 ou 1 por linha, consoante o ecrã), em vez de deixarem espaço vazio à volta. É só um ajuste de tamanho: abre-se a turma exatamente da mesma forma, com os mesmos dados.',
   'Afinação de visual (5.51) — Página inicial: os cartões de «As minhas turmas» (novidade da versão 5.50) ficam agora um pouco maiores e organizados em grupos de 3 por linha, para que o número de alunos e de momentos de avaliação apareçam sempre completos, sem cortar. É só um ajuste de tamanho: abre-se a turma exatamente da mesma forma, com os mesmos dados.',
   'Novo visual (5.50) — Página inicial: os cartões de «As minhas turmas» têm um design mais discreto e compacto — nome da turma e disciplina em destaque, faixa verde na margem esquerda, seta para abrir e, em baixo, o número de alunos e de momentos de avaliação. É só uma alteração de aparência: abre-se a turma exatamente da mesma forma, com os mesmos dados.',
   'Correção prioritária (5.49) — Grelha final (Básico/Secundário e Ensino Profissional): o aviso de «proposta a rever» depois de validar uma classificação só comparava o resultado final (Global % / 0–20). Se depois da validação duas notas de domínios diferentes mudassem de um jeito que se compensasse entre si (uma sobe, outra desce, o resultado final dá o mesmo), a grelha continuava a mostrar «Validado», sem avisar que havia dados novos por trás dessa decisão. Corrigido: a comparação passa a ser feita domínio a domínio (nota e peso de cada um), não só ao resultado final — deteta agora corretamente qualquer alteração real às notas ou aos pesos, mesmo quando o resultado global não muda, nos dois sistemas de avaliação. Decisões já tomadas antes desta correção não são afetadas.',
