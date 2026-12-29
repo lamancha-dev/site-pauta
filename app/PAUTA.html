@@ -265,20 +265,22 @@ table.cl639grid td{padding:2px;text-align:center}
 .hometitle h2{margin:0;flex:none;font:700 24px var(--serif);color:var(--ink);white-space:nowrap}
 .hometitle .hrline{flex:1;height:1px;background:var(--line)}
 .hometitle .homeyear{flex:none;color:var(--ink3);font:600 13.5px var(--sans);white-space:nowrap}
-.hcards2{margin-top:0;grid-template-columns:repeat(2,1fr);gap:22px}
+.hcards2{margin-top:0;grid-template-columns:repeat(2,1fr);gap:16px}
 @media (max-width:900px){.hcards2{grid-template-columns:1fr}}
-.hcard2{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:stretch;gap:0;border-radius:20px;background:#fbfaf6;border:1px solid var(--line2);box-shadow:0 2px 10px #17211d0a;transition:transform .18s,box-shadow .18s;overflow:hidden;min-height:150px}
+.hcard2{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:flex;align-items:stretch;gap:0;border-radius:16px;background:var(--sheet);border:1px solid var(--line2);box-shadow:var(--shadow-sm);transition:transform .18s,box-shadow .18s;overflow:hidden;min-height:104px}
 .hcard2:hover{box-shadow:var(--shadow-md);transform:translateY(-3px)}
-.hcletter{flex:none;width:30%;min-width:110px;background:var(--leaf);color:var(--ink);display:flex;align-items:center;justify-content:center;font:italic 400 84px Georgia,var(--serif)}
-.hcbody2{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:20px 26px;gap:5px}
-.hctoprow{display:flex;align-items:center;gap:10px}
-.hcname2{flex:1;min-width:0;font:700 24px Georgia,var(--serif);color:var(--ink);letter-spacing:-.01em}
-.hchev2{flex:none;color:var(--ink3)}.hchev2 .ic{width:18px;height:18px}
-.hcsub2{font:italic 400 16px Georgia,var(--serif);color:var(--ink3)}
-.hcmeta2{display:flex;align-items:center;gap:9px;margin-top:12px;font:600 13.5px var(--sans);color:var(--ink3)}
-.hcmeta2 span{display:flex;align-items:center;gap:6px}
-.hcmeta2 .ic{width:15px;height:15px}
-.hcmeta2 .hcdot{opacity:.6}
+.hcedge{flex:none;width:6px;background:var(--ink)}
+.hcedgepen{flex:none;width:3px;background:var(--pen)}
+.hcbody2{flex:1;min-width:0;display:flex;flex-direction:column}
+.hctoprow{position:relative;padding:13px 44px 2px 16px}
+.hcarrow{position:absolute;top:11px;right:11px;width:26px;height:26px;border-radius:50%;background:var(--leaf);color:var(--ink);display:flex;align-items:center;justify-content:center;flex:none}
+.hcarrow .ic{width:14px;height:14px;transform:rotate(-90deg)}
+.hcname2{display:block;font:700 18px/1.25 var(--serif);color:var(--ink);letter-spacing:-.01em}
+.hcsub2{display:block;padding:0 16px;font:italic 400 13px var(--serif);color:var(--ink3)}
+.hcfoot2{margin-top:auto;display:flex;align-items:center;gap:10px;padding:9px 16px;background:var(--mark2);border-top:1px solid var(--line2);font:600 11.5px var(--sans);color:var(--ink3)}
+.hcfoot2 span{display:flex;align-items:center;gap:5px}
+.hcfoot2 .ic{width:13px;height:13px}
+.hcsep2{flex:none;width:1px;height:13px;background:var(--line2)}
 
 /* momentos */
 .mtable{display:flex;flex-direction:column}
@@ -2710,13 +2712,12 @@ function homeHTML() {
   <div class="hometitle"><h2>As minhas turmas</h2><span class="hrline"></span><span class="homeyear">${esc(anoLetivo())}</span></div>
   <div class="cards hcards2">${shown.map(c => {
     const n = activeStudents(c).length; const moms = c.moments.length;
-    const letter = classBadge(c.name).letter;
     return `<button class="ccard hcard2" data-open-class="${c.id}">
-      <span class="hcletter">${esc(letter)}</span>
+      <span class="hcedge"></span><span class="hcedgepen"></span>
       <span class="hcbody2">
-        <span class="hctoprow"><b class="hcname2">${esc(c.name)}</b><span class="hchev2">${ic('chev')}</span></span>
+        <span class="hctoprow"><b class="hcname2">${esc(c.name)}</b><span class="hcarrow">${ic('chev')}</span></span>
         <span class="hcsub2">${esc(c.subject)}</span>
-        <span class="hcmeta2"><span>${ic('users')}${n} aluno${n === 1 ? '' : 's'}</span><span class="hcdot">·</span><span>${ic('card')}${moms} momento${moms === 1 ? '' : 's'} de avaliação</span></span>
+        <span class="hcfoot2"><span>${ic('users')}${n} aluno${n === 1 ? '' : 's'}</span><span class="hcsep2"></span><span>${ic('card')}${moms} momento${moms === 1 ? '' : 's'} de avaliação</span></span>
       </span></button>`;
   }).join('')}</div>
   ${archN ? `<p class="hint" style="margin-top:22px">${ic('open')}${archN} turma${archN === 1 ? '' : 's'} arquivada${archN === 1 ? '' : 's'} — <button type="button" class="link" data-go="arquivadas">ver</button>.</p>` : ''}`;
@@ -7407,7 +7408,7 @@ if (/^https?:$/.test(location.protocol) && !LOCAL) {
   }
 }
 // ---------------------------------------------------------------- aviso de versão nova (só na versão online)
-const PAUTA_VERSAO = '5.49';
+const PAUTA_VERSAO = '5.50';
 const PAUTA_ONLINE = 'https://lamancha-dev.github.io/pauta/';
 const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
 if (/^https?:$/.test(location.protocol) && !LOCAL) {
@@ -7688,6 +7689,7 @@ function recuperar() {
 // ---------------------------------------------------------------- novidades (aparecem uma vez depois de cada atualização)
 const NOVIDADES_VISIVEIS = 3;
 const NOVIDADES = [
+  'Novo visual (5.50) — Página inicial: os cartões de «As minhas turmas» têm um design mais discreto e compacto — nome da turma e disciplina em destaque, faixa verde na margem esquerda, seta para abrir e, em baixo, o número de alunos e de momentos de avaliação. É só uma alteração de aparência: abre-se a turma exatamente da mesma forma, com os mesmos dados.',
   'Correção prioritária (5.49) — Grelha final (Básico/Secundário e Ensino Profissional): o aviso de «proposta a rever» depois de validar uma classificação só comparava o resultado final (Global % / 0–20). Se depois da validação duas notas de domínios diferentes mudassem de um jeito que se compensasse entre si (uma sobe, outra desce, o resultado final dá o mesmo), a grelha continuava a mostrar «Validado», sem avisar que havia dados novos por trás dessa decisão. Corrigido: a comparação passa a ser feita domínio a domínio (nota e peso de cada um), não só ao resultado final — deteta agora corretamente qualquer alteração real às notas ou aos pesos, mesmo quando o resultado global não muda, nos dois sistemas de avaliação. Decisões já tomadas antes desta correção não são afetadas.',
   'Correção prioritária (5.48) — Módulos em atraso: o botão «Colar / importar módulos de anos anteriores» não mostrava nenhuma pré-visualização ao clicar — o diálogo fechava-se sozinho e nada era gravado. Corrigido: era a mesma condição de corrida entre diálogos encadeados já identificada e corrigida na mudança de modalidade (5.47), mas noutro local do código. Aproveitado para que o botão «Voltar» do ecrã de confirmação já não perca o texto colado.',
   'Correção prioritária (5.47) — Ensino Profissional/CEF: mudar a modalidade de ensino de uma turma profissional para Cursos CEF (ou, sem passar pelo profissional, entre Ensino Regular e Cursos CEF) deixava de ter qualquer efeito — o diálogo de escolha da escala de classificação do CEF nunca chegava a aparecer, e a turma ficava presa na modalidade anterior, sem aviso. Corrigido: era uma condição de corrida entre dois diálogos encadeados. Também corrigido: num módulo/UFCD já validado, alterar depois uma nota lançada mantinha visível o estado antigo «Concluído»/«Não concluído» com a classificação desatualizada, só com um pequeno aviso secundário; passa agora a mostrar diretamente o estado «A rever», com a classificação recalculada e todo o histórico de validações anteriores preservado e visível.',
